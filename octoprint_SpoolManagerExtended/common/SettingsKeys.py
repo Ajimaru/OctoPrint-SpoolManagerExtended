@@ -139,6 +139,9 @@ class SettingsKeys:
     SETTINGS_KEY_MQTT_TOPIC_BASE = "mqttTopicBase"
     SETTINGS_KEY_MQTT_INSTANCE_NAME = "mqttInstanceName"
     SETTINGS_KEY_MQTT_RETAIN = "mqttRetain"
+    SETTINGS_KEY_MQTT_APPEND_INSTANCE = "mqttAppendInstance"
+    SETTINGS_KEY_MQTT_QOS = "mqttQos"
+    SETTINGS_KEY_MQTT_INTERVAL = "mqttInterval"
 
     # Set when the user dismisses the migration hint. Anyone who was already running this
     # plugin when it was renamed still has a plugins.SpoolManager block, so "something is

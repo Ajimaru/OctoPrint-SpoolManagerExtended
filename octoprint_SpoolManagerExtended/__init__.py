@@ -7,7 +7,6 @@ import math
 import os
 import re
 import shutil
-import socket
 import sqlite3
 import threading
 import time
@@ -100,6 +99,7 @@ class SpoolmanagerPlugin(
     octoprint.plugin.AssetPlugin,
     octoprint.plugin.TemplatePlugin,
     octoprint.plugin.StartupPlugin,
+    octoprint.plugin.ShutdownPlugin,
     octoprint.plugin.EventHandlerPlugin,
 ):
 
@@ -186,8 +186,10 @@ class SpoolmanagerPlugin(
 
         self.alreadyCanceled = False
 
-        # MQTT (read-only publishing, helper is acquired later in on_after_startup)
+        # MQTT (read-only publishing). Subscribed here: OctoPrint-MQTT connects later and
+        # subscribes then; the first publish waits until the broker is there.
         self._mqttManager = MqttManager(self, self._logger)
+        self._mqttManager.initialize()
         # Snapmaker U1 RFID self-reporter (read-only spool selection). The detection
         # chain runs later in on_after_startup, when the printer connection is up.
         self._u1RfidManager = U1RfidManager(self, self._logger)
@@ -2776,12 +2778,6 @@ class SpoolmanagerPlugin(
         for toolIndex, spoolModel in enumerate(self.loadSelectedSpools()):
             self._announceSpoolSelectionChange(toolIndex, spoolModel)
 
-        # MQTT: acquire the OctoPrint-MQTT helper and publish the initial state
-        self._mqttManager.initialize()
-        if self._mqttManager.isOperational():
-            self._mqttManager.publishDiscovery()
-            self._mqttManager.publishAllStates()
-
         # U1 RFID: evaluate the detection chain and start the reader if everything lines
         # up. Never blocks startup - an unreachable U1 just leaves the reader idle.
         self._u1RfidManager.initialize()
@@ -2822,6 +2818,15 @@ class SpoolmanagerPlugin(
         u1RfidManager = getattr(self, "_u1RfidManager", None)
         if u1RfidManager is not None:
             u1RfidManager.shutdown()
+        mqttManager = getattr(self, "_mqttManager", None)
+        if mqttManager is not None:
+            mqttManager.shutdown()
+
+    def get_sorting_key(self, context=None):
+        # Before OctoPrint-MQTT disconnects, so the offline status still goes out.
+        if context == "ShutdownPlugin.on_shutdown":
+            return 1
+        return None
 
     def on_filePreprocessor(
         self,
@@ -2986,16 +2991,6 @@ class SpoolmanagerPlugin(
             [SettingsKeys.SETTINGS_KEY_ENCLOSURE_OFFSET_ENABLED]
         )
 
-        # capture old MQTT identity, so retained topics can be cleared if it changes
-        oldMqttEnabled = self._settings.get_boolean(
-            [SettingsKeys.SETTINGS_KEY_MQTT_ENABLED]
-        )
-        oldMqttIdentity = (
-            self._settings.get([SettingsKeys.SETTINGS_KEY_MQTT_DISCOVERY_PREFIX]),
-            self._settings.get([SettingsKeys.SETTINGS_KEY_MQTT_TOPIC_BASE]),
-            self._settings.get([SettingsKeys.SETTINGS_KEY_MQTT_INSTANCE_NAME]),
-        )
-
         # capture the old OctoScale identity, so a cached firmware verdict cannot outlive
         # the device it was measured on
         oldOctoScaleIdentity = (
@@ -3056,22 +3051,8 @@ class SpoolmanagerPlugin(
             if selectedSpool is not None:
                 self.set_temp_offsets(toolIndex, selectedSpool)
 
-        # MQTT: clear retained topics on disable or identity change, republish when enabled
-        newMqttEnabled = self._settings.get_boolean(
-            [SettingsKeys.SETTINGS_KEY_MQTT_ENABLED]
-        )
-        newMqttIdentity = (
-            self._settings.get([SettingsKeys.SETTINGS_KEY_MQTT_DISCOVERY_PREFIX]),
-            self._settings.get([SettingsKeys.SETTINGS_KEY_MQTT_TOPIC_BASE]),
-            self._settings.get([SettingsKeys.SETTINGS_KEY_MQTT_INSTANCE_NAME]),
-        )
-        if (oldMqttEnabled and not newMqttEnabled) or (
-            oldMqttEnabled and oldMqttIdentity != newMqttIdentity
-        ):
-            self._mqttManager.clearRetainedTopics()
-        if newMqttEnabled:
-            self._mqttManager.publishDiscovery()
-            self._mqttManager.publishAllStates()
+        # MQTT: the next tick clears what moved or was turned off and publishes again
+        self._mqttManager.reconfigure()
 
         # U1 RFID: enabling/disabling has to start or stop the reader right away
         u1RfidManager = getattr(self, "_u1RfidManager", None)
@@ -3108,6 +3089,8 @@ class SpoolmanagerPlugin(
                         "isFilamentManagerPluginAvailable": self._filamentManagerPluginImplementation
                         is not None,
                         "isMqttPluginAvailable": self._mqttManager.isMqttPluginAvailable(),
+                        "mqttStatus": self._mqttManager.statusInfo(),
+                        "mqttInstancePlaceholder": self._mqttManager.instanceName(),
                     }
                 )
 
@@ -3204,10 +3187,14 @@ class SpoolmanagerPlugin(
         settings[SettingsKeys.SETTINGS_KEY_MQTT_TOPIC_BASE] = (
             "octoprint/plugin/SpoolManagerExtended"
         )
-        # instance-name default stays empty here, because this runs during plugin-init before
-        # self._settings is injected; the effective default is filled in on_settings_load
+        # Empty here, because this runs before self._settings is injected; the first start
+        # stores the instance title (host name without one), see MqttManager.
         settings[SettingsKeys.SETTINGS_KEY_MQTT_INSTANCE_NAME] = ""
         settings[SettingsKeys.SETTINGS_KEY_MQTT_RETAIN] = True
+        settings[SettingsKeys.SETTINGS_KEY_MQTT_APPEND_INSTANCE] = True
+        settings[SettingsKeys.SETTINGS_KEY_MQTT_QOS] = 0
+        # Minimum seconds between two state messages of a tool; 0 sends every change.
+        settings[SettingsKeys.SETTINGS_KEY_MQTT_INTERVAL] = 0
         settings[SettingsKeys.SETTINGS_KEY_LEGACY_MIGRATION_DISMISSED] = False
 
         ## Database
@@ -3238,22 +3225,6 @@ class SpoolmanagerPlugin(
 
         settings["excludedFromTemplateCopy"] = []
         return settings
-
-    def _getDefaultMqttInstanceName(self):
-        # the title from OctoPrint Settings -> Appearance, hostname as fallback
-        instanceName = self._settings.global_get(["appearance", "name"])
-        if instanceName is None or not instanceName.strip():
-            instanceName = socket.gethostname()
-        return instanceName
-
-    def on_settings_load(self):
-        data = octoprint.plugin.SettingsPlugin.on_settings_load(self)
-        # prefill the MQTT instance name shown in the settings dialog
-        if not (data.get(SettingsKeys.SETTINGS_KEY_MQTT_INSTANCE_NAME) or "").strip():
-            data[SettingsKeys.SETTINGS_KEY_MQTT_INSTANCE_NAME] = (
-                self._getDefaultMqttInstanceName()
-            )
-        return data
 
     ##~~ TemplatePlugin mixin
     def get_template_configs(self):
@@ -3301,6 +3272,8 @@ class SpoolmanagerPlugin(
                 "js/ComponentFactory.js",
                 "js/TableItemHelper.js",
                 "js/SpoolManager-SpoolItem.js",
+                # Shared MQTT settings tab, used by SpoolManager.js
+                "js/SpoolManager-mqtt.js",
                 "js/SpoolManager.js",
                 "js/SpoolManager-APIClient.js",
                 "js/SpoolManager-SpoolSelectionTableComp.js",

@@ -103,6 +103,7 @@ const browserGlobals = {
     SpoolManagerExtendedSpoolSelectionTableComp: "writable",
     SpoolManagerExtendedDatabaseConnectionProblemDialog: "writable",
     SpoolManagerExtendedResetSettingsUtilV3: "writable",
+    SpoolManagerExtendedMqtt: "writable",
 };
 
 module.exports = [
