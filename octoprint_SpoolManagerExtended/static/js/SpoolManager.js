@@ -1636,6 +1636,60 @@ $(function () {
         self.isFilamentManagerPluginAvailable = ko.observable(false);
         self.isMqttPluginAvailable = ko.observable(false);
 
+        // The MQTT settings tab, shared with other plugins (SpoolManager-mqtt.js).
+        self.mqtt = SpoolManagerExtendedMqtt.createSettings(ko, {
+            settings: function () {
+                return self.pluginSettings;
+            },
+            keys: {
+                enabled: "mqttEnabled",
+                base: "mqttTopicBase",
+                append: "mqttAppendInstance",
+                instance: "mqttInstanceName",
+                qos: "mqttQos",
+                retain: "mqttRetain",
+                interval: "mqttInterval",
+                discovery: "mqttDiscoveryEnabled",
+                prefix: "mqttDiscoveryPrefix"
+            },
+            topics: function () {
+                var tools = Math.max(1, self.selectedSpoolsForSidebar().length);
+                var entries = [];
+                for (var tool = 0; tool < tools; tool++) {
+                    entries.push({
+                        suffix: "tool" + tool,
+                        note: gettext("spool of tool") + " " + tool
+                    });
+                }
+                entries.push({
+                    suffix: "status",
+                    note: gettext("online / offline, always retained")
+                });
+                return entries;
+            },
+            fetchStatus: function () {
+                return new Promise(function (resolve) {
+                    self.apiClient.callAdditionalSettings(function (responseData) {
+                        self.isFilamentManagerPluginAvailable(
+                            responseData.isFilamentManagerPluginAvailable
+                        );
+                        self.isMqttPluginAvailable(responseData.isMqttPluginAvailable);
+                        resolve({
+                            status: responseData.mqttStatus,
+                            instancePlaceholder: responseData.mqttInstancePlaceholder
+                        });
+                    });
+                });
+            },
+            product: "SpoolManager",
+            defaults: {
+                base: "octoprint/plugin/SpoolManagerExtended",
+                prefix: "homeassistant"
+            },
+            interval: {min: 0, max: 3600, step: 1},
+            gettext: gettext
+        });
+
         // - U1 RFID (settings tab): detection chain status + "test connection" result
         self.u1RfidStatus = ko.observable({
             supported: false,
@@ -3295,17 +3349,8 @@ $(function () {
         };
 
         self.onSettingsShown = function () {
-            if (
-                self.isFilamentManagerPluginAvailable() == false ||
-                self.isMqttPluginAvailable() == false
-            ) {
-                self.apiClient.callAdditionalSettings(function (responseData) {
-                    self.isFilamentManagerPluginAvailable(
-                        responseData.isFilamentManagerPluginAvailable
-                    );
-                    self.isMqttPluginAvailable(responseData.isMqttPluginAvailable);
-                });
-            }
+            // Also asks for the plugin availability flags.
+            self.mqtt.refresh();
             self.refreshSpoolmanDbStatus();
             self.refreshTigerTagIdsStatus();
             // The Storage tab loads its metadata when it is switched to. Reopened on that

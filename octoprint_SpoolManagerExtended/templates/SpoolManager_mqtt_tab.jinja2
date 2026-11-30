@@ -1,0 +1,129 @@
+{#
+    Shared MQTT settings tab. Keep identical in SpoolManagerExtended, TempETA
+    and MaintenanceManagerProPlus. Bound to the adapter of *-mqtt.js; the
+    including template sets mqtt_id (prefix of the element ids) and mqtt_texts
+    (description, interval, discovery: what the device holds).
+#}
+<style>
+    #{{ mqtt_id }}_mqtt .mqtt-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin-bottom: 16px; padding: 8px 12px; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 4px; background: rgba(128, 128, 128, 0.08); }
+    #{{ mqtt_id }}_mqtt .mqtt-badge { display: inline-flex; align-items: center; gap: 7px; }
+    #{{ mqtt_id }}_mqtt .mqtt-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: #9e9e9e; }
+    #{{ mqtt_id }}_mqtt .mqtt-dot.ok { background: #2e7d32; }
+    #{{ mqtt_id }}_mqtt .mqtt-dot.warn { background: #b26a00; }
+    #{{ mqtt_id }}_mqtt .mqtt-refresh { margin-left: auto; }
+    #{{ mqtt_id }}_mqtt .mqtt-section { font-size: 15px; border-bottom: 1px solid rgba(128, 128, 128, 0.35); padding-bottom: 4px; margin: 18px 0 10px; }
+    #{{ mqtt_id }}_mqtt .mqtt-topics { list-style: none; margin: 5px 0 0; padding: 0; }
+    #{{ mqtt_id }}_mqtt .mqtt-topics li { margin-bottom: 6px; }
+    #{{ mqtt_id }}_mqtt .mqtt-note { opacity: 0.75; font-size: 90%; margin-left: 6px; }
+</style>
+<div id="{{ mqtt_id }}_mqtt">
+    <div class="mqtt-status" role="status">
+        <span class="mqtt-badge">
+            <span class="mqtt-dot" data-bind="css: view().plugin.state" aria-hidden="true"></span>
+            <span>{{ _('OctoPrint-MQTT:') }} <strong data-bind="text: view().plugin.text"></strong></span>
+        </span>
+        <span class="mqtt-badge">
+            <span class="mqtt-dot" data-bind="css: view().broker.state" aria-hidden="true"></span>
+            <span>{{ _('Broker:') }} <strong data-bind="text: view().broker.text"></strong><span data-bind="visible: view().broker.detail, text: ', ' + view().broker.detail"></span></span>
+        </span>
+        <span class="mqtt-badge">
+            <span class="mqtt-dot" data-bind="css: view().ha.state" aria-hidden="true"></span>
+            <span>{{ _('Home Assistant:') }} <strong data-bind="text: view().ha.text"></strong></span>
+        </span>
+        <button type="button" class="btn btn-small mqtt-refresh" data-bind="click: refresh, enable: !refreshing()">
+            <i class="fas fa-sync" data-bind="css: {'fa-spin': refreshing}" aria-hidden="true"></i> {{ _('Refresh') }}
+        </button>
+    </div>
+    <div class="alert" role="alert" data-bind="visible: pluginMissing">
+        {{ _('The OctoPrint-MQTT plugin is not installed or not enabled. It is needed to publish anything; the settings below are kept until then.') }}
+        <a href="https://plugins.octoprint.org/plugins/mqtt/" target="_blank" rel="noopener noreferrer">{{ _('Get the plugin') }}</a>
+    </div>
+
+    <div class="control-group">
+        <label class="control-label">{{ _('MQTT') }}</label>
+        <div class="controls">
+            <label class="checkbox">
+                <input type="checkbox" id="{{ mqtt_id }}_mqtt_enabled" data-bind="checked: enabled, enable: available"> {{ _('Publish via MQTT') }}
+            </label>
+            <span class="help-block">{{ mqtt_texts.description }} {{ _('The broker (host, login, TLS) is set in the OctoPrint-MQTT plugin.') }}</span>
+        </div>
+    </div>
+
+    <h5 class="mqtt-section">{{ _('Topics') }}</h5>
+    <div class="control-group">
+        <label class="control-label" for="{{ mqtt_id }}_mqtt_base">{{ _('Base topic') }}</label>
+        <div class="controls">
+            <input type="text" class="input-block-level" id="{{ mqtt_id }}_mqtt_base" data-bind="value: base, enable: controlsEnabled, attr: {placeholder: defaults.base}">
+        </div>
+    </div>
+    <div class="control-group">
+        <div class="controls">
+            <label class="checkbox">
+                <input type="checkbox" data-bind="checked: append, enable: controlsEnabled"> {{ _('Append the instance name') }}
+            </label>
+        </div>
+    </div>
+    <div class="control-group">
+        <label class="control-label" for="{{ mqtt_id }}_mqtt_instance">{{ _('Instance name') }}</label>
+        <div class="controls">
+            <input type="text" class="input-medium" id="{{ mqtt_id }}_mqtt_instance" data-bind="value: instance, enable: controlsEnabled, attr: {placeholder: instancePlaceholder}">
+            <span class="help-block">{{ _('Must be unique on the broker. Taken from Settings > Appearance > Title on the first start, the host name without one.') }}</span>
+        </div>
+    </div>
+    <div class="control-group">
+        <label class="control-label">{{ _('Active topics') }}</label>
+        <div class="controls">
+            <ul class="mqtt-topics" data-bind="foreach: topics">
+                <li><code data-bind="text: topic"></code><span class="mqtt-note" data-bind="text: note"></span></li>
+            </ul>
+        </div>
+    </div>
+
+    <h5 class="mqtt-section">{{ _('Publishing') }}</h5>
+    <div class="control-group">
+        <label class="control-label" for="{{ mqtt_id }}_mqtt_qos">{{ _('QoS') }}</label>
+        <div class="controls">
+            <select class="input-large" id="{{ mqtt_id }}_mqtt_qos" data-bind="options: qosOptions, optionsText: 'label', optionsValue: 'value', value: qos, enable: controlsEnabled"></select>
+        </div>
+    </div>
+    <div class="control-group">
+        <label class="control-label">{{ _('Retain') }}</label>
+        <div class="controls">
+            <label class="checkbox">
+                <input type="checkbox" data-bind="checked: retain, enable: controlsEnabled"> {{ _('Retain state messages') }}
+            </label>
+            <span class="help-block">{{ _('New subscribers such as Home Assistant get the last values right away.') }}</span>
+            <div class="alert" data-bind="visible: retainHint">{{ _('Autodiscovery is on: without retain, Home Assistant shows the sensors as unknown after a restart until the next value comes in.') }}</div>
+        </div>
+    </div>
+    <div class="control-group">
+        <label class="control-label" for="{{ mqtt_id }}_mqtt_interval">{{ _('Minimum interval') }}</label>
+        <div class="controls">
+            <div class="input-append">
+                <input type="number" class="input-mini" id="{{ mqtt_id }}_mqtt_interval" data-bind="value: interval, enable: controlsEnabled, attr: {min: intervalMin, max: intervalMax, step: intervalStep}">
+                <span class="add-on">s</span>
+            </div>
+            <span class="help-block">{{ mqtt_texts.interval }}</span>
+        </div>
+    </div>
+
+    <h5 class="mqtt-section">{{ _('Home Assistant') }}</h5>
+    <div class="control-group">
+        <label class="control-label">{{ _('Autodiscovery') }}</label>
+        <div class="controls">
+            <label class="checkbox">
+                <input type="checkbox" data-bind="checked: discovery, enable: controlsEnabled"> {{ _('Announce as a Home Assistant device') }}
+            </label>
+            <span class="help-block">{{ _('Device') }} “<span data-bind="text: deviceName"></span>” {{ mqtt_texts.discovery }} {{ _('Announced again when Home Assistant or the broker restarts; unavailable while OctoPrint is stopped.') }}</span>
+        </div>
+    </div>
+    <div class="control-group">
+        <label class="control-label" for="{{ mqtt_id }}_mqtt_prefix">{{ _('Discovery prefix') }}</label>
+        <div class="controls">
+            <input type="text" class="input-medium" id="{{ mqtt_id }}_mqtt_prefix" data-bind="value: prefix, enable: prefixEnabled, attr: {placeholder: defaults.prefix}">
+            <span class="help-block">{{ _('Default:') }} <code data-bind="text: defaults.prefix"></code></span>
+        </div>
+    </div>
+
+    <span class="help-block">{{ _('Read-only: nothing in this plugin can be changed via MQTT.') }}</span>
+</div>

@@ -56,7 +56,7 @@ Original READMEs from these projects are archived in [docs/original-readmes/](do
 - Automatic filament consumption tracking per print, with fallbacks for connectors that don't report it directly
 - RFID and QR tagging: scan a spool to select it, or write vendor tags for supported readers
 - [OctoScale](https://github.com/Ajimaru/OctoScale) support: weigh spools and read/write NFC tags on a connected scale
-- MQTT / Home Assistant discovery for exposing spool data to your smart home
+- MQTT / Home Assistant discovery for exposing spool data to your smart home (see [MQTT](#mqtt))
 - Moonraker/Klipper and Bambu connector support (Snapmaker U1, A1 mini, and similar)
 - Inventory reports exportable as PDF or XLSX
 - Migration tools for moving spools and settings over from the original SpoolManager plugin
@@ -65,6 +65,44 @@ Original READMEs from these projects are archived in [docs/original-readmes/](do
 > **Get the full experience with [OctoScale](https://github.com/Ajimaru/OctoScale).**
 > This plugin's weighing, NFC read/write, and scale-triggered spool workflows are
 > built around it — without a companion scale, those features stay unused.
+
+## MQTT
+
+Read-only: the selected spool of every tool goes to the broker of the
+[OctoPrint-MQTT](https://plugins.octoprint.org/plugins/mqtt/) plugin, and nothing received over
+MQTT changes a spool. The settings tab *MQTT* looks and works the same in
+SpoolManagerExtended, TempETA and MaintenanceManagerProPlus; MQTT is **off** by default.
+
+- **Base topic** (default `octoprint/plugin/SpoolManagerExtended`), **Append the instance
+  name** (default on) and **Instance name**: the name is taken from *Settings › Appearance ›
+  Title* on the first start, the host name without one. It must be unique on the broker.
+  *Active topics* shows the result; the status line at the top shows whether OctoPrint-MQTT
+  is installed, whether the broker takes the messages and how many entities Home Assistant got.
+- **QoS** (0–2), **Retain state messages** (default on) and **Minimum interval** (default 0 s,
+  every change at once): with many weight readings, from a scale for example, only the latest
+  value per tool goes out, at most once per interval.
+- **Announce as a Home Assistant device** and the **discovery prefix** (default
+  `homeassistant`): each OctoPrint instance becomes the device *SpoolManager (instance)* with
+  spool, material, color and remaining weight per tool.
+
+`<t>` is `<base topic>/<instance>`, the instance name in lower case with `_` for spaces and
+other characters, or the base topic alone without the instance name:
+
+| Topic | Retained | Content |
+| --- | --- | --- |
+| `<t>/tool<n>` | as set | the spool of tool *n* |
+| `<t>/status` | always | `online` while OctoPrint runs, `offline` after it stopped |
+
+```json
+{"spoolName": "Galaxy black", "material": "PLA", "colorName": "Black", "remainingWeight": 812.3,
+ "databaseId": 7, "toolIndex": 0, "instance": "k9"}
+```
+
+The entities of a tool are available while OctoPrint runs and the tool has a spool selected.
+They are announced again when Home Assistant or the broker restarts, and the entities of
+tools the printer no longer has are removed. After a crash or a power cut they stay available
+until OctoPrint is back. Home Assistant must use the same broker as OctoPrint-MQTT, directly
+or through a bridge.
 
 ## Requirements
 
