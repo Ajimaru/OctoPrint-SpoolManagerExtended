@@ -3343,7 +3343,7 @@ class SpoolmanagerPlugin(
 # ("OctoPrint-PluginSkeleton"), you may define that here. Same goes for the other metadata derived from setup.py that
 # can be overwritten via __plugin_xyz__ control properties. See the documentation for that.
 __plugin_name__ = "SpoolManagerExtended Plugin"
-__plugin_pythoncompat__ = ">=3.11,<3.15"
+__plugin_pythoncompat__ = ">=3.9,<3.16"
 
 # OctoPrint has no __plugin_octoprintcompat__ control property - only Python compatibility
 # is gated automatically. The 1.x branch is not supported, so check the core version here

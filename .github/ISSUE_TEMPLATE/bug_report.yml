@@ -22,7 +22,7 @@ body:
       label: Steps to reproduce
       placeholder: |
         1. Go to …
-        2. Click …
+        2. …
         3. See error
     validations:
       required: true
@@ -31,8 +31,7 @@ body:
     id: plugin-version
     attributes:
       label: Plugin version
-      description: See *Settings* → *Plugin Manager*, or the plugin's settings page.
-      placeholder: "2.0.0a1"
+      description: See *Settings* → *Plugin Manager*.
     validations:
       required: true
 
@@ -40,7 +39,6 @@ body:
     id: octoprint-version
     attributes:
       label: OctoPrint version
-      placeholder: "2.0.0rc1"
     validations:
       required: true
 
@@ -61,8 +59,8 @@ body:
     attributes:
       label: Log output
       description: |
-        Relevant part of `octoprint.log`, and the browser console for UI problems.
-        This is inserted as code, so no backticks needed.
+        Relevant part of `octoprint.log` (logger `octoprint.plugins.SpoolManagerExtended`), and the
+        browser console for UI problems. This is inserted as code, so no backticks needed.
       render: shell
 
   - type: textarea

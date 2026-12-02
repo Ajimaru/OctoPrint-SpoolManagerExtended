@@ -19,4 +19,4 @@ Closes #
 ## Checklist
 
 - [ ] Existing settings and databases keep working, or the change explains what users need to do
-- [ ] Documentation updated, if the change affects it
+- [ ] README and docs updated, if the change affects them

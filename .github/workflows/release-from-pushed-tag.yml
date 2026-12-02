@@ -102,7 +102,7 @@ jobs:
         # has setuptools, so `python -m build` failed there ("Could not import
         # OctoPrint's setuptools", 2.0.0a3 tag). Install OctoPrint at the version
         # requirements-dev.txt pins - one place for the pin - and build without
-        # isolation, the same way pr-checks.yml installs the plugin.
+        # isolation, the same way ci.yml builds the plugin.
         run: |
           set -euo pipefail
           python -m pip install --upgrade pip
