@@ -1,0 +1,14 @@
+---
+# Paths Codacy does not analyse; shared by all plugins.
+exclude_paths:
+  - "tests/**"
+  - "**/test/**"
+  - "docs/**"
+  - "scripts/**"
+  - "translations/**"
+  - "**/translations/**"
+  - "archive/**"
+  - "3rdPartySoftware/**"
+  - "**/vendor/**"
+  - "**/*.min.js"
+  - "**/*.min.css"

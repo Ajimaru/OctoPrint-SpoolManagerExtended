@@ -1,0 +1,255 @@
+name: CI
+
+# Lint, tests, build and translation checks for pull requests and the long-lived
+# branches. Every plugin repo uses this workflow; only env and matrices differ.
+on:
+  pull_request:
+  push:
+    branches: [testing, main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PLUGIN_PACKAGE: octoprint_SpoolManagerExtended
+  # pip arguments for the test run, installed after OctoPrint.
+  TEST_DEPS: "--no-build-isolation -r requirements-dev.txt"
+  TEST_PATH: "octoprint_SpoolManagerExtended/test"
+  # "pre-commit" once the repo has a hook config, else "ruff" with RUFF_ARGS.
+  LINT: pre-commit
+  RUFF_ARGS: ""
+  # setup.py imports octoprint_setuptools, so those builds need OctoPrint installed.
+  BUILD_ARGS: "--no-isolation"
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      # Hooks with `language: system` need the node packages and ShellCheck 0.11.
+      - name: Set up Node.js
+        if: env.LINT == 'pre-commit' && hashFiles('package.json') != ''
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Install node packages
+        if: env.LINT == 'pre-commit' && hashFiles('package.json') != ''
+        run: |
+          if [ -f package-lock.json ]; then npm ci --no-audit --no-fund
+          else npm install --no-audit --no-fund; fi
+
+      - name: Install ShellCheck
+        if: env.LINT == 'pre-commit' && hashFiles('.githooks/shellcheck-hook.sh') != ''
+        run: |
+          url=https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz
+          curl -fsSL "$url" | tar -xJ -C "$RUNNER_TEMP"
+          sudo install "$RUNNER_TEMP/shellcheck-v0.11.0/shellcheck" /usr/local/bin/shellcheck
+
+      - name: Cache pre-commit hook environments
+        if: env.LINT == 'pre-commit'
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
+
+      - name: Run pre-commit
+        if: env.LINT == 'pre-commit'
+        # The translations hook needs a local venv; the Translations job covers it.
+        env:
+          SKIP: check-translations
+        run: |
+          python -m pip install pre-commit
+          pre-commit run --all-files --show-diff-on-failure
+
+      - name: Run ruff
+        if: env.LINT == 'ruff'
+        run: |
+          python -m pip install ruff
+          # The variables hold several arguments; split them on purpose.
+          # shellcheck disable=SC2086
+          ruff check $RUFF_ARGS .
+
+  tests:
+    name: Tests (OctoPrint ${{ matrix.octoprint }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Every Python version OctoPrint 2.x supports.
+          - { octoprint: "2.x", python: "3.9", runner: ubuntu-24.04 }
+          - { octoprint: "2.x", python: "3.10", runner: ubuntu-latest }
+          - { octoprint: "2.x", python: "3.11", runner: ubuntu-latest }
+          - { octoprint: "2.x", python: "3.12", runner: ubuntu-latest }
+          - { octoprint: "2.x", python: "3.13", runner: ubuntu-latest, coverage: true }
+          - { octoprint: "2.x", python: "3.14", runner: ubuntu-latest }
+          - { octoprint: "2.x", python: "3.15", runner: ubuntu-latest }
+    env:
+      CODACY_PROJECT_TOKEN: ${{ secrets.CODACY_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install OctoPrint and test dependencies
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          # OctoPrint 1.x's octoprint_setuptools still needs pkg_resources.
+          if [ "${{ matrix.octoprint }}" = "1.x" ]; then
+            python -m pip install "OctoPrint>=1.11,<2" "setuptools<81"
+          else
+            python -m pip install "OctoPrint>=2,<3"
+          fi
+          set -f  # keep extras like .[test] away from globbing
+          # The variables hold several arguments; split them on purpose.
+          # shellcheck disable=SC2086
+          python -m pip install pytest pytest-cov $TEST_DEPS
+
+      - name: Run tests
+        run: |
+          # The variables hold several arguments; split them on purpose.
+          # shellcheck disable=SC2086
+          if [ "${{ matrix.coverage }}" = "true" ]; then
+            python -m pytest -q $TEST_PATH --cov="$PLUGIN_PACKAGE" --cov-report=xml
+          else
+            python -m pytest -q $TEST_PATH
+          fi
+
+      - name: Upload coverage to Codecov
+        if: matrix.coverage
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          files: coverage.xml
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
+
+      # Skipped until the repo has a CODACY_API_TOKEN secret.
+      - name: Upload coverage to Codacy
+        if: matrix.coverage && env.CODACY_PROJECT_TOKEN != ''
+        run: bash <(curl -Ls https://coverage.codacy.com/get.sh) report -r coverage.xml
+
+  build:
+    name: Build & load (OctoPrint ${{ matrix.octoprint }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { octoprint: "2.x", python: "3.13", runner: ubuntu-latest, disabled: false }
+          # 2.x only: on a 1.x instance OctoPrint must stay untouched and the
+          # plugin must switch itself off via __plugin_check__.
+          - { octoprint: "1.x", python: "3.9", runner: ubuntu-24.04, disabled: true }
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install OctoPrint
+        run: |
+          python -m pip install --upgrade pip build setuptools wheel
+          # OctoPrint 1.x's octoprint_setuptools still needs pkg_resources.
+          if [ "${{ matrix.octoprint }}" = "1.x" ]; then
+            python -m pip install "OctoPrint>=1.11,<2" "setuptools<81"
+          else
+            python -m pip install "OctoPrint>=2,<3"
+          fi
+
+      - name: Build sdist and wheel
+        run: |
+          # The variables hold several arguments; split them on purpose.
+          # shellcheck disable=SC2086
+          python -m build $BUILD_ARGS
+
+      # A plugin must never pin an OctoPrint version: pip would then change the
+      # host's OctoPrint, e.g. lift a 1.x instance to 2.x. Minimum versions belong
+      # in __plugin_check__. A bare "OctoPrint" (added by octoprint_setuptools) is
+      # fine, any installed version satisfies it.
+      - name: Check the wheel does not pin OctoPrint
+        run: |
+          python - <<'PY'
+          import glob
+          import re
+          import sys
+          import zipfile
+
+          wheel = glob.glob("dist/*.whl")[0]
+          with zipfile.ZipFile(wheel) as zf:
+              meta = next(n for n in zf.namelist() if n.endswith(".dist-info/METADATA"))
+              lines = zf.read(meta).decode("utf-8").splitlines()
+          reqs = [line.split(":", 1)[1].strip() for line in lines if line.startswith("Requires-Dist:")]
+          bad = [r for r in reqs if re.match(r"octoprint\s*(\[[^\]]*\])?\s*\(?\s*[<>=!~]", r, re.I)]
+          if bad:
+              sys.exit("The plugin must not pin an OctoPrint version: " + ", ".join(bad))
+          print("no OctoPrint version pin among", len(reqs), "dependencies")
+          PY
+
+      - name: Install the wheel
+        run: |
+          before=$(python -c "from importlib.metadata import version; print(version('OctoPrint'))")
+          python -m pip install dist/*.whl
+          after=$(python -c "from importlib.metadata import version; print(version('OctoPrint'))")
+          echo "OctoPrint $before -> $after"
+          if [ "$before" != "$after" ]; then
+            echo "::error::Installing the plugin changed OctoPrint from $before to $after"
+            exit 1
+          fi
+
+      # Runs outside the checkout so the installed package is imported.
+      - name: Load the plugin
+        working-directory: ${{ runner.temp }}
+        env:
+          # disabled: this OctoPrint is unsupported, the plugin has to switch itself off.
+          EXPECT_DISABLED: ${{ matrix.disabled }}
+        run: |
+          python - <<'PY'
+          import importlib
+          import importlib.metadata
+          import os
+
+          plugin = importlib.import_module(os.environ["PLUGIN_PACKAGE"])
+          check = getattr(plugin, "__plugin_check__", None)
+          compatible = check() if callable(check) else True
+          if os.environ["EXPECT_DISABLED"] == "true":
+              assert not compatible, "__plugin_check__ accepted an unsupported OctoPrint"
+              print("disabled itself on this OctoPrint, as expected")
+              raise SystemExit(0)
+          assert compatible, "__plugin_check__ rejected a supported OctoPrint"
+          if callable(getattr(plugin, "__plugin_load__", None)):
+              plugin.__plugin_load__()
+          impl = getattr(plugin, "__plugin_implementation__", None)
+          assert impl is not None, "no __plugin_implementation__"
+          base = os.path.dirname(plugin.__file__)
+          # OctoPrint injects these before calling get_assets(); its default
+          # implementation discovers the assets with them.
+          if not hasattr(impl, "_basefolder"):
+              impl._basefolder = base
+          if not hasattr(impl, "_identifier"):
+              eps = importlib.metadata.entry_points()
+              group = (
+                  eps.select(group="octoprint.plugin")
+                  if hasattr(eps, "select")
+                  else eps.get("octoprint.plugin", [])
+              )
+              impl._identifier = next(e.name for e in group if e.value == plugin.__name__)
+          if callable(getattr(impl, "get_assets", None)):
+              for names in impl.get_assets().values():
+                  for name in names:
+                      path = os.path.join(base, "static", name)
+                      assert os.path.isfile(path), f"asset missing from the wheel: {name}"
+          print("loaded", plugin.__name__, getattr(plugin, "__plugin_version__", "?"))
+          PY
