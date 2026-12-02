@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for reading filament usage out of a plain gcode file's slicer comments.
 #
 # A file sent straight to a Bambu printer's storage arrives as plain `.gcode`: no local
@@ -41,7 +39,7 @@ U1_MULTI_TOOL_FOOTER = """
 """
 
 
-class FakePlugin(object):
+class FakePlugin:
     """
     Binds the parser straight off the production class, so these tests run against the
     real implementation rather than a copy of it.
@@ -62,13 +60,13 @@ class FakePlugin(object):
         self._logger = logging.getLogger("test.plaingcodefilament")
 
 
-class FakePrinterFile(object):
+class FakePrinterFile:
     def __init__(self, path, children=None):
         self.path = path
         self.children = children
 
 
-class FakeConnection(object):
+class FakeConnection:
     """Printer storage as the bambu connector exposes it."""
 
     def __init__(self, paths, raises=False):
@@ -324,9 +322,7 @@ class TestUnslicedProjectFileDetection(unittest.TestCase):
 
     def test_nonZipIsNotFlagged(self):
         self.assertFalse(
-            self.plugin._is3mfWithoutSliceData(
-                io.BytesIO(b"; filament used [mm] = 1\n")
-            )
+            self.plugin._is3mfWithoutSliceData(io.BytesIO(b"; filament used [mm] = 1\n"))
         )
 
     ############################################################### companion lookup
@@ -376,9 +372,7 @@ class TestUnslicedProjectFileDetection(unittest.TestCase):
 
         connection._paths = ["bracket.3mf"]
 
-        self.assertIsNone(
-            self.plugin._findSlicedCompanionFile(connection, "bracket.3mf")
-        )
+        self.assertIsNone(self.plugin._findSlicedCompanionFile(connection, "bracket.3mf"))
 
 
 if __name__ == "__main__":

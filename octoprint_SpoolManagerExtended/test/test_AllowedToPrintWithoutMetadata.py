@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for /allowedToPrint when the job's filament usage is unknown.
 #
 # Seen for a file on a serial printer's SD card, which has no analysis: the dialog said
@@ -23,7 +21,7 @@ from octoprint_SpoolManagerExtended.models.SpoolModel import SpoolModel
 ################################################################################################ fakes
 
 
-class FakeSettings(object):
+class FakeSettings:
     def __init__(self):
         self._values = {
             SettingsKeys.SETTINGS_KEY_SELECTED_SPOOLS_DATABASE_IDS: [],
@@ -48,7 +46,7 @@ class FakeSettings(object):
         pass
 
 
-class FakePrinterProfileManager(object):
+class FakePrinterProfileManager:
     def __init__(self, toolCount):
         self._toolCount = toolCount
 
@@ -56,7 +54,7 @@ class FakePrinterProfileManager(object):
         return {"extruder": {"count": self._toolCount}}
 
 
-class FakePlugin(object):
+class FakePlugin:
     # @no_firstrun_access needs OctoPrint's global settings singleton - unwrap to the
     # plain implementation, see test_SpoolsOnUnusedTools.py
     allowed_to_print = SpoolManagerAPI.allowed_to_print.__wrapped__
@@ -92,9 +90,7 @@ class TestAllowedToPrintWithoutMetadata(unittest.TestCase):
         self.database.bind(MODELS)
         self.database.create_tables(MODELS)
 
-        self.databaseManager = DatabaseManager(
-            logging.getLogger("test.dbmanager"), False
-        )
+        self.databaseManager = DatabaseManager(logging.getLogger("test.dbmanager"), False)
         self.databaseManager._database = self.database
         self.databaseManager._isConnected = True
         self.databaseManager.connectoToDatabase = lambda *a, **k: None

@@ -1,5 +1,3 @@
-# coding=utf-8
-
 import datetime
 
 from peewee import AutoField, DateTimeField, FixedCharField, Model, SmallIntegerField
@@ -15,7 +13,6 @@ def make_table_name(model_class):
 
 
 class BaseModel(Model):
-
     databaseId = AutoField()
     created = DateTimeField(
         default=datetime.datetime.now

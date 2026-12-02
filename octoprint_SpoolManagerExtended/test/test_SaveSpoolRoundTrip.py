@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # saveSpool fed with what GET /spool/<id> answers. That answer carries labels and
 # noteDeltaFormat as the stored JSON text and the three dates only in display form, so a
 # client saving it back used to wrap labels/notes in one more JSON layer per round trip

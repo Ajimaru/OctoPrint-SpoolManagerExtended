@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Parsing the body of the device's GET /weight. Kept pure (no flask/OctoPrint) so it can be
 # unit-tested, same reasoning as OctoScaleUrl.py next to it.
 #

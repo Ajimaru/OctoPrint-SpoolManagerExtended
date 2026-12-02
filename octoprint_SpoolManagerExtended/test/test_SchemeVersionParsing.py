@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for how _createOrUpgradeSchemeIfNecessary() reads the stored scheme version.
 #
 # It used to parse the value with int(result[0]) - the FIRST CHARACTER only - so every
@@ -30,9 +28,7 @@ class TestSchemeVersionParsing(unittest.TestCase):
         self.database.bind(MODELS)
         self.database.create_tables(MODELS)
 
-        self.databaseManager = DatabaseManager(
-            logging.getLogger("test.dbmanager"), False
-        )
+        self.databaseManager = DatabaseManager(logging.getLogger("test.dbmanager"), False)
         self.databaseManager._database = self.database
         self.databaseManager._isConnected = True
 

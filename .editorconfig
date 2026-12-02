@@ -11,11 +11,6 @@ insert_final_newline = true
 trim_trailing_whitespace = true
 max_line_length = 90
 
-# Python stays at 88 (black/isort default) until the linters move to 90 too;
-# isort reads this value.
-[*.py]
-max_line_length = 88
-
 [*.{yml,yaml,json,less,md}]
 indent_size = 2
 

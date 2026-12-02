@@ -1,5 +1,3 @@
-# coding=utf-8
-
 import json
 import threading
 import time
@@ -33,8 +31,7 @@ INTERVAL_MAX = 3600.0
 # It subscribes only to announcements (Home Assistant's birth message, the broker
 # connection, its own status and discovery topics) to publish again; nothing received
 # over MQTT can change a spool.
-class MqttManager(object):
-
+class MqttManager:
     # object-id -> (display name, extra discovery config attributes)
     SENSOR_DEFINITIONS = {
         "spool_name": (

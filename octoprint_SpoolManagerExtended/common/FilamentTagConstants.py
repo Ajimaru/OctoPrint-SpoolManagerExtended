@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Lookup tables for the ported vendor tag parsers.
 #
 # Ported from OpenRFID (https://github.com/suchmememanyskill/OpenRFID), GPL-3.0,
@@ -294,11 +292,9 @@ def _loadTigerTagIdsFallback():
     global _tigerTagIds
     if _tigerTagIds is None:
         try:
-            with open(
-                _os.path.join(_TAG_DATA_DIR, "tigertag_ids.json"), "rb"
-            ) as handle:
+            with open(_os.path.join(_TAG_DATA_DIR, "tigertag_ids.json"), "rb") as handle:
                 _tigerTagIds = _json.loads(handle.read().decode("utf-8"))
-        except (IOError, OSError, ValueError):
+        except (OSError, ValueError):
             # Missing or unreadable data file must not break tag reading; every lookup then
             # degrades to "Unknown(<id>)", which is the same path an outdated table takes.
             _tigerTagIds = {}

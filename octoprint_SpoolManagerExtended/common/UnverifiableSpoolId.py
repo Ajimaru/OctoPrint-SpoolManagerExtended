@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Pure decision logic for "is the spool id the firmware reports on this tag actually
 # trustworthy?". Split out of SpoolManagerAPI.py's /octoscale/nfc endpoint so the branching is
 # testable without flask or a database - same reasoning as RfidTeachIn.py next to it.

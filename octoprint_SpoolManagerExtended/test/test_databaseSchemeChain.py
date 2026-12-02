@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for the chain of scheme migrations as a whole.
 #
 # _upgradeDatabase() walks a hand-maintained list of _upgradeFromNToM methods by index, and

@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for the OpenPrintTag encoding chain (issue #56). No hardware and no database involved:
 # the mapper only reads attributes, so a plain stub object stands in for a SpoolModel.
 #
@@ -47,7 +45,7 @@ TagFormats = _loadModule("TagFormats")
 OpenPrintTag = _loadModule("OpenPrintTag")
 
 
-class SpoolStub(object):
+class SpoolStub:
     def __init__(self, **attributes):
         defaults = {
             "databaseId": 42,
@@ -167,7 +165,6 @@ class TestCBOREncoder(unittest.TestCase):
 
 
 class TestNDEFMessage(unittest.TestCase):
-
     def test_short_record_header(self):
         message = OpenPrintTag.buildNDEFMessage(b"\x01\x02")
         # MB|ME|SR|TNF=2 -> 0xD2, then type length, payload length, type, payload
@@ -192,7 +189,6 @@ class TestNDEFMessage(unittest.TestCase):
 
 
 class TestColorEncoding(unittest.TestCase):
-
     def test_hash_prefixed_hex(self):
         self.assertEqual(
             OpenPrintTag._primaryColorBytes(SpoolStub(color="#c0c0c0")),
@@ -224,7 +220,6 @@ class TestColorEncoding(unittest.TestCase):
 
 
 class TestMaterialTypeIndex(unittest.TestCase):
-
     def test_known_abbreviations(self):
         self.assertEqual(OpenPrintTag.materialTypeIndex("PLA"), 0)
         self.assertEqual(OpenPrintTag.materialTypeIndex("petg"), 1)
@@ -241,7 +236,6 @@ class TestMaterialTypeIndex(unittest.TestCase):
 
 
 class TestUtf8Truncation(unittest.TestCase):
-
     def test_short_value_is_untouched(self):
         self.assertEqual(OpenPrintTag._truncateUtf8("PLA", 63), "PLA")
 
@@ -257,7 +251,6 @@ class TestUtf8Truncation(unittest.TestCase):
 
 
 class TestSpoolMapping(unittest.TestCase):
-
     def test_maps_only_the_main_section(self):
         # aux/meta carry no spool fields today - see UNMAPPED_FIELD_NAMES
         fields = OpenPrintTag.spoolModelToFields(SpoolStub())
@@ -369,7 +362,6 @@ class TestDryingAndTransmissionDistance(unittest.TestCase):
 
 
 class TestUnmappedFields(unittest.TestCase):
-
     def test_unresolved_field_names_is_empty_for_a_normal_spool(self):
         # regression guard: FIELD_KEY_MAP must cover everything spoolModelToFields() produces
         fields = OpenPrintTag.spoolModelToFields(SpoolStub())
@@ -408,15 +400,12 @@ class TestUnmappedFields(unittest.TestCase):
 
     def test_truncated_field_names(self):
         longMaterial = "x" * (OpenPrintTag.MATERIAL_NAME_MAX_BYTES + 5)
-        truncated = OpenPrintTag.getTruncatedFieldNames(
-            SpoolStub(material=longMaterial)
-        )
+        truncated = OpenPrintTag.getTruncatedFieldNames(SpoolStub(material=longMaterial))
         self.assertIn("material_name", truncated)
         self.assertNotIn("brand_name", truncated)
 
 
 class TestEncoding(unittest.TestCase):
-
     def test_encoding_succeeds_for_a_full_spool(self):
         fields = OpenPrintTag.spoolModelToFields(SpoolStub())
         encoded = OpenPrintTag.encodeFields(fields)
@@ -511,9 +500,7 @@ class TestWritePayloadDryingUnits(unittest.TestCase):
 
     def test_drying_temperature_is_sent_unchanged(self):
         # Celsius on both sides, no conversion involved.
-        self.assertEqual(
-            45, self.buildPayload(dryingTemperature=45)["dryingTemperature"]
-        )
+        self.assertEqual(45, self.buildPayload(dryingTemperature=45)["dryingTemperature"])
 
     def test_transmission_distance_is_sent_unchanged(self):
         self.assertEqual(6.6, self.buildPayload(td=6.6)["td"])
@@ -530,7 +517,6 @@ class TestWritePayloadDryingUnits(unittest.TestCase):
 
 
 class TestTagFormats(unittest.TestCase):
-
     def test_spool_id_format_is_supported(self):
         self.assertTrue(TagFormats.isSupported(TagFormats.TAG_FORMAT_SPOOL_ID_NTAG))
 

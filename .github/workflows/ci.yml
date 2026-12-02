@@ -36,26 +36,6 @@ jobs:
         with:
           python-version: "3.13"
 
-      # Hooks with `language: system` need the node packages and ShellCheck 0.11.
-      - name: Set up Node.js
-        if: env.LINT == 'pre-commit' && hashFiles('package.json') != ''
-        uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-
-      - name: Install node packages
-        if: env.LINT == 'pre-commit' && hashFiles('package.json') != ''
-        run: |
-          if [ -f package-lock.json ]; then npm ci --no-audit --no-fund
-          else npm install --no-audit --no-fund; fi
-
-      - name: Install ShellCheck
-        if: env.LINT == 'pre-commit' && hashFiles('.githooks/shellcheck-hook.sh') != ''
-        run: |
-          url=https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz
-          curl -fsSL "$url" | tar -xJ -C "$RUNNER_TEMP"
-          sudo install "$RUNNER_TEMP/shellcheck-v0.11.0/shellcheck" /usr/local/bin/shellcheck
-
       - name: Cache pre-commit hook environments
         if: env.LINT == 'pre-commit'
         uses: actions/cache@v6
@@ -65,9 +45,6 @@ jobs:
 
       - name: Run pre-commit
         if: env.LINT == 'pre-commit'
-        # The translations hook needs a local venv; the Translations job covers it.
-        env:
-          SKIP: check-translations
         run: |
           python -m pip install pre-commit
           pre-commit run --all-files --show-diff-on-failure
@@ -88,13 +65,13 @@ jobs:
       matrix:
         include:
           # Every Python version OctoPrint 2.x supports.
-          - { octoprint: "2.x", python: "3.9", runner: ubuntu-24.04 }
-          - { octoprint: "2.x", python: "3.10", runner: ubuntu-latest }
-          - { octoprint: "2.x", python: "3.11", runner: ubuntu-latest }
-          - { octoprint: "2.x", python: "3.12", runner: ubuntu-latest }
-          - { octoprint: "2.x", python: "3.13", runner: ubuntu-latest, coverage: true }
-          - { octoprint: "2.x", python: "3.14", runner: ubuntu-latest }
-          - { octoprint: "2.x", python: "3.15", runner: ubuntu-latest }
+          - {octoprint: "2.x", python: "3.9", runner: ubuntu-24.04}
+          - {octoprint: "2.x", python: "3.10", runner: ubuntu-latest}
+          - {octoprint: "2.x", python: "3.11", runner: ubuntu-latest}
+          - {octoprint: "2.x", python: "3.12", runner: ubuntu-latest}
+          - {octoprint: "2.x", python: "3.13", runner: ubuntu-latest, coverage: true}
+          - {octoprint: "2.x", python: "3.14", runner: ubuntu-latest}
+          - {octoprint: "2.x", python: "3.15", runner: ubuntu-latest}
     env:
       CODACY_API_TOKEN: ${{ secrets.CODACY_API_TOKEN }}
     steps:
@@ -154,10 +131,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { octoprint: "2.x", python: "3.13", runner: ubuntu-latest, disabled: false }
+          - {octoprint: "2.x", python: "3.13", runner: ubuntu-latest, disabled: false}
           # 2.x only: on a 1.x instance OctoPrint must stay untouched and the
           # plugin must switch itself off via __plugin_check__.
-          - { octoprint: "1.x", python: "3.9", runner: ubuntu-24.04, disabled: true }
+          - {octoprint: "1.x", python: "3.9", runner: ubuntu-24.04, disabled: true}
     steps:
       - uses: actions/checkout@v7
 

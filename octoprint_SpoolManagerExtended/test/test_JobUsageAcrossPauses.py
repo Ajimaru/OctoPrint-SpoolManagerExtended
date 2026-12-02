@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for the job usage report (print_job_usage_booked / api_getLastPrintJobUsage) of a
 # job that was paused or had its spool changed mid-print.
 #
@@ -28,12 +26,12 @@ JOB_EVENT = "plugin_spoolmanagerextended_print_job_usage_booked"
 ################################################################################################ fakes
 
 
-class FakeSettings(object):
+class FakeSettings:
     def get(self, keys):
         return {SettingsKeys.SETTINGS_KEY_CURRENCY_SYMBOL: "€"}.get(keys[0])
 
 
-class FakeEventBus(object):
+class FakeEventBus:
     def __init__(self):
         self.firedEvents = []
 
@@ -41,7 +39,7 @@ class FakeEventBus(object):
         self.firedEvents.append((eventName, payload))
 
 
-class FakeOdometer(object):
+class FakeOdometer:
     # counts per tool until it is reset, like NewFilamentOdometer
     def __init__(self, toolCount):
         self.extrusionAmounts = [0.0] * toolCount
@@ -64,14 +62,14 @@ def _productionMethod(name):
     return getattr(SpoolmanagerPlugin, name, None)
 
 
-class NotOnMoonraker(object):
+class NotOnMoonraker:
     # stands in for U1RfidManager on a printer that is not connected through Moonraker (a
     # serial one): no connector parameters, so Klipper is never asked
     def _getConnectorParams(self):
         return None
 
 
-class FakePlugin(object):
+class FakePlugin:
     commitOdometerData = SpoolmanagerPlugin.commitOdometerData
     _on_printJobStarted = SpoolmanagerPlugin._on_printJobStarted
     _sendPayload2EventBus = SpoolmanagerPlugin._sendPayload2EventBus
@@ -131,9 +129,7 @@ class FakePlugin(object):
 
     def events(self, eventName):
         return [
-            payload
-            for name, payload in self._event_bus.firedEvents
-            if name == eventName
+            payload for name, payload in self._event_bus.firedEvents if name == eventName
         ]
 
 
@@ -142,9 +138,7 @@ class _JobTestCase(unittest.TestCase):
         self.database = peewee.SqliteDatabase(":memory:")
         self.database.bind(MODELS)
         self.database.create_tables(MODELS)
-        self.databaseManager = DatabaseManager(
-            logging.getLogger("test.dbmanager"), False
-        )
+        self.databaseManager = DatabaseManager(logging.getLogger("test.dbmanager"), False)
         self.databaseManager._database = self.database
         self.databaseManager._isConnected = True
         self.databaseManager.connectoToDatabase = lambda *a, **k: None
@@ -353,9 +347,7 @@ class TestSpoolChangeDuringTheJob(_JobTestCase):
         secondWeight = plugin._calculateWeight(300.0, 1.75, 1.27)
         self.assertEqual(tool["usedLength"], 700.0)
         self.assertAlmostEqual(tool["usedWeight"], firstWeight + secondWeight)
-        self.assertAlmostEqual(
-            tool["usedCost"], 0.02 * firstWeight + 0.03 * secondWeight
-        )
+        self.assertAlmostEqual(tool["usedCost"], 0.02 * firstWeight + 0.03 * secondWeight)
         self.assertEqual(tool["databaseId"], secondSpool.databaseId)
         self.assertEqual(tool["material"], "PETG")
         self.assertEqual(tool["density"], 1.27)

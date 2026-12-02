@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for the "spool sits on a tool this print does not use" hint in /allowedToPrint.
 #
 # A slicer may map a single-colour job to extruder 1 (T0) while the spool physically sits
@@ -28,7 +26,7 @@ from octoprint_SpoolManagerExtended.models.SpoolModel import SpoolModel
 ################################################################################################ fakes
 
 
-class FakeSettings(object):
+class FakeSettings:
     def __init__(self):
         self._values = {
             SettingsKeys.SETTINGS_KEY_SELECTED_SPOOLS_DATABASE_IDS: [],
@@ -53,7 +51,7 @@ class FakeSettings(object):
         pass
 
 
-class FakePrinterProfileManager(object):
+class FakePrinterProfileManager:
     def __init__(self, toolCount):
         self._toolCount = toolCount
 
@@ -61,7 +59,7 @@ class FakePrinterProfileManager(object):
         return {"extruder": {"count": self._toolCount}}
 
 
-class FakePlugin(object):
+class FakePlugin:
     """
     Binds the real allowed_to_print/loadSelectedSpools onto a lightweight stand-in - the
     full SpoolmanagerPlugin needs OctoPrint's plugin loader to inject _printer,
@@ -105,9 +103,7 @@ class TestSpoolsOnUnusedTools(unittest.TestCase):
         self.database.bind(MODELS)
         self.database.create_tables(MODELS)
 
-        self.databaseManager = DatabaseManager(
-            logging.getLogger("test.dbmanager"), False
-        )
+        self.databaseManager = DatabaseManager(logging.getLogger("test.dbmanager"), False)
         self.databaseManager._database = self.database
         self.databaseManager._isConnected = True
         # loadSelectedSpools() opens/closes its own connection per call; keep the shared

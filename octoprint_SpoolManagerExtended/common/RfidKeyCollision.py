@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Pure decision logic for "is this the tag's spool, or just a spool that shares its key?".
 # Split out of the API layer so the branching is testable without flask or a database - same
 # reasoning as RfidTeachIn.py next to it.

@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for the OctoScale firmware version gate. The decision this module makes is a hard
 # block on a user's hardware, so the unreadable/unreachable cases matter as much as the
 # version arithmetic: a parser that turns a surprise into "too old" would lock people out.

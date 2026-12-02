@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Maps a GenericFilament read off a vendor tag onto SpoolManager's own field names.
 #
 # The keys emitted here are deliberately the same flat camelCase names

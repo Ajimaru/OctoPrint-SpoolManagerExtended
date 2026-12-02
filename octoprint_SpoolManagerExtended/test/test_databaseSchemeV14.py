@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for the 13 -> 14 migration (rfidTagKeySource). Same approach as test_databaseSchemeV12:
 # a real in-memory SQLite database, because the property under test is what ALTER TABLE does.
 # The idempotency test matters most - several OctoPrint instances share one external database
@@ -25,9 +23,7 @@ class TestDatabaseSchemeV14(unittest.TestCase):
         self.database = peewee.SqliteDatabase(":memory:")
         self.database.bind(MODELS)
         self.database.create_tables(MODELS)
-        self.databaseManager = DatabaseManager(
-            logging.getLogger("test.dbmanager"), False
-        )
+        self.databaseManager = DatabaseManager(logging.getLogger("test.dbmanager"), False)
         self.databaseManager._database = self.database
         PluginMetaDataModel.create(
             key=PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION, value="13"
@@ -48,9 +44,7 @@ class TestDatabaseSchemeV14(unittest.TestCase):
     def _dropV14Column(self):
         # create_tables() built the current model, which has the column - drop it so the
         # migration meets a genuine V13 table
-        self.database.execute_sql(
-            "ALTER TABLE spo_spoolmodel DROP COLUMN " + V14_COLUMN
-        )
+        self.database.execute_sql("ALTER TABLE spo_spoolmodel DROP COLUMN " + V14_COLUMN)
 
     def test_migration_adds_the_column_and_bumps_the_version(self):
         self._dropV14Column()

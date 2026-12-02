@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for SpoolModel.rfidTagKeySource: set to "ownWrite" by the teach-in after the plugin
 # wrote a TigerTag/OpenPrintTag itself, cleared when the key is edited by hand, never taken
 # from a client, and turning a foreign-format read into a legitimate match.
@@ -72,9 +70,7 @@ class _DatabaseTestCase(unittest.TestCase):
         self.database = peewee.SqliteDatabase(":memory:")
         self.database.bind(MODELS)
         self.database.create_tables(MODELS)
-        self.databaseManager = DatabaseManager(
-            logging.getLogger("test.dbmanager"), False
-        )
+        self.databaseManager = DatabaseManager(logging.getLogger("test.dbmanager"), False)
         self.databaseManager._database = self.database
         self.databaseManager._isConnected = True
         self.databaseManager.connectoToDatabase = lambda *a, **k: None

@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for how "Read tag" (POST /octoscale/readTag) finds the spool a tag belongs to: the
 # spool id written on an OctoScale extended tag first, the tag's UID key second - the order
 # the OctoScale firmware uses when it weighs a spool. Exercised through
@@ -41,9 +39,7 @@ class TestReadTagMatch(unittest.TestCase):
         self.database = peewee.SqliteDatabase(":memory:")
         self.database.bind(MODELS)
         self.database.create_tables(MODELS)
-        self.databaseManager = DatabaseManager(
-            logging.getLogger("test.dbmanager"), False
-        )
+        self.databaseManager = DatabaseManager(logging.getLogger("test.dbmanager"), False)
         self.databaseManager._database = self.database
         self.databaseManager._isConnected = True
         self.databaseManager.connectoToDatabase = lambda *a, **k: None

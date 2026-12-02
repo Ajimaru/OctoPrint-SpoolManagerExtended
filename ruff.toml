@@ -1,0 +1,28 @@
+# Ruff settings shared by all plugin repos, following OctoPrint core.
+# isort sorts the imports (see .isort.cfg), so ruff's "I" rules stay off.
+line-length = 90
+target-version = "py39"
+extend-exclude = ["**/vendor", "3rdPartySoftware", "archive"]
+
+[lint]
+select = ["E", "W", "B", "F", "UP", "TID251"]
+ignore = [
+    "E203",
+    "E231",
+    "E265",
+    "E266",
+    "E402",
+    "E501",
+    "E731",
+    "E741",
+    "W605",
+    "UP031",
+    "UP032",
+    # peewee builds SQL from `field == None` and `field == True`.
+    "E711",
+    "E712",
+]
+
+[lint.flake8-tidy-imports.banned-api]
+"cgi".msg = "The cgi module is deprecated, see PEP 594."
+"pkg_resources".msg = "pkg_resources was removed in setuptools 82."

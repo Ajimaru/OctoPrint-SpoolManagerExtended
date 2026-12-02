@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for the Storage tab's admin actions on a database other than the active one: CSV
 # export and import, delete, copy, the .db restore, and the scheme upgrade.
 #
@@ -133,7 +131,7 @@ def _integrityCheck(path):
     return _query(path, "PRAGMA integrity_check")[0][0]
 
 
-class _FakeSettings(object):
+class _FakeSettings:
     def __init__(self):
         self.values = {SettingsKeys.SETTINGS_KEY_SELECTED_SPOOLS_DATABASE_IDS: [1]}
 
@@ -147,7 +145,7 @@ class _FakeSettings(object):
         pass
 
 
-class _FakePlugin(object):
+class _FakePlugin:
     """Runs the real endpoints and helpers."""
 
     exportSpoolsData = SpoolManagerAPI.exportSpoolsData.__wrapped__
@@ -180,9 +178,7 @@ class _TwoDatabasesTestCase(unittest.TestCase):
     def setUp(self):
         self.baseFolder = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.baseFolder, True)
-        self.localFile = DatabaseManager.buildDefaultDatabaseFileLocation(
-            self.baseFolder
-        )
+        self.localFile = DatabaseManager.buildDefaultDatabaseFileLocation(self.baseFolder)
         self.externalFile = os.path.join(self.baseFolder, "external.db")
         _createDatabaseFile(self.localFile, ["local-1"])
         _createDatabaseFile(self.externalFile, ["external-1"])
@@ -287,9 +283,7 @@ class TestFailedExport(_TwoDatabasesTestCase):
     externalIsActive = True
 
     def test_failedExportLeavesTheActiveDatabaseAlone(self):
-        _query(
-            self.localFile, "ALTER TABLE spo_spoolmodel DROP COLUMN dryingTemperature"
-        )
+        _query(self.localFile, "ALTER TABLE spo_spoolmodel DROP COLUMN dryingTemperature")
 
         with _app.test_request_context("/?instance=internal"):
             try:
@@ -322,9 +316,7 @@ class TestFailedExport(_TwoDatabasesTestCase):
         self.assertIn("'Upgrade database scheme'", message)
 
     def test_failureOnACurrentSchemeKeepsTheGenericMessage(self):
-        _query(
-            self.localFile, "ALTER TABLE spo_spoolmodel DROP COLUMN dryingTemperature"
-        )
+        _query(self.localFile, "ALTER TABLE spo_spoolmodel DROP COLUMN dryingTemperature")
 
         with _app.test_request_context("/?instance=internal"):
             response = self.plugin.exportSpoolsData("CSV")

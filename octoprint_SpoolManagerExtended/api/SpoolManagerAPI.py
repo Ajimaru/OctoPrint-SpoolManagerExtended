@@ -1,5 +1,3 @@
-# coding=utf-8
-
 import base64
 import datetime
 import json
@@ -163,9 +161,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         return self._FIELD_LABELS.get(key, key)
 
     def _spoolman_db_is_enabled(self):
-        return self._settings.get_boolean(
-            [SettingsKeys.SETTINGS_KEY_SPOOLMANDB_ENABLED]
-        )
+        return self._settings.get_boolean([SettingsKeys.SETTINGS_KEY_SPOOLMANDB_ENABLED])
 
     def _spoolman_db_ttl_days(self):
         value = self._settings.get_int(
@@ -258,7 +254,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         spoolModel.version = self._toIntFromJSONOrNone(
             "version", jsonData, validationErrors
         )
-        # if statement is needed because assigning None is alos detected as an dirtyField
+        # if statement is needed because assigning None is also detected as an dirtyField
         if self._getValueFromJSONOrNone("databaseId", jsonData) is not None:
             spoolModel.databaseId = self._toIntFromJSONOrNone(
                 "databaseId", jsonData, validationErrors, minValue=1
@@ -381,9 +377,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         spoolModel.usedWeight = self._toFloatFromJSONOrNone(
             "usedWeight", jsonData, validationErrors, minValue=0
         )
-        spoolModel.code = self._toStringFromJSONOrNone(
-            "code", jsonData, validationErrors
-        )
+        spoolModel.code = self._toStringFromJSONOrNone("code", jsonData, validationErrors)
         previousRfidTagKey = spoolModel.rfidTagKey
         spoolModel.rfidTagKey = self._toStringFromJSONOrNone(
             "rfidTagKey", jsonData, validationErrors
@@ -718,10 +712,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             spoolModel.density = densityFloat
             spoolModel.diameter = diameterFloat
             spoolModel.cost = costFloat
-            spoolModel.costUnit = (
-                self._filamentManagerPluginImplementation._settings.get(
-                    ["currencySymbol"]
-                )
+            spoolModel.costUnit = self._filamentManagerPluginImplementation._settings.get(
+                ["currencySymbol"]
             )
             spoolModel.totalWeight = totalWeightFloat
             spoolModel.usedWeight = usedWeightFloat
@@ -932,9 +924,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                         )
                     continue
 
-            spoolModel = (
-                spoolModels[toolIndex] if toolIndex < len(spoolModels) else None
-            )
+            spoolModel = spoolModels[toolIndex] if toolIndex < len(spoolModels) else None
 
             infoData = {
                 "toolIndex": toolIndex,
@@ -1030,7 +1020,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             #   # add every spool for reminding
             #   result['reminderSpoolSelection'].append(infoData)
             # elif checkForSelectedSpool:
-            #   # if no metatdata is present we cant check if this tool is needed, so we cant inform the user that a selection is missing
+            #   # if no metadata is present we can't check if this tool is needed, so we can't inform the user that a selection is missing
             #   if (filamentLengthPresentInMeta == True):
             #       result['noSpoolSelected'].append(infoData)
 
@@ -1084,9 +1074,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         printerProfileToolCount = printer_profile["extruder"]["count"]
         # for toolIndex, filamentLength in enumerate(self.metaDataFilamentLengths):
         for toolIndex in range(printerProfileToolCount):
-            spoolModel = (
-                spoolModels[toolIndex] if toolIndex < len(spoolModels) else None
-            )
+            spoolModel = spoolModels[toolIndex] if toolIndex < len(spoolModels) else None
             if spoolModel is not None:
                 # - assign temp-offset here, because after the print is started (event: ) it is too late Events.PRINT_STARTED
                 try:
@@ -1161,9 +1149,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         if spoolModel is None:
             abort(404)
 
-        return flask.jsonify(
-            {"spool": Transformer.transformSpoolModelToDict(spoolModel)}
-        )
+        return flask.jsonify({"spool": Transformer.transformSpoolModelToDict(spoolModel)})
 
     def _describeRfidMatch(
         self, rfidTagKey, idSource=None, tagFormat=None, matchedSpool=None
@@ -1195,9 +1181,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         if not rfidTagKey:
             return None
         try:
-            matchingSpoolCount = self._databaseManager.countSpoolsByRfidTagKey(
-                rfidTagKey
-            )
+            matchingSpoolCount = self._databaseManager.countSpoolsByRfidTagKey(rfidTagKey)
         except Exception:
             self._logger.exception(
                 "Could not count spools for rfidTagKey '" + str(rfidTagKey) + "'"
@@ -1462,9 +1446,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         # is no client-side state update happening on its own (unlike the edit dialog path).
         self._sendDataToClient(dict(action="reloadTable and sidebarSpools"))
 
-        return flask.jsonify(
-            {"spool": Transformer.transformSpoolModelToDict(spoolModel)}
-        )
+        return flask.jsonify({"spool": Transformer.transformSpoolModelToDict(spoolModel)})
 
     #####################################################################################################   CREATE SPOOL (SCALE)
 
@@ -1609,9 +1591,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         # the frontend needs to tell "not configured" apart from "firmware too old" to
         # decide what to say and what to offer, and matching on the prose would break the
         # moment the wording changes.
-        if not self._settings.get_boolean(
-            [SettingsKeys.SETTINGS_KEY_OCTOSCALE_ENABLED]
-        ):
+        if not self._settings.get_boolean([SettingsKeys.SETTINGS_KEY_OCTOSCALE_ENABLED]):
             return (
                 None,
                 make_response(
@@ -1802,9 +1782,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             return (None, "OctoScale sent an empty answer")
         return OctoScaleWeight.parseWeightBody(body)
 
-    @octoprint.plugin.BlueprintPlugin.route(
-        "/octoscale/testConnection", methods=["PUT"]
-    )
+    @octoprint.plugin.BlueprintPlugin.route("/octoscale/testConnection", methods=["PUT"])
     @no_firstrun_access
     def testOctoScaleConnection(self):
         # Takes the address from the request body, not from the stored settings, so the user can
@@ -1852,9 +1830,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             }
         )
 
-    @octoprint.plugin.BlueprintPlugin.route(
-        "/octoscale/firmwareStatus", methods=["GET"]
-    )
+    @octoprint.plugin.BlueprintPlugin.route("/octoscale/firmwareStatus", methods=["GET"])
     @no_firstrun_access
     def getOctoScaleFirmwareStatus(self):
         # Lets the dialogs learn the verdict without triggering a weighing or a tag write.
@@ -2012,9 +1988,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             "tagTypeName": nfcData.get("typeName"),
             "capacityBytes": nfcData.get("capacityBytes"),
             "writeFormat": nfcData.get("writeFormat")
-            or TagFormats.formatForTagType(
-                tagType, nfcvFormatSetting, ntagFormatSetting
-            ),
+            or TagFormats.formatForTagType(tagType, nfcvFormatSetting, ntagFormatSetting),
             "formatLabel": nfcData.get("formatLabel"),
             # The actual chip identification ("Mifare Classic 1K", ...) - unlike
             # formatLabel, this does not collapse every Mifare Classic tag to "Extended".
@@ -2244,9 +2218,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         databaseId = jsonData.get("databaseId")
         if databaseId is None or not str(databaseId).strip().isdigit():
             return make_response(
-                jsonify(
-                    {"success": False, "error": "A numeric databaseId is required"}
-                ),
+                jsonify({"success": False, "error": "A numeric databaseId is required"}),
                 400,
             )
         databaseId = int(str(databaseId).strip())
@@ -2328,9 +2300,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             )
             if (
                 tagFormat["buildPayload"]
-                is not TagFormats.getTagFormat(
-                    TagFormats.TAG_FORMAT_OCTOSCALE_EXTENDED
-                )["buildPayload"]
+                is not TagFormats.getTagFormat(TagFormats.TAG_FORMAT_OCTOSCALE_EXTENDED)[
+                    "buildPayload"
+                ]
             ):
                 # Merge in this format's extra fields (e.g. TigerTag's resolved numeric
                 # ids) onto the common payload already built above - additive only, never
@@ -2410,9 +2382,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 self._describeOctoScaleWriteRefusal(response, errorMessage)
             )
 
-        return flask.jsonify(
-            {"success": True, "databaseId": databaseId, "pending": True}
-        )
+        return flask.jsonify({"success": True, "databaseId": databaseId, "pending": True})
 
     # The firmware answers 409 for two very different situations, both with a structured
     # JSON body: it refuses to overwrite a tag it recognized as foreign ("foreign tag",
@@ -2874,9 +2844,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             + "'"
         )
 
-        fields = FilamentTagToSpool.genericFilamentToSpoolFields(
-            filament, normalizedUid
-        )
+        fields = FilamentTagToSpool.genericFilamentToSpoolFields(filament, normalizedUid)
         # Round-trip fields no vendor tag carries but OctoScale's own extended format
         # does (usedWeight, remainingWeight, cost, ...) - see
         # FilamentTagParsers._buildOctoscaleExtendedFields. genericFilamentToSpoolFields()
@@ -2898,9 +2866,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 "success": True,
                 "parsed": True,
                 "parserId": filament.source_processor,
-                "parserLabel": (
-                    parserDescriptor["label"] if parserDescriptor else None
-                ),
+                "parserLabel": (parserDescriptor["label"] if parserDescriptor else None),
                 "fields": fields,
                 "uid": normalizedUid,
                 "rfidTagKey": rfidTagKey,
@@ -2977,9 +2943,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         databaseId = jsonData.get("databaseId")
         if databaseId is None or not str(databaseId).strip().isdigit():
             return make_response(
-                jsonify(
-                    {"success": False, "error": "A numeric databaseId is required"}
-                ),
+                jsonify({"success": False, "error": "A numeric databaseId is required"}),
                 400,
             )
         databaseId = int(str(databaseId).strip())
@@ -3035,9 +2999,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         )
 
         if not shouldSave:
-            if (
-                reason == RfidTeachIn.REASON_UNCHANGED
-                and not RfidKeyCollision.isOwnWrite(spoolModel.rfidTagKeySource)
+            if reason == RfidTeachIn.REASON_UNCHANGED and not RfidKeyCollision.isOwnWrite(
+                spoolModel.rfidTagKeySource
             ):
                 # The tag just written presents the key this spool already carries - typed
                 # in, taught from a read, or taught before rfidTagKeySource existed. The key
@@ -3121,9 +3084,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                     OpenPrintTag.buildTagPayload(spoolModel)
                 ).decode("ascii")
             except (OpenPrintTag.UnresolvedFieldKeyError, ValueError):
-                self._logger.exception(
-                    "getOpenPrintTagPayload: could not build payload"
-                )
+                self._logger.exception("getOpenPrintTagPayload: could not build payload")
                 encodingError = ErrorMessages.userFacingError(
                     "build the tag payload for this spool"
                 )
@@ -3225,9 +3186,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     def getU1RfidStatus(self):
         manager = getattr(self, "_u1RfidManager", None)
         if manager is None:
-            return flask.jsonify(
-                {"supported": False, "chainMessage": "not initialized"}
-            )
+            return flask.jsonify({"supported": False, "chainMessage": "not initialized"})
         manager.evaluateDetectionChain()
         return flask.jsonify(manager.getStatus())
 
@@ -3511,10 +3470,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             transparent = True
             colorValue = colorValue[len("transparent:") :]
         # only accept hex colors, the value ends up in a style-attribute
-        if (
-            re.match(r"^#[0-9a-fA-F]{3,8}(;#[0-9a-fA-F]{3,8}){0,2}$", colorValue)
-            is None
-        ):
+        if re.match(r"^#[0-9a-fA-F]{3,8}(;#[0-9a-fA-F]{3,8}){0,2}$", colorValue) is None:
             return ""
         colors = colorValue.split(";")
         if transparent:
@@ -3659,7 +3615,6 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         )
 
         if input_upload_path in flask.request.values:
-
             # Which database the import runs against - the worker thread addresses it
             # explicitly and never switches the active settings (see _processCSVUploadAsync).
             importUseExternal = flask.request.form["externalDatabaseGroup"] == "true"
@@ -3668,7 +3623,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             # file was uploaded
             sourceLocation = flask.request.values[input_upload_path]
 
-            # because we process in seperate thread we need to create our own temp file, the uploaded temp file will be deleted after this request-call
+            # because we process in separate thread we need to create our own temp file, the uploaded temp file will be deleted after this request-call
             archive = tempfile.NamedTemporaryFile(delete=False)
             archive.close()
             shutil.copy(sourceLocation, archive.name)
@@ -3777,9 +3732,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 )
             except Exception:
                 logger.exception("CSV import failed")
-                errorCollection.append(
-                    ErrorMessages.userFacingError("import the spools")
-                )
+                errorCollection.append(ErrorMessages.userFacingError("import the spools"))
         else:
             errorCollection.append("Nothing to import!")
 
@@ -3793,7 +3746,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 + " spools."
             )
         else:
-            successMessage = "Some error(s) occurs! Maybe you need to manually rollback the database!"
+            successMessage = (
+                "Some error(s) occurs! Maybe you need to manually rollback the database!"
+            )
         logger.info(successMessage)
         sendCSVUploadStatusToClient(
             "finished", "", backupDatabaseFilePath, successMessage, errorCollection
@@ -3936,8 +3891,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 dumpResult = self._databaseManager.exportMySQLDatabaseDump()
                 if not dumpResult["success"]:
                     return flask.make_response(
-                        "Database dump backup failed: "
-                        + str(dumpResult["errorMessage"]),
+                        "Database dump backup failed: " + str(dumpResult["errorMessage"]),
                         400,
                     )
                 sqlFileName = "SpoolManager-backup-external-" + currentDate + ".sql"
@@ -4046,14 +4000,12 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         sourceLocation = flask.request.values[input_upload_path]
         try:
-            with open(sourceLocation, "r", encoding="utf-8") as dumpFile:
+            with open(sourceLocation, encoding="utf-8") as dumpFile:
                 dumpText = dumpFile.read()
         except UnicodeDecodeError:
             return flask.make_response("Dump file is not UTF-8 encoded", 400)
 
-        importResult = self._databaseManager.importMySQLDatabaseDump(
-            dumpText, importMode
-        )
+        importResult = self._databaseManager.importMySQLDatabaseDump(dumpText, importMode)
 
         if (
             importResult["success"]
@@ -4273,9 +4225,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         if legacyDataFolder is None:
             return flask.jsonify({"hasDatabase": False, "preview": None, "files": []})
 
-        databaseFile = os.path.join(
-            legacyDataFolder, DatabaseManager.DATABASE_FILE_NAME
-        )
+        databaseFile = os.path.join(legacyDataFolder, DatabaseManager.DATABASE_FILE_NAME)
         hasDatabase = os.path.isfile(databaseFile)
         preview = self._readLegacyDatabasePreview(databaseFile) if hasDatabase else None
 
@@ -4288,9 +4238,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         )
 
     #######################################################################################   LEGACY SETTINGS COMPARISON
-    @octoprint.plugin.BlueprintPlugin.route(
-        "/legacySettingsComparison", methods=["GET"]
-    )
+    @octoprint.plugin.BlueprintPlugin.route("/legacySettingsComparison", methods=["GET"])
     @no_firstrun_access
     def legacySettingsComparison(self):
         rows = self._getLegacySettingsComparison()
@@ -4382,7 +4330,6 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     def exportSpoolsData(self, exportType):
 
         if exportType == "CSV":
-
             exportDatabaseSettings = self._databaseManager.getDatabaseSettings()
             exportDatabaseSettings.useExternal = (
                 flask.request.values["instance"] == "external"
@@ -4439,11 +4386,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         else:
             if exportType == "legacyFilamentManager":
-                allSpoolLegacyList = (
-                    self._filamentManagerPluginImplementation.filamentManager.get_all_spools()
-                )
+                allSpoolLegacyList = self._filamentManagerPluginImplementation.filamentManager.get_all_spools()
                 if allSpoolLegacyList is not None:
-
                     allSpoolModelList = self._createSpoolModelFromLegacy(
                         allSpoolLegacyList
                     )
@@ -4511,9 +4455,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             payload = InventoryReport.build_inventory_report_xlsx(
                 allSpoolModels, dbContextInfo
             ).getvalue()
-            mimetype = (
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            )
+            mimetype = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             fileName = baseName + ".xlsx"
         else:
             payload = InventoryReport.build_inventory_report_pdf(
@@ -4854,9 +4796,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 self._logger.warning(
                     "Save spool rejected, validation errors: " + str(validationErrors)
                 )
-                return make_response(
-                    jsonify({"validationErrors": validationErrors}), 400
-                )
+                return make_response(jsonify({"validationErrors": validationErrors}), 400)
         self._databaseManager.connectoToDatabase()
         if databaseId is not None:
             self._logger.info(
@@ -4870,7 +4810,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 # edit had been stored, and saveSpool(None) below would fail anyway
                 self._databaseManager.closeDatabase()
                 self._logger.warning(
-                    "Save spool failed. Inital loading not possible, maybe already deleted."
+                    "Save spool failed. Initial loading not possible, maybe already deleted."
                 )
                 return make_response(
                     jsonify(
@@ -4993,9 +4933,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         # always lost the race against the version it had just caused itself, producing a
         # 409 "modified elsewhere" for no external change at all. Returning the saved spool
         # lets the client adopt the new version instead of only learning about it on conflict.
-        return flask.jsonify(
-            {"spool": Transformer.transformSpoolModelToDict(spoolModel)}
-        )
+        return flask.jsonify({"spool": Transformer.transformSpoolModelToDict(spoolModel)})
 
     #####################################################################################################   DELETE SPOOL
     @octoprint.plugin.BlueprintPlugin.route(
@@ -5007,8 +4945,6 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         databaseId = self._databaseManager.deleteSpool(databaseId)
         if databaseId is not None:
             eventPayload = {"databaseId": databaseId}
-            self._sendPayload2EventBus(
-                EventBusKeys.EVENT_BUS_SPOOL_DELETED, eventPayload
-            )
+            self._sendPayload2EventBus(EventBusKeys.EVENT_BUS_SPOOL_DELETED, eventPayload)
 
         return flask.jsonify()

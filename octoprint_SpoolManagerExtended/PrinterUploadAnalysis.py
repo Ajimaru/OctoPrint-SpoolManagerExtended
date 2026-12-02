@@ -1,5 +1,3 @@
-# coding=utf-8
-
 import copy
 import io
 import json
@@ -72,7 +70,7 @@ class TeeStream(io.RawIOBase):
             self._onEnd(complete)
 
 
-class PrinterUploadAnalysis(object):
+class PrinterUploadAnalysis:
     """
     Remembers the filament usage of gcode files uploaded to a printer's own storage, for
     printers that cannot hand such a file back later - a serial printer's SD card: the
@@ -347,7 +345,7 @@ class PrinterUploadAnalysis(object):
         points = []
         sampleStep = max(1, os.path.getsize(gcodePath) // self.POSITION_SAMPLES)
         nextSampleAt = 0
-        with open(gcodePath, "r", encoding="utf-8", errors="replace") as gcodeFile:
+        with open(gcodePath, encoding="utf-8", errors="replace") as gcodeFile:
             for line in gcodeFile:
                 odometer.processGCodeLine(line.strip())
                 streamed = _stripComment(line).strip()
@@ -433,8 +431,7 @@ class PrinterUploadAnalysis(object):
             )
         else:
             self._logger.info(
-                "the upload 'printer:%s' extrudes nothing, no filament usage kept"
-                % path
+                "the upload 'printer:%s' extrudes nothing, no filament usage kept" % path
             )
 
     ############################################################################ internals
@@ -499,7 +496,7 @@ class PrinterUploadAnalysis(object):
         if self._store is None:
             self._store = {}
             try:
-                with open(self._storePath(), "r", encoding="utf-8") as storeFile:
+                with open(self._storePath(), encoding="utf-8") as storeFile:
                     loaded = json.load(storeFile)
                 if isinstance(loaded, dict):
                     self._store = loaded

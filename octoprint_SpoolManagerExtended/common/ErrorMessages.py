@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Turning caught exceptions into messages that are safe to hand to the browser.
 #
 # The plugin used to build its API responses as "<what failed>: " + str(exception). That reads

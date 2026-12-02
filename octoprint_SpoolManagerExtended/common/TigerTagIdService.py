@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Runtime auto-update for TigerTag's id->label lookup tables, mirroring
 # FilamentDatabaseService's SpoolmanDB-Community mechanism: fetch, cache to disk with an
 # ETag, refresh on a jittered TTL so many installs don't all hit the source at once, and
@@ -105,11 +103,11 @@ class TigerTagIdService:
 
     def _get_installation_id(self):
         try:
-            with open(self._installation_id_path, "r", encoding="utf-8") as source:
+            with open(self._installation_id_path, encoding="utf-8") as source:
                 value = source.read().strip()
                 if value:
                     return value
-        except IOError:
+        except OSError:
             pass
 
         import secrets
@@ -120,9 +118,9 @@ class TigerTagIdService:
 
     def _read_cache(self):
         try:
-            with open(self._cache_path, "r", encoding="utf-8") as source:
+            with open(self._cache_path, encoding="utf-8") as source:
                 cache = json.load(source)
-        except (IOError, TypeError, ValueError):
+        except (OSError, TypeError, ValueError):
             return None
 
         if (
@@ -142,7 +140,7 @@ class TigerTagIdService:
         try:
             with open(self._fallback_path, "rb") as handle:
                 data = json.loads(handle.read().decode("utf-8"))
-        except (IOError, OSError, ValueError):
+        except (OSError, ValueError):
             return {}
         return {section: (data.get(section) or {}) for section in self.SECTIONS}
 
@@ -287,9 +285,8 @@ class TigerTagIdService:
                     UnicodeDecodeError,
                 ) as error:
                     last_error = error
-                    if (
-                        attempt >= self.MAX_FETCH_ATTEMPTS
-                        or not self._is_retryable_error(error)
+                    if attempt >= self.MAX_FETCH_ATTEMPTS or not self._is_retryable_error(
+                        error
                     ):
                         self._logger.warning(
                             "TigerTag id table refresh failed for %s: %s",

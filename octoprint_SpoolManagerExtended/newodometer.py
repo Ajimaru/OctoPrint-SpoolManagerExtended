@@ -1,12 +1,9 @@
-# coding=utf-8
-
 import math
 
 
 # import logging
 # copied from gcodeinterpreter.py Version OP 1.5.2
-class NewFilamentOdometer(object):
-
+class NewFilamentOdometer:
     def __init__(self, extrusionChangedListener=None):
         # self._logger = logging.getLogger(__name__)
         self.extrusionChangedListener = extrusionChangedListener
@@ -27,7 +24,7 @@ class NewFilamentOdometer(object):
         self.duplicationMode = False
         self._fireExtrusionChangedEvent()
 
-    # reset only the extruded ammount, the other values like relative/absolute mode must be untouched
+    # reset only the extruded amount, the other values like relative/absolute mode must be untouched
     def reset_extruded_length(self):
         for toolIndex in range(len(self.maxExtrusion)):
             self.maxExtrusion[toolIndex] = 0.0

@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests that /allowedToPrint tells the frontend when the selected job is an unsliced
 # project file.
 #
@@ -31,7 +29,7 @@ PROJECT_FILE = "bracket.3mf"
 SLICED_FILE = "bracket.gcode.3mf"
 
 
-class FakeSettings(object):
+class FakeSettings:
     def __init__(self):
         self._values = {
             SettingsKeys.SETTINGS_KEY_SELECTED_SPOOLS_DATABASE_IDS: [],
@@ -56,12 +54,12 @@ class FakeSettings(object):
         pass
 
 
-class FakePrinterProfileManager(object):
+class FakePrinterProfileManager:
     def get_current_or_default(self):
         return {"extruder": {"count": 1}}
 
 
-class FakePlugin(object):
+class FakePlugin:
     """Runs the real endpoint; only the metadata lookup is stood in for."""
 
     allowed_to_print = SpoolManagerAPI.allowed_to_print.__wrapped__
@@ -94,9 +92,7 @@ class TestUnslicedJobFileResponse(unittest.TestCase):
         self.database.bind(MODELS)
         self.database.create_tables(MODELS)
 
-        self.databaseManager = DatabaseManager(
-            logging.getLogger("test.dbmanager"), False
-        )
+        self.databaseManager = DatabaseManager(logging.getLogger("test.dbmanager"), False)
         self.databaseManager._database = self.database
         self.databaseManager._isConnected = True
         self.databaseManager.connectoToDatabase = lambda *a, **k: None

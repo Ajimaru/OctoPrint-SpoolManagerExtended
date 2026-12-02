@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Parsing the body of the device's GET /version and deciding whether that firmware is new
 # enough for this plugin. Kept pure (no flask/OctoPrint) so it can be unit-tested, same
 # reasoning as OctoScaleUrl.py and OctoScaleWeight.py next to it.

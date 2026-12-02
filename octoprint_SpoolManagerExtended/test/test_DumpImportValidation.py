@@ -26,7 +26,6 @@ META_TABLE = PluginMetaDataModel._meta.table_name
 
 
 class TestDumpImportValidation(unittest.TestCase):
-
     def setUp(self):
         self.databaseManager = DatabaseManager(logging.getLogger("test"), False)
         self.allowedModels = {model._meta.table_name: model for model in MODELS}
@@ -59,9 +58,7 @@ class TestDumpImportValidation(unittest.TestCase):
         statements = self.databaseManager._splitSQLDumpStatements(dumpText)
         self.assertEqual(4, len(statements))
         self.assertEqual("SET NAMES utf8mb4;", statements[0])
-        self.assertTrue(
-            statements[2].startswith("CREATE TABLE `" + SPOOL_TABLE + "` (")
-        )
+        self.assertTrue(statements[2].startswith("CREATE TABLE `" + SPOOL_TABLE + "` ("))
         self.assertTrue(statements[3].startswith("INSERT INTO"))
 
     def test_ignoredStatements(self):

@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for tag UID plausibility and key derivation.
 #
 # These exist because of a concrete failure mode: the OctoScale firmware's NFC-A

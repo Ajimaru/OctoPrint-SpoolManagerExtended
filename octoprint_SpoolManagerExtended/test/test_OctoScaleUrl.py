@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for the OctoScale address normalization. The whole OctoScale HTTP layer had no test
 # coverage at all; this is the one part of it that is pure and therefore trivially testable.
 #

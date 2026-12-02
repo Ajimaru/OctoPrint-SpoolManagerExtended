@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for the U1 RFID self-reporter (Snapmaker U1, paxx12 Extended Firmware). No
 # hardware, no websocket connection and no database involved: everything below is pure
 # logic, driven with fake plugin/printer/database objects.
@@ -59,7 +57,7 @@ deriveRfidTagKey = U1RfidManager.deriveRfidTagKey
 ################################################################################################ fakes
 
 
-class FakeSettings(object):
+class FakeSettings:
     def __init__(self, enabled=True, selectedSpoolIds=None):
         self._enabled = enabled
         # per tool index, like settings' selectedSpoolsDatabaseIds
@@ -72,19 +70,19 @@ class FakeSettings(object):
         return self._selectedSpoolIds
 
 
-class FakeConnectorPlugin(object):
+class FakeConnectorPlugin:
     def __init__(self, enabled=True):
         self.enabled = enabled
 
 
-class FakePluginManager(object):
+class FakePluginManager:
     def __init__(self, connectorEnabled=True, connectorInstalled=True):
         self.plugins = {}
         if connectorInstalled:
             self.plugins["moonraker_connector"] = FakeConnectorPlugin(connectorEnabled)
 
 
-class FakePrinter(object):
+class FakePrinter:
     def __init__(self, connectionState=None):
         # a plain dict, matching what ConnectedPrinter exposes on OctoPrint 2.0 - not a
         # callable, exercising the non-callable branch of _getConnectorParams()
@@ -94,14 +92,14 @@ class FakePrinter(object):
         return False
 
 
-class FakeSpoolModel(object):
+class FakeSpoolModel:
     def __init__(self, databaseId, displayName, rfidTagKey=None):
         self.databaseId = databaseId
         self.displayName = displayName
         self.rfidTagKey = rfidTagKey
 
 
-class FakeDatabaseManager(object):
+class FakeDatabaseManager:
     # Keyed by rfidTagKey (the last 4 hex chars of a 4-byte UID, the whole UID of a
     # 7/8-byte one), matching production's loadSpoolByRfidTagKey() - see
     # U1RfidManager.deriveRfidTagKey().
@@ -121,7 +119,7 @@ class FakeDatabaseManager(object):
         return spool
 
 
-class FakePlugin(object):
+class FakePlugin:
     def __init__(
         self,
         settingsEnabled=True,
@@ -486,9 +484,7 @@ class TestChannelHandling(unittest.TestCase):
 
         self.assertEqual(plugin.selectSpoolForToolCalls, [(2, 42)])
         self.assertEqual(plugin._databaseManager.lookedUpRfidTagKeys, ["C3D4"])
-        pushed = [
-            m for m in plugin.sentMessages if m["action"] == "u1RfidSpoolSelected"
-        ]
+        pushed = [m for m in plugin.sentMessages if m["action"] == "u1RfidSpoolSelected"]
         self.assertEqual(len(pushed), 1)
         self.assertEqual(pushed[0]["channel"], 2)
         self.assertEqual(pushed[0]["databaseId"], 42)
@@ -599,9 +595,7 @@ class TestChannelHandling(unittest.TestCase):
         )
 
         self.assertEqual(plugin.selectSpoolForToolCalls, [])
-        self.assertEqual(
-            plugin._databaseManager.lookedUpRfidTagKeys, ["04A1B2C3D4E5F6"]
-        )
+        self.assertEqual(plugin._databaseManager.lookedUpRfidTagKeys, ["04A1B2C3D4E5F6"])
         pushed = [m for m in plugin.sentMessages if m["action"] == "u1RfidUnknownTag"]
         self.assertEqual(len(pushed), 1)
         self.assertEqual(pushed[0]["rfidTagKey"], "04A1B2C3D4E5F6")

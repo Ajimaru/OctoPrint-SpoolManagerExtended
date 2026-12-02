@@ -1,5 +1,3 @@
-# coding=utf-8
-
 import datetime
 import re
 
@@ -36,9 +34,7 @@ from string import Formatter
 
 
 # see https://stackoverflow.com/questions/538666/python-format-timedelta-to-string
-def formatTimeDelta(
-    tdelta, fmt="{D:02}d {H:02}h {M:02}m {S:02}s", inputtype="timedelta"
-):
+def formatTimeDelta(tdelta, fmt="{D:02}d {H:02}h {M:02}m {S:02}s", inputtype="timedelta"):
     if type(tdelta) is not timedelta:
         return ""
     """Convert a datetime.timedelta object or a regular number to a custom-
@@ -130,9 +126,7 @@ def compactTimeDeltaFormatter(tdelta, inputtype="timedelta"):
             + "s"
         )
     elif d[0] != 0:
-        result = (
-            str(d[0]) + "d " + str(h[0]) + "h " + str(m[0]) + "m " + str(s[0]) + "s"
-        )
+        result = str(d[0]) + "d " + str(h[0]) + "h " + str(m[0]) + "m " + str(s[0]) + "s"
     elif h[0] != 0:
         result = str(h[0]) + "h " + str(m[0]) + "m " + str(s[0]) + "s"
     elif m[0] != 0:
@@ -159,7 +153,7 @@ def formatDateTime(dateTimeValue):
             result = dateTimeValue.strftime("%d.%m.%Y")
         else:
             print(
-                "error formating type '"
+                "error formatting type '"
                 + str(type(dateTimeValue))
                 + "' with value '"
                 + str(dateTimeValue)

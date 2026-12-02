@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Regression tests for the per-tool usage values carried in
 # spool_weight_updated_after_print.
 #
@@ -32,7 +30,7 @@ EVENT_NAME = "plugin_spoolmanagerextended_spool_weight_updated_after_print"
 ################################################################################################ fakes
 
 
-class FakeSettings(object):
+class FakeSettings:
     def __init__(self):
         self._values = {SettingsKeys.SETTINGS_KEY_CURRENCY_SYMBOL: "€"}
 
@@ -43,7 +41,7 @@ class FakeSettings(object):
         return False
 
 
-class FakeEventBus(object):
+class FakeEventBus:
     def __init__(self):
         self.firedEvents = []
 
@@ -51,7 +49,7 @@ class FakeEventBus(object):
         self.firedEvents.append((eventName, payload))
 
 
-class FakeOdometer(object):
+class FakeOdometer:
     def __init__(self, extrusionAmounts):
         self.extrusionAmounts = extrusionAmounts
         self.resetCalled = False
@@ -63,14 +61,14 @@ class FakeOdometer(object):
         self.resetCalled = True
 
 
-class NotOnMoonraker(object):
+class NotOnMoonraker:
     # stands in for U1RfidManager on a printer that is not connected through Moonraker (a
     # serial one): no connector parameters, so Klipper is never asked
     def _getConnectorParams(self):
         return None
 
 
-class FakePlugin(object):
+class FakePlugin:
     """
     Binds the real commitOdometerData/_sendPayload2EventBus/_calculateWeight from the
     production class onto a stand-in, instead of driving the full SpoolmanagerPlugin
@@ -141,9 +139,7 @@ class TestPrintUsageEventPayload(unittest.TestCase):
         self.database.bind(MODELS)
         self.database.create_tables(MODELS)
 
-        self.databaseManager = DatabaseManager(
-            logging.getLogger("test.dbmanager"), False
-        )
+        self.databaseManager = DatabaseManager(logging.getLogger("test.dbmanager"), False)
         self.databaseManager._database = self.database
         self.databaseManager._isConnected = True
         self.databaseManager.connectoToDatabase = lambda *a, **k: None
@@ -231,9 +227,7 @@ class TestPrintUsageEventPayload(unittest.TestCase):
     def test_usedCostIsNoneWithoutPrice(self):
         # None means "no price on file" and must not be normalised to 0.0,
         # which would read as "this filament is free"
-        spool = self._create(
-            displayName="Unpriced Spool", cost=None, totalWeight=1000.0
-        )
+        spool = self._create(displayName="Unpriced Spool", cost=None, totalWeight=1000.0)
         plugin = self._plugin([spool], {0: 200.0})
 
         plugin.commitOdometerData(printStatus="success", printDuration=600.0)

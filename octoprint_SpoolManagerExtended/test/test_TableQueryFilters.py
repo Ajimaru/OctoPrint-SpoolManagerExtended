@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for the material/vendor/colour filters of the spool table query
 # (DatabaseManager._applyTableQueryFilters, used by loadAllSpoolsByQuery and
 # countSpoolsByQuery).
@@ -27,17 +25,15 @@ class TestMaterialFilter(unittest.TestCase):
         self.database.bind(MODELS)
         self.database.create_tables(MODELS)
 
-        self.databaseManager = DatabaseManager(
-            logging.getLogger("test.dbmanager"), False
-        )
+        self.databaseManager = DatabaseManager(logging.getLogger("test.dbmanager"), False)
         self.databaseManager._database = self.database
         self.databaseManager._isConnected = True
         self.databaseManager.connectoToDatabase = lambda *a, **k: None
         self.databaseManager.closeDatabase = lambda *a, **k: None
         # a failing query would only show up here, as the browser popup
         self.clientMessages = []
-        self.databaseManager._passMessageToClient = (
-            lambda *args, **kwargs: self.clientMessages.append(args)
+        self.databaseManager._passMessageToClient = lambda *args, **kwargs: (
+            self.clientMessages.append(args)
         )
 
         self._create("Red PLA", "PLA", "#ff0000", "red")
