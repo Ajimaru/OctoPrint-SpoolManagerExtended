@@ -3270,7 +3270,7 @@ class SpoolmanagerPlugin(
                     )
                 ],
                 # update method: pip
-                pip="https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/releases/download/{target_version}/main.zip",
+                pip="https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/archive/{target_version}.zip",
             )
         )
 
