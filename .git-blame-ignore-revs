@@ -9,3 +9,6 @@
 
 # chore: reformat frontend assets with prettier
 4bdeca57f1b026bcb432418c3152ebab8909be8e
+
+# isort, ruff and djlint formatting (#191)
+895cf506d1fa6c3f0a68dd2010366ccdf26925ff
