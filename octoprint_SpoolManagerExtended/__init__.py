@@ -3258,15 +3258,14 @@ class SpoolmanagerPlugin(
                 user="Ajimaru",
                 repo="OctoPrint-SpoolManagerExtended",
                 current=self._plugin_version,
-                # Release channels
-                stable_branch=dict(
-                    name="Only Release", branch="main", commitish=["main"]
-                ),
+                # Pre-releases are offered only on the pre-release channel; its key must
+                # differ from the stable branch, or OctoPrint treats the channel as stable.
+                stable_branch=dict(name="Stable", branch="main", commitish=["main"]),
                 prerelease_branches=[
                     dict(
-                        name="Release & Testing",
+                        name="Pre-release",
                         branch="testing",
-                        commitish=["testing", "main"],
+                        commitish=["main", "testing"],
                     )
                 ],
                 # update method: pip
