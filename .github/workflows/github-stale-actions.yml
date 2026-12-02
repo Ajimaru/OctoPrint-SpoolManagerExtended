@@ -26,7 +26,7 @@ jobs:
           # was inherited from the upstream repository and none of those labels
           # were ever created here, so the exemption was dead: every issue aged
           # out after 90 days regardless of state.
-          exempt-issue-labels: "pinned,help wanted,enhancement,feature"
+          exempt-issue-labels: "pinned,enhancement"
 
           days-before-issue-stale: 90
           # Keep the number in this message in sync with days-before-issue-stale
