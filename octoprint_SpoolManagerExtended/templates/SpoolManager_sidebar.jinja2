@@ -1,15 +1,18 @@
 <div id="spmx-sidebar_spool_select" class="control-group">
 
     <div data-bind="visible: schemeUpgradeNeeded()==true">
-        <font color="orange"><b>Database scheme is outdated. Open Plugin Settings &rarr; Spool Manager Extended &rarr; Storage and press 'Upgrade database scheme'!</b></font>
+        <font color="orange"><b>Database scheme is outdated. Open Plugin Settings → Spool Manager Extended → Storage and press 'Upgrade database scheme'!</b></font>
     </div>
 
     <div data-bind="visible: legacyMigrationPending()==true">
-        <font color="orange"><b>Data from a previous SpoolManager installation was found. Open Plugin Settings &rarr; Spool Manager Extended to migrate it.</b></font>
-        <a href="#" data-bind="click: dismissLegacyMigrationAction" title="{{ _('The migration stays available in the plugin settings') }}"><small>{{ _('Don\'t show again') }}</small></a>
+        <font color="orange"><b>Data from a previous SpoolManager installation was found. Open Plugin Settings → Spool Manager Extended to migrate it.</b></font>
+        <a href="#"
+           data-bind="click: dismissLegacyMigrationAction"
+           title="{{ _('The migration stays available in the plugin settings') }}"><small>{{ _("Don't show again") }}</small></a>
     </div>
 
-    <div id="spmx-selectedSpools" data-bind="foreach: selectedSpoolsForSidebar">
+    <div id="spmx-selectedSpools"
+         data-bind="foreach: selectedSpoolsForSidebar">
         <div>
             <!-- ko if: $parent.selectedSpoolsForSidebar().length > 1 -->
             <div>
@@ -42,19 +45,28 @@
                 (<span data-bind="text: vendor"></span>)
                 <!-- /ko -->
                 <div class="spool-remaining-container">
-                    <div class="spool-remaining-text" data-bind="text: $root.remainingText($data), attr: {title: $root.buildTooltipForSpoolItem($data, 'Remaining weight: ', 'remainingWeight', 'g', ' Remaining length: ', 'remainingLength', 'mm')}"></div>
+                    <div class="spool-remaining-text"
+                         data-bind="text: $root.remainingText($data), attr: {title: $root.buildTooltipForSpoolItem($data, 'Remaining weight: ', 'remainingWeight', 'g', ' Remaining length: ', 'remainingLength', 'mm')}">
+                    </div>
                     <div class="spool-remaining-bar-container">
-                        <div class="spool-remaining-bar" data-bind="style: { width: $root.calculateRemainingPercentage($data).width + '%' }, css: { 'low-amount': $root.calculateRemainingPercentage($data).isLow }"></div>
+                        <div class="spool-remaining-bar"
+                             data-bind="style: { width: $root.calculateRemainingPercentage($data).width + '%' }, css: { 'low-amount': $root.calculateRemainingPercentage($data).isLow }">
+                        </div>
                     </div>
                 </div>
             </div>
             <div>
                 <div class="btn-group">
-                    <button class="btn btn-mini" data-bind="click: $parent.editSpoolFromSidebar.bind($data, $index())"
-                            title="Edit Spool"><span class="icon-edit"></span></button>
+                    <button class="btn btn-mini"
+                            data-bind="click: $parent.editSpoolFromSidebar.bind($data, $index())"
+                            title="Edit Spool">
+                        <span class="icon-edit"></span>
+                    </button>
                     <button class="btn btn-mini"
                             data-bind="click: $parent.deselectSpoolForSidebar.bind($data, $index())"
-                            title="Deselect Spool"><span class="icon-remove"></span></button>
+                            title="Deselect Spool">
+                        <span class="icon-remove"></span>
+                    </button>
                     <button class="btn btn-mini"
                             data-bind="click: $parent.sidebarOpenSelectSpoolDialog.bind($data, $index())"
                             title="Change Spool">...</button>

@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Reads raw tag bytes from an OctoScale device and hands them to the parsers.
 #
 # This is the seam that lets the ported OpenRFID parsers work unchanged: upstream they sit
@@ -30,7 +28,7 @@ BYTES_PER_CLASSIC_SECTOR = 64
 CLASSIC_1K_SIZE_BYTES = SECTORS_PER_CLASSIC_1K * BYTES_PER_CLASSIC_SECTOR
 
 
-class TagReadResult(object):
+class TagReadResult:
     """Outcome of one raw read.
 
     `retryable` mirrors OpenRFID's (data, retryable) contract and is the only field the
@@ -75,7 +73,7 @@ class TagReadResult(object):
         }
 
 
-class OctoScaleTagReader(object):
+class OctoScaleTagReader:
     def __init__(self, callOctoScale, baseUrl, logger, sleep=None):
         # callOctoScale(baseUrl, path, timeout=None, method="GET", json=None)
         #   -> (response, errorMessage), never raises

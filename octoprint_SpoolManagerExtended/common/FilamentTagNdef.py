@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Ported from OpenRFID (https://github.com/suchmememanyskill/OpenRFID), GPL-3.0,
 # src/tag/ndef_tag_processor.py. OpenRFID's version is itself adapted from
 # https://github.com/paxx12/SnapmakerU1-Extended-Firmware (filament_protocol_ndef.py).
@@ -67,7 +65,7 @@ NDEF_URI_PREFIX_MAP = {
 }
 
 
-class NdefRecord(object):
+class NdefRecord:
     def __init__(self, payload, tnf, recordType="", mimeType=""):
         self.tnf = tnf
         self.type = recordType

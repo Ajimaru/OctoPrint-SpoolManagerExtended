@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for the date encoding used when writing a tag.
 #
 # The tag carries a date as two separate fields: the day (days since 1970-01-01) and,

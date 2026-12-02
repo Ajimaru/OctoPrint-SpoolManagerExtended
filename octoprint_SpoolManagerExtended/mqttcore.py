@@ -247,9 +247,7 @@ class MqttCore:
         """Takes the helpers and subscribes; call from the plugin's initialize()."""
         helpers = None
         try:
-            helpers = pluginManager.get_helpers(
-                "mqtt", "mqtt_publish", "mqtt_subscribe"
-            )
+            helpers = pluginManager.get_helpers("mqtt", "mqtt_publish", "mqtt_subscribe")
         except Exception as error:
             self._logger.debug("Could not query the MQTT plugin helpers: %s", error)
         helpers = helpers or {}

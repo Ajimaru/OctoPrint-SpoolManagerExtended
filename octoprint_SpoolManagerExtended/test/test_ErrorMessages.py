@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for the user-facing error message helpers.
 #
 # The point of these is a security property, not formatting: the strings handed to the browser

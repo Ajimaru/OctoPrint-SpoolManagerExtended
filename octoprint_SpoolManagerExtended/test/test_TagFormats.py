@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for the TigerTag write-format registry entry: payload building, id resolution
 # fallback behaviour, and the settings-guard that must never let an unsupported format
 # reach the firmware (see TagFormats.py's module comment on main.cpp:1698's silent
@@ -102,9 +100,7 @@ class TestFormatForTagTypeNeverReturnsUnsupported(unittest.TestCase):
         }
         TagFormats.NTAG_FORMAT_SETTING_TO_TAG_FORMAT["zzTestOnly"] = formatId
         try:
-            resolved = TagFormats.formatForTagType(
-                "ntag", ntagFormatSetting="zzTestOnly"
-            )
+            resolved = TagFormats.formatForTagType("ntag", ntagFormatSetting="zzTestOnly")
             self.assertEqual(TagFormats.TAG_FORMAT_OPENSPOOL, resolved)
         finally:
             del TagFormats.TAG_FORMATS[formatId]
@@ -186,9 +182,7 @@ class TestBuildTigerTagPayload(unittest.TestCase):
             self.assertIn(key, payload, "missing required TigerTag id key: " + key)
 
     def test_resolvable_fields_produce_expected_ids(self):
-        spool = _spool(
-            material="PE-CF", vendor="Atome3D", finish="Clear", diameter=1.75
-        )
+        spool = _spool(material="PE-CF", vendor="Atome3D", finish="Clear", diameter=1.75)
         payload = TagFormats.getTagFormat(TagFormats.TAG_FORMAT_NTAG_TIGERTAG)[
             "buildPayload"
         ](spool)

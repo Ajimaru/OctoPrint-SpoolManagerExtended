@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for the parameter check of GET /loadSpoolsByQuery.
 #
 # A request without the table parameters used to reach DatabaseManager.loadAllSpoolsByQuery(),
@@ -51,7 +49,7 @@ TABLE_QUERY = {
 ################################################################################################ fakes
 
 
-class FakePlugin(object):
+class FakePlugin:
     # @no_firstrun_access needs OctoPrint's global settings singleton, which does not exist
     # outside a running server - unwrap to the plain implementation, that is what we test
     loadAllSpoolsByQuery = SpoolManagerAPI.loadAllSpoolsByQuery.__wrapped__
@@ -87,17 +85,15 @@ class TestLoadSpoolsByQueryValidation(unittest.TestCase):
         self.database.bind(MODELS)
         self.database.create_tables(MODELS)
 
-        self.databaseManager = DatabaseManager(
-            logging.getLogger("test.dbmanager"), False
-        )
+        self.databaseManager = DatabaseManager(logging.getLogger("test.dbmanager"), False)
         self.databaseManager._database = self.database
         self.databaseManager._isConnected = True
         self.databaseManager.connectoToDatabase = lambda *a, **k: None
         self.databaseManager.closeDatabase = lambda *a, **k: None
         # what would pop up in the browser
         self.clientMessages = []
-        self.databaseManager._passMessageToClient = (
-            lambda *args, **kwargs: self.clientMessages.append(args)
+        self.databaseManager._passMessageToClient = lambda *args, **kwargs: (
+            self.clientMessages.append(args)
         )
 
         SpoolModel.create(displayName="Some spool", isActive=True)

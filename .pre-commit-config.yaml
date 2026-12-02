@@ -1,83 +1,48 @@
-# Linting and formatting for the SpoolManagerExtended plugin.
-#
-# Mirrors OctoPrint core's tooling: Black + isort + flake8 for Python, Prettier for
-# the frontend (same .prettierrc values as OctoPrint core), plus ESLint/stylelint/djlint
-# for correctness. The repo-wide reformats each happened in one dedicated commit - both
-# are listed in .git-blame-ignore-revs so `git blame` skips them.
-#
-# Setup:  pre-commit install
-# Manual: pre-commit run --all-files
-
-exclude: |
-  (?x)^(
-      3rdPartySoftware/.*|
-      octoprint_SpoolManagerExtended/static/js/quill\.min\.js|
-      octoprint_SpoolManagerExtended/static/js/tinycolor\.min\.js|
-      octoprint_SpoolManagerExtended/static/css/quill\.snow\.css|
-      translations/.*|
-      testdata/.*
-  )$
-
+# Same hooks in every plugin repo, following OctoPrint core's setup.
+# Set up once with `pre-commit install`; CI runs them on every push.
+exclude: (^|/)(translations|vendor)/|^(docs|scripts|archive|3rdPartySoftware)/|\.(css|svg|map|gcode)$|\.min\.js$
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
-      - id: trailing-whitespace
       - id: end-of-file-fixer
-      - id: check-yaml
+      - id: trailing-whitespace
+      - id: check-case-conflict
       - id: check-json
+      - id: check-yaml
+        # mkdocs.yml uses custom tags; only the syntax is checked.
+        args: [--unsafe]
+      - id: check-toml
       - id: check-merge-conflict
-      - id: check-added-large-files
-        args: ["--maxkb=1024"]
-
   - repo: https://github.com/PyCQA/isort
-    rev: 8.0.1
+    rev: 9.0.2
     hooks:
       - id: isort
-        args: ["--profile", "black"]
-
-  - repo: https://github.com/psf/black
-    rev: 26.5.1
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
     hooks:
-      - id: black
-
-  - repo: https://github.com/PyCQA/flake8
-    rev: 7.3.0
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+  - repo: https://github.com/djlint/djlint
+    rev: v1.54.2
     hooks:
-      - id: flake8
-        # configuration lives in setup.cfg
-        types: [python]
-
-  - repo: https://github.com/djlint/djLint
-    rev: v1.43.1
-    hooks:
+      - id: djlint-reformat-jinja
       - id: djlint-jinja
-        files: \.jinja2$
-        args: ["--lint"]
-
-  # Frontend linters run from the local node_modules (npm install once).
-  - repo: local
+  - repo: https://github.com/rbubley/mirrors-prettier
+    rev: v3.10.1
     hooks:
-      - id: eslint
-        name: eslint
-        entry: npx --no-install eslint
-        language: system
-        files: ^octoprint_SpoolManagerExtended/static/js/.*\.js$
-        pass_filenames: true
-
-      - id: stylelint
-        name: stylelint
-        entry: npx --no-install stylelint
-        language: system
-        files: ^octoprint_SpoolManagerExtended/static/.*\.(css|less)$
-        pass_filenames: true
-
-      # --check instead of --write: the hook reports, it never rewrites files
-      # behind the author's back. Run `npm run format` to apply.
       - id: prettier
-        name: prettier
-        entry: npx --no-install prettier --check
-        language: system
-        files: ^octoprint_SpoolManagerExtended/static/.*\.(js|css|less)$
-        exclude: \.min\.js$|quill\.snow\.css$
-        pass_filenames: true
+        files: \.(js|json|less|ya?ml)$
+  - repo: https://github.com/codespell-project/codespell
+    rev: v2.4.3
+    hooks:
+      - id: codespell
+        # Identifiers, config keys and product names, not typos.
+        args:
+          - --ignore-words-list
+          - commitish,offsetp,colorfull,basf,paht,sme,unparseable,pre-selected
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.11.0.1-1
+    hooks:
+      - id: shellcheck

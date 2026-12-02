@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Regression test for DatabaseManager.loadSpoolByCode() (the UID -> spool lookup the U1
 # RFID self-reporter depends on). Uses a real in-memory SQLite database via peewee, not
 # a fake - the bug this guards against is a SQL semantics issue that a fake DB layer
@@ -25,9 +23,7 @@ class TestLoadSpoolByCode(unittest.TestCase):
         self.database.bind(MODELS)
         self.database.create_tables(MODELS)
 
-        self.databaseManager = DatabaseManager(
-            logging.getLogger("test.dbmanager"), False
-        )
+        self.databaseManager = DatabaseManager(logging.getLogger("test.dbmanager"), False)
         # Bypass connectoToDatabase() (postgres/mysql/sqlite-file branching, unrelated to
         # what's under test here) and hand the manager an already-open connection, the
         # same way _handleReusableConnection()'s withReusedConnection=True path expects.

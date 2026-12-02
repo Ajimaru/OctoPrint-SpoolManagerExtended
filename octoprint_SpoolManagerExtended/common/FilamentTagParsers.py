@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Vendor filament tag parsers and the dispatch that runs them.
 #
 # Ported from OpenRFID (https://github.com/suchmememanyskill/OpenRFID), GPL-3.0:
@@ -135,7 +133,7 @@ def _parseAdditionalColorHexes(value):
     return colors
 
 
-class OpenSpoolTagParser(object):
+class OpenSpoolTagParser:
     """OpenSpool's NDEF/JSON record - the open format this plugin also writes.
 
     The NDEF/TLV parsing itself is carrier-independent (parseNdefRecords locates the
@@ -269,7 +267,7 @@ class OpenSpoolNfcvTagParser(OpenSpoolTagParser):
     requiresKey = False
 
 
-class OpenPrintTagParser(object):
+class OpenPrintTagParser:
     """OpenPrintTag's CBOR/NDEF record (NFC-V only) - see common/OpenPrintTag.py.
 
     Unlike the other NFC-V formats, this one carries no SpoolManager databaseId - matching
@@ -368,7 +366,7 @@ class OpenPrintTagParser(object):
         )
 
 
-class SpoolEaseTagParser(object):
+class SpoolEaseTagParser:
     """SpoolEase encodes the spool into a tag.spoolease.io URL in an NDEF URI record."""
 
     id = "spoolEase"
@@ -484,7 +482,7 @@ class SpoolEaseTagParser(object):
         raise ValueError("unsupported RGBA hex length: " + str(len(hexString)))
 
 
-class AnycubicTagParser(object):
+class AnycubicTagParser:
     """Anycubic's own binary page layout - fixed offsets, no NDEF involved.
 
     Ported from src/tag/anycubic/processor.py, itself adapted from
@@ -561,7 +559,7 @@ class AnycubicTagParser(object):
         )
 
 
-class ElegooTagParser(object):
+class ElegooTagParser:
     """Elegoo's binary layout, offset by a fixed 0x40 header.
 
     Ported from src/tag/elegoo/processor.py.
@@ -647,7 +645,7 @@ class ElegooTagParser(object):
 #               across 16 sectors, 2547 ms with key B added - 3.3x, not 2x. Sending key B
 #               "just in case" triples the cost of every rejection for nothing. Bambu, for
 #               one, has key B all zeros and never needs it.
-class QidiTagParser(object):
+class QidiTagParser:
     """Qidi's Mifare Classic layout, read from sector 1.
 
     Ported from src/tag/qidi/processor.py, itself adapted from
@@ -729,7 +727,7 @@ class QidiTagParser(object):
         )
 
 
-class KeyedClassicTagParser(object):
+class KeyedClassicTagParser:
     """Shared base for Mifare Classic parsers whose sectors are not on the factory key.
 
     Each subclass names the settings entry holding its key. Without a valid entry the
@@ -748,9 +746,7 @@ class KeyedClassicTagParser(object):
         self._keyStore = keyStore
         self.enabled = bool(keyStore is not None and keyStore.has(self.keyName))
         if not self.enabled:
-            _logger.info(
-                "%s: no valid key configured, parser stays disabled", self.label
-            )
+            _logger.info("%s: no valid key configured, parser stays disabled", self.label)
 
     def authenticationKeys(self, scanResult):
         """Per-sector key A values (16 x 12 hex chars), or None when unavailable."""
@@ -816,7 +812,7 @@ def _tigerTagColors(body, aspectLabels, argb):
     return colors, False
 
 
-class TigerTagTagParser(object):
+class TigerTagTagParser:
     """TigerTag's raw page layout (no NDEF).
 
     Ported from TigerTag-Project/TigerTag-SDK-Python (`tigertag/tag.py`), Apache-2.0,
@@ -1007,7 +1003,7 @@ class TigerTagTagParser(object):
         )
 
 
-class BambuTagParser(object):
+class BambuTagParser:
     """Bambu Lab's Mifare Classic layout.
 
     Written against the format description in Bambu-Research-Group/RFID-Tag-Guide
@@ -1039,9 +1035,7 @@ class BambuTagParser(object):
         self._keyStore = keyStore
         self.enabled = bool(keyStore is not None and keyStore.has(self.keyName))
         if not self.enabled:
-            _logger.info(
-                "%s: no valid key configured, parser stays disabled", self.label
-            )
+            _logger.info("%s: no valid key configured, parser stays disabled", self.label)
 
     def authenticationKeys(self, scanResult):
         """Per-sector key A values, or None when no salt is configured.
@@ -1134,7 +1128,7 @@ class BambuTagParser(object):
         )
 
 
-class SnapmakerTagParser(object):
+class SnapmakerTagParser:
     """Snapmaker's Mifare Classic layout.
 
     Ported from paxx12-snapmaker-u1/spool-link-apps (GPL-3.0), file
@@ -1492,7 +1486,7 @@ def _octoscaleReadStrings(data, offset, fieldNames, blockSkip=None):
     return result
 
 
-class OctoScaleExtendedTagParser(object):
+class OctoScaleExtendedTagParser:
     """OctoScale's own extended format on Mifare Classic 1K.
 
     Layout confirmed against a real tag (databaseId 37, written and read back by the
@@ -1647,9 +1641,7 @@ class OctoScaleExtendedTagParser(object):
         hotendTemp = _octoscaleU8OrNone(
             Binary.extract_byte(data, self.BLOCK_9_PHYSICAL + 4)
         )
-        bedTemp = _octoscaleU8OrNone(
-            Binary.extract_byte(data, self.BLOCK_9_PHYSICAL + 5)
-        )
+        bedTemp = _octoscaleU8OrNone(Binary.extract_byte(data, self.BLOCK_9_PHYSICAL + 5))
         enclosureTemp = _octoscaleU8OrNone(
             Binary.extract_byte(data, self.BLOCK_9_PHYSICAL + 6)
         )
@@ -1869,7 +1861,7 @@ class OctoScaleExtendedTagParser(object):
         return filament
 
 
-class OctoScaleExtendedNtagTagParser(object):
+class OctoScaleExtendedNtagTagParser:
     """OctoScale's own extended format on NTAG/Ultralight.
 
     A distinct layout from the Mifare Classic version, not merely a re-offset of it: all
@@ -2001,12 +1993,8 @@ class OctoScaleExtendedNtagTagParser(object):
         hotendTemp = _octoscaleU8OrNone(
             Binary.extract_byte(data, self.PAGE_9_PHYSICAL2 + 2)
         )
-        bedTemp = _octoscaleU8OrNone(
-            Binary.extract_byte(data, self.PAGE_9_PHYSICAL2 + 3)
-        )
-        enclosureTemp = _octoscaleU8OrNone(
-            Binary.extract_byte(data, self.PAGE_10_TEMPS)
-        )
+        bedTemp = _octoscaleU8OrNone(Binary.extract_byte(data, self.PAGE_9_PHYSICAL2 + 3))
+        enclosureTemp = _octoscaleU8OrNone(Binary.extract_byte(data, self.PAGE_10_TEMPS))
         offsetTemp = Binary.extract_int8(data, self.PAGE_10_TEMPS + 1)
         offsetBedTemp = Binary.extract_int8(data, self.PAGE_10_TEMPS + 2)
         offsetEnclosureTemp = Binary.extract_int8(data, self.PAGE_10_TEMPS + 3)
@@ -2015,9 +2003,7 @@ class OctoScaleExtendedNtagTagParser(object):
         green = Binary.extract_byte(data, self.PAGE_11_COLOR + 1)
         blue = Binary.extract_byte(data, self.PAGE_11_COLOR + 2)
 
-        hotendMax = _octoscaleU8OrNone(
-            Binary.extract_byte(data, self.PAGE_11_COLOR + 3)
-        )
+        hotendMax = _octoscaleU8OrNone(Binary.extract_byte(data, self.PAGE_11_COLOR + 3))
         hotendMin = _octoscaleU8OrNone(Binary.extract_byte(data, self.PAGE_12_TEMPS2))
         bedMin = _octoscaleU8OrNone(Binary.extract_byte(data, self.PAGE_12_TEMPS2 + 1))
         bedMax = _octoscaleU8OrNone(Binary.extract_byte(data, self.PAGE_12_TEMPS2 + 2))
@@ -2087,15 +2073,11 @@ class OctoScaleExtendedNtagTagParser(object):
         )
         cost = (rawCost / 100.0) if rawCost is not None else None
 
-        firstUse = _octoscaleU16OrNone(
-            Binary.extract_uint16_le(data, self.PAGE_16_DATES)
-        )
+        firstUse = _octoscaleU16OrNone(Binary.extract_uint16_le(data, self.PAGE_16_DATES))
         firstUseMinute = _octoscaleMinuteOfDayOrNone(
             Binary.extract_uint16_le(data, self.PAGE_16_DATES + 2)
         )
-        lastUse = _octoscaleU16OrNone(
-            Binary.extract_uint16_le(data, self.PAGE_17_DATES2)
-        )
+        lastUse = _octoscaleU16OrNone(Binary.extract_uint16_le(data, self.PAGE_17_DATES2))
         purchasedOn = _octoscaleU16OrNone(
             Binary.extract_uint16_le(data, self.PAGE_17_DATES2 + 2)
         )
@@ -2191,7 +2173,7 @@ class OctoScaleExtendedNtagTagParser(object):
         return filament
 
 
-class OctoScaleExtendedNfcvTagParser(object):
+class OctoScaleExtendedNfcvTagParser:
     """OctoScale's own extended format on NFC-V (ISO15693).
 
     The smallest of the three carriers, not just a differently-arranged one: only three

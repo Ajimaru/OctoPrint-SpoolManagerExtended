@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Ported from OpenRFID (https://github.com/suchmememanyskill/OpenRFID), GPL-3.0,
 # src/filament/generic.py, src/filament/valid_materials.py and src/tag/tag_types.py.
 # Combined into this AGPLv3 work; see THIRD_PARTY_NOTICES.md and
@@ -108,7 +106,7 @@ VALID_BASE_MATERIALS = [
 ]
 
 
-class TagType(object):
+class TagType:
     # Plain constants rather than enum.Enum: they are only ever compared, and this keeps
     # the ported parser bodies (which do `scan_result.tag_type != TagType.MifareUltralight`)
     # working unchanged.
@@ -168,7 +166,7 @@ def to_rgba(argb):
     return (r << 24) | (g << 16) | (b << 8) | a
 
 
-class ScanResult(object):
+class ScanResult:
     # Only tag_type and uid are ever read by the parsers (verified across every processor
     # ported here); atqa/bcc/sak exist for diagnostics and are optional.
     def __init__(self, tag_type, uid, atqa=None, bcc=None, sak=None):
@@ -191,7 +189,7 @@ class ScanResult(object):
         }
 
 
-class GenericFilament(object):
+class GenericFilament:
     """One filament as read off a tag, normalized across all vendor formats."""
 
     def __init__(

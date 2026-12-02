@@ -1,5 +1,3 @@
-# coding=utf-8
-
 from peewee import (
     BooleanField,
     CharField,
@@ -14,7 +12,6 @@ from octoprint_SpoolManagerExtended.models.BaseModel import BaseModel
 
 
 class SpoolModel(BaseModel):
-
     ########################################################
     ## SPOOL, MATERIAL, FILAMENT, PRINTER SETTINGS - FIELDS
     ########################################################

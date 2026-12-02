@@ -1,34 +1,37 @@
-
 <!--###############################################################  Spool SELECTION Dialog: id="spmx-dialog_spool_selection" -->
 <div id="spmx-dialog_spool_selection" class="modal hide fade">
     <div class="modal-header">
-        <a href="#" class="close" data-dismiss="modal" aria-hidden="true">&times;</a>
+        <a href="#" class="close" data-dismiss="modal" aria-hidden="true">×</a>
         <h3 class="modal-title">Select Spool</h3>
     </div>
     <div class="modal-body">
         <div>
-            <div>Tool <span data-bind="text: sidebarSelectSpoolModalToolIndex()"></span>:&nbsp;&nbsp;
+            <div>
+                Tool <span data-bind="text: sidebarSelectSpoolModalToolIndex()"></span>:&nbsp;&nbsp;
                 <!-- ko if: sidebarSelectSpoolModalSpoolItem() -->
-                    <span class="color-preview" style="margin-bottom: -5px;"
-                          data-bind="style: {'background': spmSpoolColorCss(sidebarSelectSpoolModalSpoolItem().color)},
+                <span class="color-preview"
+                      style="margin-bottom: -5px"
+                      data-bind="style: {'background': spmSpoolColorCss(sidebarSelectSpoolModalSpoolItem().color)},
                                      attr: { title: sidebarSelectSpoolModalSpoolItem().colorName }"></span>
-                    <span>
-                        <!-- ko if: sidebarSelectSpoolModalSpoolItem().material -->
-                        <span data-bind="text: sidebarSelectSpoolModalSpoolItem().material"></span> -
-                        <!-- /ko -->
-                        <span data-bind="text: sidebarSelectSpoolModalSpoolItem().displayName"></span>
-                        <!-- ko if: sidebarSelectSpoolModalSpoolItem().vendor -->
-                        (<span data-bind="text: sidebarSelectSpoolModalSpoolItem().vendor"></span>)
-                        <!-- /ko -->
-                        <span data-bind="text: $root.remainingText(sidebarSelectSpoolModalSpoolItem()), attr: {title: $root.buildTooltipForSpoolItem(sidebarSelectSpoolModalSpoolItem(), 'Remaining weight: ', 'remainingWeight', 'g', ' Remaining length: ', 'remainingLength', 'mm')}" class="spool-remaining" title="Remaining weight and length"></span>
-                    </span>
+                <span>
+                    <!-- ko if: sidebarSelectSpoolModalSpoolItem().material -->
+                    <span data-bind="text: sidebarSelectSpoolModalSpoolItem().material"></span> -
+                    <!-- /ko -->
+                    <span data-bind="text: sidebarSelectSpoolModalSpoolItem().displayName"></span>
+                    <!-- ko if: sidebarSelectSpoolModalSpoolItem().vendor -->
+                    (<span data-bind="text: sidebarSelectSpoolModalSpoolItem().vendor"></span>)
+                    <!-- /ko -->
+                    <span data-bind="text: $root.remainingText(sidebarSelectSpoolModalSpoolItem()), attr: {title: $root.buildTooltipForSpoolItem(sidebarSelectSpoolModalSpoolItem(), 'Remaining weight: ', 'remainingWeight', 'g', ' Remaining length: ', 'remainingLength', 'mm')}"
+                          class="spool-remaining"
+                          title="Remaining weight and length"></span>
+                </span>
                 <!-- /ko -->
                 <!-- ko ifnot: sidebarSelectSpoolModalSpoolItem() -->
-                    <i>No spool selected</i>
+                <i>No spool selected</i>
                 <!-- /ko -->
 
             </div>
-            <hr/>
+            <hr />
 
             <spmx-select-spool-table params="allSpoolsKOArray: allSpoolsForSidebar,
                                             allMaterialsKOArray: spoolItemTableHelper.allMaterials,
@@ -41,6 +44,9 @@
         </div>
     </div>
     <div class="modal-footer">
-        <button type="button" class="btn" data-dismiss="modal" aria-hidden="true">Close</button>
+        <button type="button"
+                class="btn"
+                data-dismiss="modal"
+                aria-hidden="true">Close</button>
     </div>
 </div>

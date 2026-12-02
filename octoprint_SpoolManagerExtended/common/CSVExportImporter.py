@@ -1,5 +1,3 @@
-# coding=utf-8
-
 import csv
 import datetime
 import os
@@ -99,7 +97,6 @@ class CSVColumn:
 
 
 class DefaultCSVFormattorParser:
-
     def formatValue(self, printJob, fieldName):
         if not hasattr(printJob, fieldName):
             return "-"
@@ -139,7 +136,6 @@ class DefaultCSVFormattorParser:
 
 
 class DateTimeCSVFormattorParser:
-
     def formatValue(self, printJob, fieldName):
         if not hasattr(printJob, fieldName):
             return "-"
@@ -176,7 +172,6 @@ class DateTimeCSVFormattorParser:
 
 
 class NumberCSVFormattorParser:
-
     def formatValue(self, printJob, fieldName):
         if not hasattr(printJob, fieldName):
             return "-"
@@ -302,9 +297,7 @@ ALL_COLUMNS = {
     COLUMN_BATCHNUMBER: CSVColumn(
         "batchNumber", COLUMN_BATCHNUMBER, "", DefaultCSVFormattorParser()
     ),
-    COLUMN_DENSITY: CSVColumn(
-        "density", COLUMN_DENSITY, "", NumberCSVFormattorParser()
-    ),
+    COLUMN_DENSITY: CSVColumn("density", COLUMN_DENSITY, "", NumberCSVFormattorParser()),
     COLUMN_DIAMETER: CSVColumn(
         "diameter", COLUMN_DIAMETER, "", NumberCSVFormattorParser()
     ),
@@ -554,7 +547,7 @@ def parseCSV(
         logger.error(errorMessage)
     finally:
         if deleteAfterParsing:
-            logger.info("Removing uploded csv temp-file")
+            logger.info("Removing uploaded csv temp-file")
             try:
                 os.remove(csvFile4Import)
             except Exception:

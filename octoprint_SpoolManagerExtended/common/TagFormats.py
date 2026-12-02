@@ -1,5 +1,3 @@
-# coding=utf-8
-
 import datetime
 import re
 
@@ -325,9 +323,7 @@ def _buildTigerTagPayload(spoolModel):
     payload = _buildFullSpoolPayload(spoolModel)
     payload.update(
         {
-            "tigerTagMaterialId": tigerTagIdForLabel(
-                "id_material", spoolModel.material
-            ),
+            "tigerTagMaterialId": tigerTagIdForLabel("id_material", spoolModel.material),
             "tigerTagBrandId": tigerTagIdForLabel("id_brand", spoolModel.vendor),
             # "glossy", "sparkle" and "glow" are spelled differently in TigerTag's
             # aspect table and were never written - see tigerTagAspectLabelForFinish.

@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for the ported vendor tag parsers. No hardware and no network: every fixture is
 # built in-test from the format's own constants, so the byte layout under test is spelled
 # out rather than captured from a real tag (whose contents would be manufacturer data of
@@ -254,9 +252,7 @@ class TestOpenSpoolParser(unittest.TestCase):
             "max_temp": "250",
         }
         payload.update(overrides)
-        message = buildMimeRecord(
-            "application/json", json.dumps(payload).encode("utf-8")
-        )
+        message = buildMimeRecord("application/json", json.dumps(payload).encode("utf-8"))
         return buildNtagDump(message)
 
     def test_parses_a_well_formed_tag(self):
@@ -644,9 +640,7 @@ class TestElegooParser(unittest.TestCase):
     def test_unknown_material_pair_is_rejected(self):
         parser = FilamentTagParsers.ElegooTagParser()
         self.assertIsNone(
-            parser.parseTag(
-                ntagScan(), buildElegooTag(materialId=0xFE, modifierId=0xFE)
-            )
+            parser.parseTag(ntagScan(), buildElegooTag(materialId=0xFE, modifierId=0xFE))
         )
 
     def test_missing_magic_is_rejected(self):
@@ -727,7 +721,7 @@ class TestDispatch(unittest.TestCase):
         self.assertIn("spoolEase", diagnostics["attemptedParsers"])
 
     def test_a_raising_parser_does_not_abort_the_dispatch(self):
-        class ExplodingParser(object):
+        class ExplodingParser:
             id = "exploding"
             label = "Exploding"
             tagClass = TagType.MIFARE_ULTRALIGHT
@@ -1036,9 +1030,7 @@ class TestQidiTagParser(unittest.TestCase):
         self.assertIsNone(self.parser.parseTag(self.scan, bytes(1024)))
 
     def test_rejects_implausible_temperatures(self):
-        self.assertIsNone(
-            self.parser.parseTag(self.scan, _qidiImage(temps=(20, 30, 60)))
-        )
+        self.assertIsNone(self.parser.parseTag(self.scan, _qidiImage(temps=(20, 30, 60))))
         self.assertIsNone(
             self.parser.parseTag(self.scan, _qidiImage(temps=(250, 200, 60)))
         )
@@ -1067,9 +1059,7 @@ class TestSnapmakerRealTagFields(unittest.TestCase):
         self.assertEqual(["SnapSpeed"], filament.modifiers)
 
     def test_producer_equal_to_vendor_is_not_duplicated(self):
-        filament = self.parser.parseTag(
-            self.scan, _snapmakerImage(producer="Snapmaker")
-        )
+        filament = self.parser.parseTag(self.scan, _snapmakerImage(producer="Snapmaker"))
         self.assertEqual("Snapmaker", filament.manufacturer)
 
     def test_manufacturing_date_becomes_iso(self):
@@ -1232,9 +1222,7 @@ class TestTigerTagParser(unittest.TestCase):
         self.assertEqual([0xFF000000, 0xFF00FF00, 0xFF000000], filament.colors)
 
     def test_reads_transparent_and_rainbow_frames_written_by_the_firmware(self):
-        transparent = self.parser.parseTag(
-            self.scan, FIRMWARE_TIGERTAG_TRANSPARENT_FRAME
-        )
+        transparent = self.parser.parseTag(self.scan, FIRMWARE_TIGERTAG_TRANSPARENT_FRAME)
         self.assertEqual(
             "transparent:#1E90FF;#FFD700",
             FilamentTagToSpool.genericFilamentToSpoolFields(transparent)["color"],
@@ -1271,9 +1259,7 @@ class TestTigerTagParser(unittest.TestCase):
         self.assertIsNone(filament.finish)
 
     def test_aspect_two_is_asked_first_like_the_sdk(self):
-        filament = self.parser.parseTag(
-            self.scan, _tigerTagImage(aspect=24, aspect2=252)
-        )
+        filament = self.parser.parseTag(self.scan, _tigerTagImage(aspect=24, aspect2=252))
         self.assertEqual(2, len(filament.colors))
 
     def test_a_single_colour_aspect_two_falls_back_to_aspect_one(self):
@@ -1297,9 +1283,7 @@ class TestTigerTagParser(unittest.TestCase):
 
     def test_the_colour_count_may_be_the_first_aspect(self):
         # Another writer may put "Bicolor" first; the finish then comes from aspect 2.
-        filament = self.parser.parseTag(
-            self.scan, _tigerTagImage(aspect=252, aspect2=92)
-        )
+        filament = self.parser.parseTag(self.scan, _tigerTagImage(aspect=252, aspect2=92))
         self.assertEqual(2, len(filament.colors))
         self.assertEqual("silk", filament.finish)
 
@@ -1469,9 +1453,7 @@ class TestTigerTagParser(unittest.TestCase):
     def test_length_unit_leaves_the_weight_unset(self):
         # A length cannot be converted to a weight without a density, so it must stay unset
         # rather than be reported as if it were grams.
-        inMetres = self.parser.parseTag(
-            self.scan, _tigerTagImage(measure=330, unit=149)
-        )
+        inMetres = self.parser.parseTag(self.scan, _tigerTagImage(measure=330, unit=149))
         self.assertIsNone(inMetres.weight_grams)
 
     def test_rejects_foreign_and_blank_tags(self):
@@ -1487,9 +1469,7 @@ class TestTigerTagParser(unittest.TestCase):
     def test_rejects_truncated_and_implausible_input(self):
         self.assertIsNone(self.parser.parseTag(self.scan, bytes(50)))
         self.assertIsNone(
-            self.parser.parseTag(
-                self.scan, _tigerTagImage(nozzleMin=250, nozzleMax=200)
-            )
+            self.parser.parseTag(self.scan, _tigerTagImage(nozzleMin=250, nozzleMax=200))
         )
 
     def test_unknown_material_id_degrades_instead_of_failing(self):
@@ -1521,9 +1501,7 @@ class TestTigerTagParser(unittest.TestCase):
                 self.assertEqual(expected, filament.finish)
 
     def test_aspect_and_filament_type_are_not_a_material_characteristic(self):
-        filament = self.parser.parseTag(
-            self.scan, _tigerTagImage(aspect=247, typeId=142)
-        )
+        filament = self.parser.parseTag(self.scan, _tigerTagImage(aspect=247, typeId=142))
         self.assertEqual([], filament.modifiers)
         fields = FilamentTagToSpool.genericFilamentToSpoolFields(filament)
         self.assertEqual("matt", fields["finish"])
@@ -1597,9 +1575,7 @@ def _bambuImage(
 
 class TestBambuTagParser(unittest.TestCase):
     def setUp(self):
-        self.scan = ScanResult(
-            TagType.MIFARE_CLASSIC_1K, bytes.fromhex("04AABBCCDDEE80")
-        )
+        self.scan = ScanResult(TagType.MIFARE_CLASSIC_1K, bytes.fromhex("04AABBCCDDEE80"))
         # Not a real Bambu salt - any value works here, since no reference checksum is
         # configured and the derivation only has to be exercised, not be correct.
         self.keyStore = FilamentTagKeys.FilamentTagKeyStore(
@@ -2092,9 +2068,7 @@ def _ntagExtendedV2Image(
 class TestOctoScaleExtendedNtagTagParser(unittest.TestCase):
     def setUp(self):
         self.parser = FilamentTagParsers.OctoScaleExtendedNtagTagParser()
-        self.scan = ScanResult(
-            TagType.MIFARE_ULTRALIGHT, bytes.fromhex("04D1D2D3D4D5D6")
-        )
+        self.scan = ScanResult(TagType.MIFARE_ULTRALIGHT, bytes.fromhex("04D1D2D3D4D5D6"))
 
     def test_parses_the_real_dump_with_every_verified_field(self):
         # Every value here was independently cross-checked against the live /nfcprobe
@@ -2479,9 +2453,7 @@ class TestOctoScaleExtendedClassicSectorCoverage(unittest.TestCase):
         raw = _spool110RealReadBytes()
         shifted = raw[64:]  # drop sector 0's 64 bytes, simulating sectors=[1..9]
         scan = ScanResult(TagType.MIFARE_CLASSIC_1K, bytes.fromhex("A1B2C3D4"))
-        filament = FilamentTagParsers.OctoScaleExtendedTagParser().parseTag(
-            scan, shifted
-        )
+        filament = FilamentTagParsers.OctoScaleExtendedTagParser().parseTag(scan, shifted)
         self.assertIsNone(filament)
 
     def test_parses_when_only_the_registered_sectors_are_populated_and_padded(self):
@@ -2617,9 +2589,7 @@ class TestOctoscaleColorFlagsHelpers(unittest.TestCase):
         self.assertEqual("transparent:#FF0000;#00FF00;#0000FF", composed)
 
     def test_compose_untinted_transparent_with_no_colors(self):
-        composed = FilamentTagParsers._octoscaleComposeColorString(
-            None, [], True, False
-        )
+        composed = FilamentTagParsers._octoscaleComposeColorString(None, [], True, False)
         self.assertEqual("transparent", composed)
 
     def test_compose_opaque_single_color_no_prefix(self):
@@ -2701,9 +2671,7 @@ class TestOctoScaleExtendedClassicMultiColorV4(unittest.TestCase):
 class TestOctoScaleExtendedNtagMultiColorV2(unittest.TestCase):
     def setUp(self):
         self.parser = FilamentTagParsers.OctoScaleExtendedNtagTagParser()
-        self.scan = ScanResult(
-            TagType.MIFARE_ULTRALIGHT, bytes.fromhex("04D1D2D3D4D5D6")
-        )
+        self.scan = ScanResult(TagType.MIFARE_ULTRALIGHT, bytes.fromhex("04D1D2D3D4D5D6"))
 
     def test_three_transparent_colors_round_trip(self):
         data = _ntagExtendedV2Image(
@@ -2820,9 +2788,7 @@ class TestOpenSpoolNfcvParser(unittest.TestCase):
             "max_temp": "210",
         }
         payload.update(overrides)
-        message = buildMimeRecord(
-            "application/json", json.dumps(payload).encode("utf-8")
-        )
+        message = buildMimeRecord("application/json", json.dumps(payload).encode("utf-8"))
         return buildNfcvDump(message)
 
     def test_parses_a_well_formed_nfcv_tag(self):
@@ -2880,7 +2846,7 @@ class TestOpenPrintTagParser(unittest.TestCase):
     so these tests exercise the same code path a real write would produce.
     """
 
-    class _FakeSpool(object):
+    class _FakeSpool:
         material = "PLA"
         vendor = "Kingroon"
         totalWeight = 792
@@ -3116,9 +3082,7 @@ class TestOctoScaleExtendedNtagDryingV3(unittest.TestCase):
 
     def setUp(self):
         self.parser = FilamentTagParsers.OctoScaleExtendedNtagTagParser()
-        self.scan = ScanResult(
-            TagType.MIFARE_ULTRALIGHT, bytes.fromhex("04D1D2D3D4D5D6")
-        )
+        self.scan = ScanResult(TagType.MIFARE_ULTRALIGHT, bytes.fromhex("04D1D2D3D4D5D6"))
 
     def test_all_three_fields_round_trip(self):
         filament = self.parser.parseTag(

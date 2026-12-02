@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for the firmware verdict CACHE, not the parser (that is test_OctoScaleFirmware.py).
 # The cache is what decides how often the device is asked and when a block lifts again, so
 # the cases that matter are the recovery ones: a device that was unreachable must be asked
@@ -43,17 +41,17 @@ def _loadModule(moduleName):
 OctoScaleFirmware = _loadModule("OctoScaleFirmware")
 
 
-class _FakeResponse(object):
+class _FakeResponse:
     def __init__(self, text):
         self.text = text
 
 
-class _FakeLogger(object):
+class _FakeLogger:
     def warning(self, message):
         pass
 
 
-class FakeOctoScaleHost(object):
+class FakeOctoScaleHost:
     """Stands in for the plugin: same cache methods, a scripted _callOctoScale."""
 
     _octoScaleFirmwareLock = threading.Lock()
@@ -116,9 +114,7 @@ OTHER_URL = "http://192.0.2.99"
 # cache, so which version counts as acceptable is incidental to them and must not need
 # editing when the gate is raised. "Old" is one patch below the minimum.
 _MIN = OctoScaleFirmware.MINIMUM_FIRMWARE
-_BELOW_MIN = (
-    (_MIN[0], _MIN[1], _MIN[2] - 1) if _MIN[2] > 0 else (_MIN[0], _MIN[1] - 1, 0)
-)
+_BELOW_MIN = (_MIN[0], _MIN[1], _MIN[2] - 1) if _MIN[2] > 0 else (_MIN[0], _MIN[1] - 1, 0)
 
 OK_BODY = (
     "OctoScale %s (Build Sep 20 2026 08:00:00)"
@@ -143,7 +139,7 @@ class TestFakeMatchesProduction(unittest.TestCase):
 
     def _productionSource(self):
         path = os.path.join(_PLUGIN_DIR, "api", "SpoolManagerAPI.py")
-        with open(path, "r") as handle:
+        with open(path) as handle:
             return handle.read()
 
     def test_copied_methods_still_exist_in_the_api(self):
@@ -158,8 +154,7 @@ class TestFakeMatchesProduction(unittest.TestCase):
             self.assertIn(
                 "def " + name + "(",
                 source,
-                name
-                + " is gone from SpoolManagerAPI.py - update the copy in this test",
+                name + " is gone from SpoolManagerAPI.py - update the copy in this test",
             )
 
     def test_transport_errors_are_not_echoed_to_the_client(self):

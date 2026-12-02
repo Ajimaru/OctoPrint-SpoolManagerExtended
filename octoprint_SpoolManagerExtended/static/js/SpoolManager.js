@@ -2938,7 +2938,7 @@ $(function () {
 
             if (shouldTableReload == true) {
                 self.spoolItemTableHelper.reloadItems();
-                // TODO auto reload of sidebar spools without loosing selection
+                // TODO auto reload of sidebar spools without losing selection
                 self.loadSidebarSpoolWidgetsData();
             }
         };
@@ -3260,7 +3260,7 @@ $(function () {
 
         //////////////////////////////////////////////////////////////////////////////////////////////// OCTOPRINT HOOKS
         self.onStartup = function onStartupCallback() {
-            // Replace Filementview in sidebar to show weight instead of volumne
+            // Replace Filementview in sidebar to show weight instead of volume
             self.replaceFilamentView();
         };
 
@@ -3281,7 +3281,7 @@ $(function () {
                 self.spoolItemTableHelper.isLoadingEnabled = false;
             }
 
-            // load browser stored settings (includs TabelVisibility and pageSize, ...)
+            // load browser stored settings (includes TabelVisibility and pageSize, ...)
             loadSettingsFromBrowserStore();
 
             // resetSettings-Stuff

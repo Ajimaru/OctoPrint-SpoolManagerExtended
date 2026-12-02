@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # OpenPrintTag support (https://github.com/OpenPrintTag/openprinttag-specification), issue #56.
 #
 # Status: mapping and encoders are complete, unit tested, and confirmed against the OctoScale
@@ -165,7 +163,7 @@ class UnresolvedFieldKeyError(Exception):
 ##~~ CBOR (RFC 8949) - only the subset the tag payload needs
 
 
-class Float32(object):
+class Float32:
     # Wraps a value that must be CBOR-encoded as IEEE 754 binary32 (CBOR major type 7,
     # additional info 26) instead of the default binary64 - the OpenPrintTag spec requires
     # float32 for weights/density/diameter (keys 16/18/29/30). Deliberately not a change to
@@ -309,9 +307,7 @@ def buildNDEFMessage(payload, mimeType=OPENPRINTTAG_MIME_TYPE):
     typeBytes = mimeType.encode("ascii")
     isShortRecord = len(payload) < 256
 
-    header = (
-        0xC2 if not isShortRecord else 0xD2
-    )  # MB|ME|TNF=2, SR set for short records
+    header = 0xC2 if not isShortRecord else 0xD2  # MB|ME|TNF=2, SR set for short records
     record = struct.pack(">BB", header, len(typeBytes))
     if isShortRecord:
         record += struct.pack(">B", len(payload))
@@ -421,9 +417,7 @@ def spoolModelToFields(spoolModel):
         "material_type": materialTypeIndex(material),
         "material_name": materialName,
         "brand_name": brandName,
-        "nominal_netto_full_weight": _toFloat32(
-            getattr(spoolModel, "totalWeight", None)
-        ),
+        "nominal_netto_full_weight": _toFloat32(getattr(spoolModel, "totalWeight", None)),
         "empty_container_weight": _toFloat32(getattr(spoolModel, "spoolWeight", None)),
         "primary_color": _primaryColorBytes(spoolModel),
         "density": _toFloat32(getattr(spoolModel, "density", None)),
@@ -478,8 +472,7 @@ def fieldsForJson(fields):
             plain[sectionName] = _jsonSafeValue(sectionFields)
             continue
         plain[sectionName] = {
-            fieldName: _jsonSafeValue(value)
-            for fieldName, value in sectionFields.items()
+            fieldName: _jsonSafeValue(value) for fieldName, value in sectionFields.items()
         }
     return plain
 
@@ -619,8 +612,7 @@ def buildTagPayload(spoolModel):
 # Inverse of FIELD_KEY_MAP[SECTION_MAIN]: integer key -> our field name. Built once at import
 # time rather than duplicated by hand, so the two directions cannot drift apart.
 _MAIN_KEY_TO_FIELD_NAME = {
-    integerKey: fieldName
-    for fieldName, integerKey in FIELD_KEY_MAP[SECTION_MAIN].items()
+    integerKey: fieldName for fieldName, integerKey in FIELD_KEY_MAP[SECTION_MAIN].items()
 }
 
 # Inverse of MATERIAL_TYPE_BY_ABBREVIATION: index -> abbreviation, for turning a decoded

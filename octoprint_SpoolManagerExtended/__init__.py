@@ -1,5 +1,3 @@
-# coding=utf-8
-
 import copy
 import json
 import logging
@@ -102,7 +100,6 @@ class SpoolmanagerPlugin(
     octoprint.plugin.ShutdownPlugin,
     octoprint.plugin.EventHandlerPlugin,
 ):
-
     def initialize(self):
         self._logger.info("Start initializing")
 
@@ -628,8 +625,7 @@ class SpoolmanagerPlugin(
         return {
             getattr(source, name)
             for name in dir(source)
-            if name.startswith("SETTINGS_KEY_")
-            and isinstance(getattr(source, name), str)
+            if name.startswith("SETTINGS_KEY_") and isinstance(getattr(source, name), str)
         }
 
     def _getLegacySettingsComparison(self):
@@ -652,9 +648,7 @@ class SpoolmanagerPlugin(
             legacyIsStored = key in legacySettings
             # the shared defaults are identical between both plugins, so ours stand in
             # for what the old install actually applies
-            legacyValue = (
-                legacySettings.get(key) if legacyIsStored else defaults.get(key)
-            )
+            legacyValue = legacySettings.get(key) if legacyIsStored else defaults.get(key)
 
             try:
                 currentValue = self._settings.get([key])
@@ -733,8 +727,7 @@ class SpoolmanagerPlugin(
             }
 
         self._logger.info(
-            "Applied %s setting(s) from 'plugins.%s'"
-            % (len(selected), LEGACY_IDENTIFIER)
+            "Applied %s setting(s) from 'plugins.%s'" % (len(selected), LEGACY_IDENTIFIER)
         )
         return {"success": True, "errorMessage": None, "appliedCount": len(selected)}
 
@@ -1040,9 +1033,7 @@ class SpoolmanagerPlugin(
             [SettingsKeys.SETTINGS_KEY_EXTRUSION_DEBUGGING_ENABLED]
         ):
             self._sendDataToClient(
-                dict(
-                    action="extrusionValuesChanged", extrusionValues=newExtrusionValues
-                )
+                dict(action="extrusionValuesChanged", extrusionValues=newExtrusionValues)
             )
 
         pass
@@ -1292,9 +1283,7 @@ class SpoolmanagerPlugin(
 
         for candidateOrigin, candidatePath in candidates:
             try:
-                metadata = self._file_manager.get_metadata(
-                    candidateOrigin, candidatePath
-                )
+                metadata = self._file_manager.get_metadata(candidateOrigin, candidatePath)
             except Exception:
                 metadata = None
             if metadata is None:
@@ -1327,9 +1316,7 @@ class SpoolmanagerPlugin(
             if pathOnDisk is None or not os.path.exists(pathOnDisk):
                 continue
             if candidatePath.lower().endswith(".3mf"):
-                filament = self._parseFilamentLengthsFromBambu3mf(
-                    pathOnDisk, plate=plate
-                )
+                filament = self._parseFilamentLengthsFromBambu3mf(pathOnDisk, plate=plate)
             else:
                 filament = self._parseFilamentLengthsFromGcodeComments(pathOnDisk)
             if filament is not None:
@@ -1540,8 +1527,7 @@ class SpoolmanagerPlugin(
                 fileObject = connection.download_printer_file(path)
             except Exception as e:
                 self._logger.warning(
-                    "could not download 'printer:%s' for filament parsing: %s"
-                    % (path, e)
+                    "could not download 'printer:%s' for filament parsing: %s" % (path, e)
                 )
                 # remember the failure: _readingFilamentMetaData() runs on every job and
                 # settings poll, and without this every one of them retries the download
@@ -1554,9 +1540,7 @@ class SpoolmanagerPlugin(
                 return None
 
             if path.lower().endswith(".3mf"):
-                filament = self._parseFilamentLengthsFromBambu3mf(
-                    fileObject, plate=plate
-                )
+                filament = self._parseFilamentLengthsFromBambu3mf(fileObject, plate=plate)
                 if filament is None and self._is3mfWithoutSliceData(fileObject):
                     # not "metadata is still being processed" but "there is nothing to
                     # process" - record it so the print dialog can say so
@@ -1582,9 +1566,7 @@ class SpoolmanagerPlugin(
                 # survives in the slicer's footer comments
                 filament = self._parseFilamentLengthsFromGcodeComments(fileObject)
         finally:
-            self._sendDataToClient(
-                dict(action="printerFileAnalysisFinished", path=path)
-            )
+            self._sendDataToClient(dict(action="printerFileAnalysisFinished", path=path))
         self._printerFileFilamentCache[cacheKey] = (
             fingerprint,
             filament,
@@ -1608,9 +1590,7 @@ class SpoolmanagerPlugin(
         if origin is None or path is None:
             # the usual idle state, not a fault: the file list changed or a job was
             # deselected while nothing is selected (every SD transfer does both)
-            self._logger.debug(
-                "no job selected, nothing to read the filament usage from"
-            )
+            self._logger.debug("no job selected, nothing to read the filament usage from")
             return False
 
         currentJob = getattr(self._printer, "current_job", None)
@@ -1621,9 +1601,7 @@ class SpoolmanagerPlugin(
         uploadAnalysisWasPending = self._uploadAnalysisStillRunning(origin, path)
         filamentMetaData = self._getFilamentMetaData(origin, path, plate=plate)
         if filamentMetaData is None:
-            if uploadAnalysisWasPending or self._uploadAnalysisStillRunning(
-                origin, path
-            ):
+            if uploadAnalysisWasPending or self._uploadAnalysisStillRunning(origin, path):
                 # OctoPrint selects a file on a serial printer's SD card as the job the
                 # moment its transfer starts - before the FILE_ADDED that starts the
                 # uploaded copy's analysis - so the selection checks find nothing yet.
@@ -1657,9 +1635,7 @@ class SpoolmanagerPlugin(
             and printerUploadAnalysis.isAnalysisPending(path)
         )
 
-    def _evaluateRequiredWeight(
-        self, selectedSpools, forToolIndex=None, warnUser=False
-    ):
+    def _evaluateRequiredWeight(self, selectedSpools, forToolIndex=None, warnUser=False):
 
         self._readingFilamentMetaData()
         metaDataMissing = len(self.metaDataFilamentLengths) <= 0
@@ -1895,7 +1871,7 @@ class SpoolmanagerPlugin(
         reloadTable = False
         selectedSpools = self.loadSelectedSpools()
         self._readingFilamentMetaData()
-        for toolIndex, filamentLength in enumerate(self.metaDataFilamentLengths):
+        for toolIndex, _filamentLength in enumerate(self.metaDataFilamentLengths):
             spoolModel = (
                 selectedSpools[toolIndex] if toolIndex < len(selectedSpools) else None
             )
@@ -2078,9 +2054,7 @@ class SpoolmanagerPlugin(
                 currentData = self._printer.get_current_data() or {}
                 filePosition = (currentData.get("progress") or {}).get("filepos")
                 if size is None:
-                    size = ((currentData.get("job") or {}).get("file") or {}).get(
-                        "size"
-                    )
+                    size = ((currentData.get("job") or {}).get("file") or {}).get("size")
             except Exception:
                 self._logger.debug(
                     "Could not read the job's file position", exc_info=True
@@ -2155,9 +2129,7 @@ class SpoolmanagerPlugin(
                 externalUsage[2],
             )
         elif toolIndex < len(jobSlicedLengths) and jobSlicedLengths[toolIndex] > 0.0:
-            usage = (
-                "job is sliced for %.1fmm on this tool" % jobSlicedLengths[toolIndex]
-            )
+            usage = "job is sliced for %.1fmm on this tool" % jobSlicedLengths[toolIndex]
         else:
             self._logger.debug(
                 "Tool %d: no spool selected and no usage of this job to book on it"
@@ -2209,9 +2181,7 @@ class SpoolmanagerPlugin(
                 self._logger.exception(
                     "Estimating the usage from the SD file position failed"
                 )
-        externalUsage = (
-            moonrakerUsage if moonrakerUsage is not None else sdPositionUsage
-        )
+        externalUsage = moonrakerUsage if moonrakerUsage is not None else sdPositionUsage
         # per-tool snapshot for api_getLastPrintJobUsage(), taken here because it's the
         # last point where the odometer still holds this job's data - reset_extruded_length()
         # below wipes it, and a second plugin's PRINT_DONE handler may run before or after
@@ -2555,8 +2525,7 @@ class SpoolmanagerPlugin(
     def _isMoonrakerConnection(self):
         u1RfidManager = getattr(self, "_u1RfidManager", None)
         return (
-            u1RfidManager is not None
-            and u1RfidManager._getConnectorParams() is not None
+            u1RfidManager is not None and u1RfidManager._getConnectorParams() is not None
         )
 
     #### print job finished
@@ -2603,9 +2572,7 @@ class SpoolmanagerPlugin(
             not self.databaseConnectionProblemConfirmed
             and connectionErrorResult is not None
         ):
-            databaseErrorMessageDict = (
-                self._databaseManager.getCurrentErrorMessageDict()
-            )
+            databaseErrorMessageDict = self._databaseManager.getCurrentErrorMessageDict()
             # The databaseErrorMessages should always be present in that case.
             if databaseErrorMessageDict is not None:
                 self._logger.error(databaseErrorMessageDict)
@@ -2746,10 +2713,7 @@ class SpoolmanagerPlugin(
 
         plate = 1
         currentJob = getattr(self._printer, "current_job", None)
-        if (
-            currentJob is not None
-            and (origin, path) == self._getCurrentJobFileLocation()
-        ):
+        if currentJob is not None and (origin, path) == self._getCurrentJobFileLocation():
             plate = getattr(currentJob, "plate", 1)
 
         filament = self._getFilamentMetaData(origin, path, plate=plate)
@@ -2794,9 +2758,7 @@ class SpoolmanagerPlugin(
         #
         # Failure is not propagated anywhere - a probe that cannot reach the device leaves
         # the verdict "unknown", which blocks nothing by design (see OctoScaleFirmware).
-        if not self._settings.get_boolean(
-            [SettingsKeys.SETTINGS_KEY_OCTOSCALE_ENABLED]
-        ):
+        if not self._settings.get_boolean([SettingsKeys.SETTINGS_KEY_OCTOSCALE_ENABLED]):
             return
         baseUrl = self._normalizeOctoScaleUrl(
             self._settings.get([SettingsKeys.SETTINGS_KEY_OCTOSCALE_URL])
@@ -2853,9 +2815,7 @@ class SpoolmanagerPlugin(
             return file_object
 
     def _printerStorageCannotBeReadBack(self):
-        capabilities = _storageCapabilitiesOf(
-            getattr(self._printer, "_connection", None)
-        )
+        capabilities = _storageCapabilitiesOf(getattr(self._printer, "_connection", None))
         return (
             capabilities is not None
             and bool(getattr(capabilities, "write_file", False))
@@ -3044,7 +3004,7 @@ class SpoolmanagerPlugin(
         # Update Temperature Offsets
         selectedSpools = self.loadSelectedSpools()
         self._readingFilamentMetaData()
-        for toolIndex, filamentLength in enumerate(self.metaDataFilamentLengths):
+        for toolIndex, _filamentLength in enumerate(self.metaDataFilamentLengths):
             selectedSpool = (
                 selectedSpools[toolIndex] if toolIndex < len(selectedSpools) else None
             )
@@ -3113,9 +3073,9 @@ class SpoolmanagerPlugin(
         settings[SettingsKeys.SETTINGS_KEY_DEFAULT_VIEW_MODE_SIMPLE] = True
 
         ## Performance
-        settings[
-            SettingsKeys.SETTINGS_KEY_PERFORMANCE_LAZY_LOAD_SPOOL_SELECTOR_DATA
-        ] = False
+        settings[SettingsKeys.SETTINGS_KEY_PERFORMANCE_LAZY_LOAD_SPOOL_SELECTOR_DATA] = (
+            False
+        )
         settings[SettingsKeys.SETTINGS_KEY_PERFORMANCE_LAZY_LOAD_SPOOL_TABLE] = False
 
         ## QR-Code
@@ -3203,9 +3163,7 @@ class SpoolmanagerPlugin(
         databaseLocation = DatabaseManager.buildDefaultDatabaseFileLocation(
             self.get_plugin_data_folder()
         )
-        settings[SettingsKeys.SETTINGS_KEY_DATABASE_LOCAL_FILELOCATION] = (
-            databaseLocation
-        )
+        settings[SettingsKeys.SETTINGS_KEY_DATABASE_LOCAL_FILELOCATION] = databaseLocation
         settings[SettingsKeys.SETTINGS_KEY_DATABASE_TYPE] = "sqlite"
         # settings[SettingsKeys.SETTINGS_KEY_DATABASE_TYPE] = "postgres"
         settings[SettingsKeys.SETTINGS_KEY_DATABASE_HOST] = "localhost"
@@ -3284,7 +3242,6 @@ class SpoolmanagerPlugin(
                 "js/SpoolManager-DatabaseConnectionProblemDialog.js",
             ],
             css=["css/quill.snow.css", "css/SpoolManager.css"],
-            less=["less/SpoolManager.less"],
         )
 
     ##~~ Softwareupdate hook

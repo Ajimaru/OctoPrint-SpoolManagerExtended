@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Pure decision logic for automatically teaching a spool its rfidTagKey after a successful
 # OpenPrintTag write (issue: OpenPrintTag tags carry no SpoolManager database id, so reading
 # one back falls to a UID lookup - see U1RfidManager.deriveRfidTagKey()'s docstring and

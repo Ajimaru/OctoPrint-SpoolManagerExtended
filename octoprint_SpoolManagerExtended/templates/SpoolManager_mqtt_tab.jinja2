@@ -31,7 +31,9 @@
             <span>{{ _("Broker:") }} <strong data-bind="text: view().broker.text"></strong><span data-bind="visible: view().broker.detail, text: ', ' + view().broker.detail"></span></span>
         </span>
         <span class="mqtt-badge">
-            <span class="mqtt-dot" data-bind="css: view().ha.state" aria-hidden="true"></span>
+            <span class="mqtt-dot"
+                  data-bind="css: view().ha.state"
+                  aria-hidden="true"></span>
             <span>{{ _("Home Assistant:") }} <strong data-bind="text: view().ha.text"></strong></span>
         </span>
         <button type="button"
@@ -62,7 +64,8 @@
     </div>
     <h5 class="mqtt-section">{{ _("Topics") }}</h5>
     <div class="control-group">
-        <label class="control-label" for="{{ mqtt_id }}_mqtt_base">{{ _("Base topic") }}</label>
+        <label class="control-label"
+               for="{{ mqtt_id }}_mqtt_base">{{ _("Base topic") }}</label>
         <div class="controls">
             <input type="text"
                    class="input-block-level"
@@ -73,13 +76,15 @@
     <div class="control-group">
         <div class="controls">
             <label class="checkbox">
-                <input type="checkbox" data-bind="checked: append, enable: controlsEnabled">
+                <input type="checkbox"
+                       data-bind="checked: append, enable: controlsEnabled">
                 {{ _("Append the instance name") }}
             </label>
         </div>
     </div>
     <div class="control-group">
-        <label class="control-label" for="{{ mqtt_id }}_mqtt_instance">{{ _("Instance name") }}</label>
+        <label class="control-label"
+               for="{{ mqtt_id }}_mqtt_instance">{{ _("Instance name") }}</label>
         <div class="controls">
             <input type="text"
                    class="input-medium"
@@ -93,7 +98,8 @@
         <div class="controls">
             <ul class="mqtt-topics" data-bind="foreach: topics">
                 <li>
-                    <code data-bind="text: topic"></code><span class="mqtt-note" data-bind="text: note"></span>
+                    <code data-bind="text: topic"></code><span class="mqtt-note"
+                                                               data-bind="text: note"></span>
                 </li>
             </ul>
         </div>
@@ -112,7 +118,8 @@
         <label class="control-label">{{ _("Retain") }}</label>
         <div class="controls">
             <label class="checkbox">
-                <input type="checkbox" data-bind="checked: retain, enable: controlsEnabled">
+                <input type="checkbox"
+                       data-bind="checked: retain, enable: controlsEnabled">
                 {{ _("Retain state messages") }}
             </label>
             <span class="help-block">{{ _("New subscribers such as Home Assistant get the last values right away.") }}</span>
@@ -122,7 +129,8 @@
         </div>
     </div>
     <div class="control-group">
-        <label class="control-label" for="{{ mqtt_id }}_mqtt_interval">{{ _("Minimum interval") }}</label>
+        <label class="control-label"
+               for="{{ mqtt_id }}_mqtt_interval">{{ _("Minimum interval") }}</label>
         <div class="controls">
             <div class="input-append">
                 <input type="number"
@@ -147,7 +155,8 @@
         </div>
     </div>
     <div class="control-group">
-        <label class="control-label" for="{{ mqtt_id }}_mqtt_prefix">{{ _("Discovery prefix") }}</label>
+        <label class="control-label"
+               for="{{ mqtt_id }}_mqtt_prefix">{{ _("Discovery prefix") }}</label>
         <div class="controls">
             <input type="text"
                    class="input-medium"

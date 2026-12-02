@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for booking a job a serial printer prints by itself from its SD card and ends
 # early: the file position it reported last (M27) is mapped onto the extrusion counted
 # when the file was uploaded (PrinterUploadAnalysis.usageAtPosition), source
@@ -30,12 +28,12 @@ LENGTH_AT_POSITION = 98.76
 ################################################################################################ fakes
 
 
-class FakeSettings(object):
+class FakeSettings:
     def get(self, keys):
         return {SettingsKeys.SETTINGS_KEY_CURRENCY_SYMBOL: "€"}.get(keys[0])
 
 
-class FakeEventBus(object):
+class FakeEventBus:
     def __init__(self):
         self.firedEvents = []
 
@@ -43,7 +41,7 @@ class FakeEventBus(object):
         self.firedEvents.append((eventName, payload))
 
 
-class FakeOdometer(object):
+class FakeOdometer:
     # the printer prints by itself: nothing streamed through OctoPrint, nothing counted
     def getExtrusionAmount(self):
         return {}
@@ -52,12 +50,12 @@ class FakeOdometer(object):
         pass
 
 
-class NotOnMoonraker(object):
+class NotOnMoonraker:
     def _getConnectorParams(self):
         return None
 
 
-class OnMoonraker(object):
+class OnMoonraker:
     def __init__(self, filamentUsed):
         self.filamentUsed = filamentUsed
 
@@ -78,7 +76,7 @@ class OnMoonraker(object):
         }
 
 
-class FakeAnalysis(object):
+class FakeAnalysis:
     def __init__(self, usage):
         self.usage = usage
         self.asked = []
@@ -88,7 +86,7 @@ class FakeAnalysis(object):
         return self.usage
 
 
-class FakePlugin(object):
+class FakePlugin:
     commitOdometerData = SpoolmanagerPlugin.commitOdometerData
     _sendPayload2EventBus = SpoolmanagerPlugin._sendPayload2EventBus
     _calculateWeight = SpoolmanagerPlugin._calculateWeight
@@ -156,9 +154,7 @@ class FakePlugin(object):
 
     def events(self, eventName):
         return [
-            payload
-            for name, payload in self._event_bus.firedEvents
-            if name == eventName
+            payload for name, payload in self._event_bus.firedEvents if name == eventName
         ]
 
 
@@ -170,9 +166,7 @@ class _SdBookingTestCase(unittest.TestCase):
         self.database = peewee.SqliteDatabase(":memory:")
         self.database.bind(MODELS)
         self.database.create_tables(MODELS)
-        self.databaseManager = DatabaseManager(
-            logging.getLogger("test.dbmanager"), False
-        )
+        self.databaseManager = DatabaseManager(logging.getLogger("test.dbmanager"), False)
         self.databaseManager._database = self.database
         self.databaseManager._isConnected = True
         self.databaseManager.connectoToDatabase = lambda *a, **k: None
@@ -184,7 +178,7 @@ class _SdBookingTestCase(unittest.TestCase):
 
     def _sdJob(
         self,
-        usageAtPosition={"tool0": {"length": LENGTH_AT_POSITION}},
+        usageAtPosition={"tool0": {"length": LENGTH_AT_POSITION}},  # noqa: B006
         filePosition=(FILE_POSITION, FILE_SIZE),
         withSpool=True,
     ):
@@ -387,9 +381,7 @@ class TestJobEndFilePosition(unittest.TestCase):
 
     def test_aNotPrintingReportLeavesTheLastPosition(self):
         plugin = self._plugin({})
-        SpoolmanagerPlugin.on_receivedGCodeHook(
-            plugin, None, "SD printing byte 500/1000"
-        )
+        SpoolmanagerPlugin.on_receivedGCodeHook(plugin, None, "SD printing byte 500/1000")
         SpoolmanagerPlugin.on_receivedGCodeHook(plugin, None, "SD printing byte 0/0")
         self.assertEqual(
             (500, 1000), SpoolmanagerPlugin._jobEndFilePosition(plugin, None)

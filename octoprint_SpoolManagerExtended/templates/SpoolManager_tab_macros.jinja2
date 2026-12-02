@@ -2,7 +2,8 @@
 {# removal authored by @mdziekon, adopted via mdziekon/OctoPrint-SpoolManager PR #21. #}
 {% macro tablePagination() -%}
     <!-- START: PAGEINATION BLOCK    -->
-    <div class="pagination pagination-mini pagination-centered" style="margin:0px">
+    <div class="pagination pagination-mini pagination-centered"
+         style="margin:0px">
         <ul>
             <li data-bind="css: {disabled: spoolItemTableHelper.currentPage() === 0}">
                 <a href="#" data-bind="click: spoolItemTableHelper.prevPage">«</a>
@@ -10,7 +11,8 @@
         </ul>
         <ul data-bind="foreach: spoolItemTableHelper.pages">
             <li data-bind="css: { active: $data.number === $root.spoolItemTableHelper.currentPage(), disabled: $data.number === -1 }">
-                <a href="#" data-bind="text: $data.text, click: $root.spoolItemTableHelper.changePage.bind($data, $data.number)"></a>
+                <a href="#"
+                   data-bind="text: $data.text, click: $root.spoolItemTableHelper.changePage.bind($data, $data.number)"></a>
             </li>
         </ul>
         <ul>
@@ -22,14 +24,10 @@
     <!-- END: PAGEINATION BLOCK    -->
 {%- endmacro %}
 
-
-
-
-
 {% macro labels(elementId) -%}
-<select id="{{ elementId }}">
-  <option selected="selected">PLA</option>
-  <option>ABS</option>
-  <option>PETG</option>
-</select>
+    <select id="{{ elementId }}">
+        <option selected="selected">PLA</option>
+        <option>ABS</option>
+        <option>PETG</option>
+    </select>
 {%- endmacro %}

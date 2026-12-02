@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Key handling for vendor tags that protect their sectors with something other than the
 # factory key.
 #
@@ -125,7 +123,7 @@ def keyStatus(name, value):
     return STATUS_OK, keyData
 
 
-class FilamentTagKeyStore(object):
+class FilamentTagKeyStore:
     """Validated vendor keys, built from the plugin settings.
 
     A key that is absent or does not match its checksum yields None, which disables the

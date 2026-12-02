@@ -1,5 +1,3 @@
-# coding=utf-8
-
 import hashlib
 import json
 import os
@@ -73,11 +71,11 @@ class FilamentDatabaseService:
 
     def _get_installation_id(self):
         try:
-            with open(self._installation_id_path, "r", encoding="utf-8") as source:
+            with open(self._installation_id_path, encoding="utf-8") as source:
                 value = source.read().strip()
                 if value:
                     return value
-        except IOError:
+        except OSError:
             pass
 
         value = secrets.token_hex(32)
@@ -86,9 +84,9 @@ class FilamentDatabaseService:
 
     def _read_cache(self):
         try:
-            with open(self._cache_path, "r", encoding="utf-8") as source:
+            with open(self._cache_path, encoding="utf-8") as source:
                 cache = json.load(source)
-        except (IOError, TypeError, ValueError):
+        except (OSError, TypeError, ValueError):
             return None
 
         if (
@@ -338,9 +336,7 @@ class FilamentDatabaseService:
             }
             ambiguous = len(temperature_values) > 1
             colors = {
-                entry["color_hex"]
-                for entry in parsed_temperatures
-                if entry["color_hex"]
+                entry["color_hex"] for entry in parsed_temperatures if entry["color_hex"]
             }
             color_sets = {
                 tuple(entry["color_hexes"])

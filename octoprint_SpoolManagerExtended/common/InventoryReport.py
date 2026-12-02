@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Builds a compact inventory report for the spools tab in three formats: PDF, CSV, XLSX.
 # Columns: Material, Color, Vendor, Remaining weight and - only if any spool has notes - Notes.
 # All three formatters share the same column/row extraction (extract_report_rows) so the
@@ -266,9 +264,7 @@ def build_inventory_report_xlsx(allSpoolModels, dbContextInfo=""):
     ws.append([])
 
     headerFont = Font(bold=True, color="FFFFFF")
-    headerFill = PatternFill(
-        start_color="34495E", end_color="34495E", fill_type="solid"
-    )
+    headerFill = PatternFill(start_color="34495E", end_color="34495E", fill_type="solid")
 
     headerRowIndex = 3
     ws.append(headers)

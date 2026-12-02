@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Normalizing the OctoScale device address. Extracted from SpoolManagerAPI so it can be
 # tested without flask/OctoPrint - the whole OctoScale HTTP layer had no tests at all, and
 # this is the one piece of it that is pure.

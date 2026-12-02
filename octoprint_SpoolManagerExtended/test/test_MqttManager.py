@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for the MQTT publishing of the selected spools and its Home Assistant
 # discovery, on top of the shared mqttcore. Topics and unique ids must stay as they
 # were, so existing Home Assistant entities keep their history.
@@ -25,7 +23,7 @@ BASE = "octoprint/plugin/SpoolManagerExtended/printer_1"
 CONFIG = "homeassistant/sensor/spoolmanager_printer_1/"
 
 
-class FakeSettings(object):
+class FakeSettings:
     def __init__(self, **values):
         self.values = {
             SettingsKeys.SETTINGS_KEY_MQTT_ENABLED: True,
@@ -59,7 +57,7 @@ class FakeSettings(object):
         return self.globals.get(tuple(path))
 
 
-class FakeProfiles(object):
+class FakeProfiles:
     def __init__(self, tools=1):
         self.tools = tools
 
@@ -67,7 +65,7 @@ class FakeProfiles(object):
         return {"extruder": {"count": self.tools}}
 
 
-class FakeSpool(object):
+class FakeSpool:
     def __init__(self, databaseId, name):
         self.databaseId = databaseId
         self.displayName = name
@@ -76,7 +74,7 @@ class FakeSpool(object):
         self.remainingWeight = 812.345
 
 
-class FakePlugin(object):
+class FakePlugin:
     _plugin_version = "2.0.0"
 
     def __init__(self, mqtt, tools=1, **settings):

@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # The note logged when a job ends too soon after its start for the sliced fallback (or,
 # on a Moonraker printer, Klipper's own count) to be booked. It used to say "finished"
 # for every job end, including a cancel, where nothing changes because of the duration.
@@ -13,7 +11,7 @@ from unittest import mock
 from octoprint_SpoolManagerExtended import SpoolmanagerPlugin
 
 
-class FakeConnector(object):
+class FakeConnector:
     def __init__(self, moonraker):
         self.moonraker = moonraker
 
@@ -21,7 +19,7 @@ class FakeConnector(object):
         return {"host": "printer.invalid", "port": 7125} if self.moonraker else None
 
 
-class FakePlugin(object):
+class FakePlugin:
     _logShortJobEnd = SpoolmanagerPlugin._logShortJobEnd
     _isMoonrakerConnection = SpoolmanagerPlugin._isMoonrakerConnection
 

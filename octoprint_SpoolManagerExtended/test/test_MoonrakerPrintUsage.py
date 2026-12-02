@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for booking a printer-storage job on a Moonraker printer by what Klipper counted,
 # and for the job-level report print_job_usage_booked / api_getJobFilamentUsage().
 #
@@ -29,12 +27,12 @@ CANCELED_COUNT = 5737.0
 ################################################################################################ fakes
 
 
-class FakeSettings(object):
+class FakeSettings:
     def get(self, keys):
         return {SettingsKeys.SETTINGS_KEY_CURRENCY_SYMBOL: "€"}.get(keys[0])
 
 
-class FakeEventBus(object):
+class FakeEventBus:
     def __init__(self):
         self.firedEvents = []
 
@@ -42,7 +40,7 @@ class FakeEventBus(object):
         self.firedEvents.append((eventName, payload))
 
 
-class FakeOdometer(object):
+class FakeOdometer:
     # a connector print: nothing streamed through OctoPrint, so nothing counted
     def __init__(self, extrusionAmounts=None):
         self.extrusionAmounts = extrusionAmounts or {}
@@ -54,7 +52,7 @@ class FakeOdometer(object):
         pass
 
 
-class FakeMoonraker(object):
+class FakeMoonraker:
     # stands in for U1RfidManager's Moonraker helpers
     def __init__(self):
         self.printStats = None  # None: Moonraker unreachable
@@ -75,7 +73,7 @@ def _productionMethod(name):
     return getattr(SpoolmanagerPlugin, name, None)
 
 
-class FakePlugin(object):
+class FakePlugin:
     commitOdometerData = SpoolmanagerPlugin.commitOdometerData
     _sendPayload2EventBus = SpoolmanagerPlugin._sendPayload2EventBus
     _calculateWeight = SpoolmanagerPlugin._calculateWeight
@@ -148,9 +146,7 @@ class FakePlugin(object):
 
     def events(self, eventName):
         return [
-            payload
-            for name, payload in self._event_bus.firedEvents
-            if name == eventName
+            payload for name, payload in self._event_bus.firedEvents if name == eventName
         ]
 
 
@@ -159,9 +155,7 @@ class _BookingTestCase(unittest.TestCase):
         self.database = peewee.SqliteDatabase(":memory:")
         self.database.bind(MODELS)
         self.database.create_tables(MODELS)
-        self.databaseManager = DatabaseManager(
-            logging.getLogger("test.dbmanager"), False
-        )
+        self.databaseManager = DatabaseManager(logging.getLogger("test.dbmanager"), False)
         self.databaseManager._database = self.database
         self.databaseManager._isConnected = True
         self.databaseManager.connectoToDatabase = lambda *a, **k: None
@@ -345,9 +339,7 @@ class TestWhenKlipperCountIsNotUsed(_BookingTestCase):
 
     def test_pauseAndMidPrintSpoolChangeDoNotAskMoonraker(self):
         # only the job's end books Klipper's count, so it is booked whole, once
-        spool, plugin = self._singleToolJob(
-            state="paused", filament_used=CANCELED_COUNT
-        )
+        spool, plugin = self._singleToolJob(state="paused", filament_used=CANCELED_COUNT)
 
         plugin.commitOdometerData(printStatus="paused", printDuration=1200.0)
         plugin.commitOdometerData()

@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for DatabaseManager's connection handling across threads.
 #
 # Observed on a live instance: saving a spool in the edit dialog answered "modified elsewhere"

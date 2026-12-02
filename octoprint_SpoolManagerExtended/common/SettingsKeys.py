@@ -1,8 +1,4 @@
-# coding=utf-8
-
-
 class SettingsKeys:
-
     SETTINGS_KEY_SELECTED_SPOOLS_DATABASE_IDS = "selectedSpoolsDatabaseIds"
 
     SETTINGS_KEY_REMINDER_SELECTING_SPOOL = "reminderSelectingSpool"

@@ -1,5 +1,3 @@
-# coding=utf-8
-
 import contextlib
 import copy
 import datetime
@@ -67,8 +65,7 @@ class _ReconnectingMySQLDatabase(ReconnectMixin, MySQLDatabase):
     pass
 
 
-class DatabaseManager(object):
-
+class DatabaseManager:
     class DatabaseSettings:
         # Internal stuff
         baseFolder = ""
@@ -245,8 +242,7 @@ class DatabaseManager(object):
         return (
             PluginMetaDataModel.select()
             .where(
-                PluginMetaDataModel.key
-                == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
+                PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
             )
             .bind(database)
             .get()
@@ -260,9 +256,7 @@ class DatabaseManager(object):
             with self._separateDatabase(databaseSettings) as database:
                 return int(str(self._readSchemeVersion(database)).strip())
         except Exception as e:
-            self._logger.warning(
-                "Could not read the database scheme version: " + str(e)
-            )
+            self._logger.warning("Could not read the database scheme version: " + str(e))
             return None
 
     @staticmethod
@@ -302,8 +296,7 @@ class DatabaseManager(object):
         schemeVersionFromDatabase = None
         try:
             cursor = PluginMetaDataModel.get(
-                PluginMetaDataModel.key
-                == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
+                PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
             )
             result = cursor.value
             if result is not None:
@@ -327,7 +320,7 @@ class DatabaseManager(object):
                         + str(result)
                         + "' is not a number. Recreating the db-scheme."
                     )
-                    self.backupDatabaseFile()  # safty first
+                    self.backupDatabaseFile()  # safety first
                     self._createDatabaseTables()
                     return
                 self._logger.info(
@@ -335,9 +328,9 @@ class DatabaseManager(object):
                 )
             else:
                 self._logger.warning(
-                    "Strange, table is found (maybe), but there is no result of the schem version. Try to recreate a new db-scheme"
+                    "Strange, table is found (maybe), but there is no result of the scheme version. Try to recreate a new db-scheme"
                 )
-                self.backupDatabaseFile()  # safty first
+                self.backupDatabaseFile()  # safety first
                 self._createDatabaseTables()
                 return
             pass
@@ -346,7 +339,7 @@ class DatabaseManager(object):
             self.closeDatabase()
             errorMessage = str(e)
             if (
-                # - SQLLite
+                # - SQLite
                 errorMessage.startswith("no such table")
                 or
                 # - Postgres
@@ -396,13 +389,11 @@ class DatabaseManager(object):
                 self._schemeUpgradeNeeded = False
         else:
             self._logger.warning(
-                "...something was strange. Should not be shwon in log. Check full log"
+                "...something was strange. Should not be shown in log. Check full log"
             )
         pass
 
-    def _upgradeDatabase(
-        self, currentDatabaseSchemeVersion, targetDatabaseSchemeVersion
-    ):
+    def _upgradeDatabase(self, currentDatabaseSchemeVersion, targetDatabaseSchemeVersion):
 
         migrationFunctions = [
             self._upgradeFrom1To2,
@@ -479,8 +470,9 @@ class DatabaseManager(object):
                         if colorName:
                             titleCased = re.sub(
                                 r"\S+",
-                                lambda match: match.group(0)[0].upper()
-                                + match.group(0)[1:],
+                                lambda match: (
+                                    match.group(0)[0].upper() + match.group(0)[1:]
+                                ),
                                 colorName,
                             )
                             if titleCased != colorName:
@@ -532,9 +524,7 @@ class DatabaseManager(object):
         ):
             if columnName in columnNames:
                 self._logger.info(
-                    "  column '"
-                    + columnName
-                    + "' already present, skipping ALTER TABLE"
+                    "  column '" + columnName + "' already present, skipping ALTER TABLE"
                 )
             else:
                 self._database.execute_sql(
@@ -570,9 +560,7 @@ class DatabaseManager(object):
         ):
             if columnName in columnNames:
                 self._logger.info(
-                    "  column '"
-                    + columnName
-                    + "' already present, skipping ALTER TABLE"
+                    "  column '" + columnName + "' already present, skipping ALTER TABLE"
                 )
             else:
                 self._database.execute_sql(
@@ -666,7 +654,6 @@ class DatabaseManager(object):
 
         #  Calculate the remaining weight for all current spools
         with self._database.atomic() as transaction:  # Opens new transaction.
-
             try:
                 allSpoolModels = self.loadAllSpoolsByQuery(None)
                 if allSpoolModels is not None:
@@ -743,7 +730,7 @@ class DatabaseManager(object):
                         if remainingWeight is not None:
                             spoolModel.remainingWeight = remainingWeight
                             spoolModel.save()
-                # do expicit commit
+                # do explicit commit
                 transaction.commit()
             except Exception as e:
                 # Because this block of code is wrapped with "atomic", a
@@ -855,10 +842,13 @@ class DatabaseManager(object):
         #
         # UPDATE 'spo_pluginmetadatamodel' SET value=5 WHERE key='databaseSchemeVersion';
 
-        sql = sql + """
+        sql = (
+            sql
+            + """
         COMMIT;
         PRAGMA foreign_keys=on;
         """
+        )
         cursor.executescript(sql)
 
         connection.close()
@@ -995,7 +985,7 @@ class DatabaseManager(object):
     def _upgradeFrom1To2(self):
         self._logger.info(" Starting 1 -> 2")
         # What is changed:
-        # - SpoolModel: Add Column remainingWeight (needed fro filtering, sorting)
+        # - SpoolModel: Add Column remainingWeight (needed for filtering, sorting)
         connection = sqlite3.connect(self._databaseSettings.fileLocation)
         cursor = connection.cursor()
 
@@ -1030,7 +1020,7 @@ class DatabaseManager(object):
                             spoolModel.remainingWeight = remainingWeight
                             spoolModel.save()
 
-                # do expicit commit
+                # do explicit commit
                 transaction.commit()
             except Exception as e:
                 # Because this block of code is wrapped with "atomic", a
@@ -1210,8 +1200,8 @@ class DatabaseManager(object):
 
         result = None
         try:
-            succesful = self.connectoToDatabase()
-            if not succesful:
+            successful = self.connectoToDatabase()
+            if not successful:
                 result = self.getCurrentErrorMessageDict()
         finally:
             try:
@@ -1252,7 +1242,7 @@ class DatabaseManager(object):
                 self._logger.info(
                     "Database connection successful. Checking Scheme versions"
                 )
-            # TODO do I realy need to check the meta-infos in the connect function
+            # TODO do I really need to check the meta-infos in the connect function
             # schemeVersionFromPlugin = str(CURRENT_DATABASE_SCHEME_VERSION)
             # schemeVersionFromDatabaseModel = str(PluginMetaDataModel.get(PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION).value)
             # if (schemeVersionFromPlugin != schemeVersionFromDatabaseModel):
@@ -1261,7 +1251,7 @@ class DatabaseManager(object):
             # 	self._logger.error(errorMessage)
             # 	self._isConnected = False
             # else:
-            # 	self._logger.info("...succesfull connected")
+            # 	self._logger.info("...successful connected")
             # 	self._isConnected = True
             self._isConnected = True
         except Exception as e:
@@ -1458,9 +1448,7 @@ class DatabaseManager(object):
 
         allSpoolDicts = None
         try:
-            with self._separateDatabase(
-                self.getLocalDatabaseSettings()
-            ) as localDatabase:
+            with self._separateDatabase(self.getLocalDatabaseSettings()) as localDatabase:
                 allSpoolDicts = [
                     model_to_dict(spool)
                     for spool in SpoolModel.select().bind(localDatabase)
@@ -1475,9 +1463,7 @@ class DatabaseManager(object):
                     self._createDatabaseTables(externalDatabase)
                     with externalDatabase.atomic():
                         for spoolJson in allSpoolDicts:
-                            SpoolModel.insert(spoolJson).bind(
-                                externalDatabase
-                            ).execute()
+                            SpoolModel.insert(spoolJson).bind(externalDatabase).execute()
                 copySpoolCount = len(allSpoolDicts)
                 loadResult = True
             except Exception as e:
@@ -1681,9 +1667,7 @@ class DatabaseManager(object):
             if "databaseId" in columnNames:
                 columnNames.remove("databaseId")
                 columnNames.insert(0, "databaseId")
-            columnList = ", ".join(
-                ["`" + columnName + "`" for columnName in columnNames]
-            )
+            columnList = ", ".join(["`" + columnName + "`" for columnName in columnNames])
 
             cursor = self._database.execute_sql(
                 "SELECT " + columnList + " FROM `" + tableName + "`"
@@ -1736,9 +1720,7 @@ class DatabaseManager(object):
             return {
                 "success": False,
                 "dump": None,
-                "errorMessage": ErrorMessages.userFacingError(
-                    "export the database dump"
-                ),
+                "errorMessage": ErrorMessages.userFacingError("export the database dump"),
             }
         finally:
             self.closeDatabase()
@@ -2277,11 +2259,7 @@ class DatabaseManager(object):
                 resultCharacters.append(escapeMap.get(nextCharacter, nextCharacter))
                 index += 2
                 continue
-            if (
-                character == "'"
-                and index + 1 < length
-                and literalBody[index + 1] == "'"
-            ):
+            if character == "'" and index + 1 < length and literalBody[index + 1] == "'":
                 resultCharacters.append("'")
                 index += 2
                 continue
@@ -2300,15 +2278,13 @@ class DatabaseManager(object):
         try:
             if withReusedConnection:
                 if not self._isConnected:
-                    self._logger.error(
-                        "Database not connected. Check database-settings!"
-                    )
+                    self._logger.error("Database not connected. Check database-settings!")
                     return defaultReturnValue
             else:
                 self.connectoToDatabase()
             return databaseCallMethode()
         except Exception:
-            errorMessage = "Database call error in methode " + methodeNameForLogging
+            errorMessage = "Database call error in method " + methodeNameForLogging
             self._logger.exception(errorMessage)
 
             # the startup check goes stale when the database is replaced at runtime, so re-evaluate;
@@ -2381,8 +2357,8 @@ class DatabaseManager(object):
                     self._readMetaInformations(localSettings)
                 )
             except Exception as e:
-                errorMessage = (
-                    "local database: " + ErrorMessages.classifyConnectionError(e)
+                errorMessage = "local database: " + ErrorMessages.classifyConnectionError(
+                    e
                 )
                 self._logger.error("Connecting to local database not possible")
                 self._logger.exception(e)
@@ -2456,10 +2432,7 @@ class DatabaseManager(object):
                 SpoolModel.select()
                 .where(
                     (SpoolModel.code == str(code).strip())
-                    & (
-                        (SpoolModel.isTemplate == False)
-                        | (SpoolModel.isTemplate == None)
-                    )
+                    & ((SpoolModel.isTemplate == False) | (SpoolModel.isTemplate == None))
                 )
                 .order_by(SpoolModel.databaseId.desc())
                 .first()
@@ -2483,10 +2456,7 @@ class DatabaseManager(object):
                 SpoolModel.select()
                 .where(
                     (SpoolModel.rfidTagKey == str(rfidTagKey).strip())
-                    & (
-                        (SpoolModel.isTemplate == False)
-                        | (SpoolModel.isTemplate == None)
-                    )
+                    & ((SpoolModel.isTemplate == False) | (SpoolModel.isTemplate == None))
                 )
                 .order_by(SpoolModel.databaseId.desc())
                 .first()
@@ -2513,10 +2483,7 @@ class DatabaseManager(object):
                         SpoolModel.rfidTagKeySource
                         == RfidKeyCollision.RFID_TAG_KEY_SOURCE_OWN_WRITE
                     )
-                    & (
-                        (SpoolModel.isTemplate == False)
-                        | (SpoolModel.isTemplate == None)
-                    )
+                    & ((SpoolModel.isTemplate == False) | (SpoolModel.isTemplate == None))
                 )
                 .order_by(SpoolModel.databaseId.desc())
                 .first()
@@ -2568,10 +2535,7 @@ class DatabaseManager(object):
                 SpoolModel.select()
                 .where(
                     (SpoolModel.rfidTagKey == str(rfidTagKey).strip())
-                    & (
-                        (SpoolModel.isTemplate == False)
-                        | (SpoolModel.isTemplate == None)
-                    )
+                    & ((SpoolModel.isTemplate == False) | (SpoolModel.isTemplate == None))
                 )
                 .count()
             )
@@ -2626,12 +2590,11 @@ class DatabaseManager(object):
             # mySqlText = myQuery.sql()
 
             if "onlyTemplates" in filterName:
-                myQuery = myQuery.where((SpoolModel.isTemplate == True))
+                myQuery = myQuery.where(SpoolModel.isTemplate == True)
             else:
                 if "noTemplates" in filterName:
                     myQuery = myQuery.where(
-                        (SpoolModel.isTemplate == False)
-                        | (SpoolModel.isTemplate == None)
+                        (SpoolModel.isTemplate == False) | (SpoolModel.isTemplate == None)
                     )
                 if "hideEmptySpools" in filterName:
                     myQuery = myQuery.where(
@@ -2639,7 +2602,7 @@ class DatabaseManager(object):
                         | (SpoolModel.remainingWeight == None)
                     )
                 if "hideInactiveSpools" in filterName:
-                    myQuery = myQuery.where((SpoolModel.isActive == True))
+                    myQuery = myQuery.where(SpoolModel.isActive == True)
 
             if "displayName" == sortColumn:
                 if "desc" == sortOrder:
@@ -2672,7 +2635,7 @@ class DatabaseManager(object):
                 else:
                     myQuery = myQuery.order_by(SpoolModel.material.asc())
 
-                    self._logger.info("Quering spools: %s" % myQuery)
+                    self._logger.info("Querying spools: %s" % myQuery)
             return myQuery
 
         if databaseSettings is not None:
@@ -2701,7 +2664,7 @@ class DatabaseManager(object):
             materialFilter = StringUtils.to_native_str(materialFilter)
             if materialFilter != "all":
                 if StringUtils.isEmpty(materialFilter):
-                    myQuery = myQuery.where((SpoolModel.material == ""))
+                    myQuery = myQuery.where(SpoolModel.material == "")
                 else:
                     allMaterials = materialFilter.split(",")
                     myQuery = myQuery.where(SpoolModel.material.in_(allMaterials))
@@ -2713,7 +2676,7 @@ class DatabaseManager(object):
             vendorFilter = StringUtils.to_native_str(vendorFilter)
             if vendorFilter != "all":
                 if StringUtils.isEmpty(vendorFilter):
-                    myQuery = myQuery.where((SpoolModel.vendor == ""))
+                    myQuery = myQuery.where(SpoolModel.vendor == "")
                 else:
                     allVendors = vendorFilter.split(",")
                     myQuery = myQuery.where(SpoolModel.vendor.in_(allVendors))
@@ -2751,7 +2714,7 @@ class DatabaseManager(object):
             )
 
         if "onlyTemplates" in filterName:
-            myQuery = myQuery.where((SpoolModel.isTemplate == True))
+            myQuery = myQuery.where(SpoolModel.isTemplate == True)
         else:
             if "noTemplates" in filterName:
                 myQuery = myQuery.where(
@@ -2763,7 +2726,7 @@ class DatabaseManager(object):
                     | (SpoolModel.remainingWeight == None)
                 )
             if "hideInactiveSpools" in filterName:
-                myQuery = myQuery.where((SpoolModel.isActive == True))
+                myQuery = myQuery.where(SpoolModel.isActive == True)
 
         return myQuery
 
@@ -2833,7 +2796,7 @@ class DatabaseManager(object):
                                         "Could not update the Spool, because someone already modified the spool. Do a manuel reload!",
                                     )
                                 return
-                        # okay fits, increate version
+                        # okay fits, increase version
                         newVersion = versionFromUI + 1
                         spoolModel.version = newVersion
 
@@ -2848,7 +2811,7 @@ class DatabaseManager(object):
                     spoolModel.updated = datetime.datetime.now()
                     spoolModel.save()
                     databaseId = spoolModel.get_id()
-                    # do expicit commit
+                    # do explicit commit
                     transaction.commit()
                     self._threadState.lastSaveOutcome = SAVE_OUTCOME_SAVED
                 except Exception:
@@ -2871,7 +2834,7 @@ class DatabaseManager(object):
 
             return databaseId
 
-        # always recalculate the remaing weight (total - used)
+        # always recalculate the remaining weight (total - used)
         totalWeight = spoolModel.totalWeight
         usedWeight = spoolModel.usedWeight
         if totalWeight is not None:
@@ -2974,9 +2937,7 @@ class DatabaseManager(object):
     def loadCatalogColors(self, withReusedConnection=False):
         def databaseCallMethode():
             result = []
-            myQuery = SpoolModel.select(
-                SpoolModel.color, SpoolModel.colorName
-            ).distinct()
+            myQuery = SpoolModel.select(SpoolModel.color, SpoolModel.colorName).distinct()
             for spool in myQuery:
                 if spool.color is not None and spool.colorName:
                     colorInfo = {

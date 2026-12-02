@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for the manual migration from a previous "SpoolManager" install (the plugin was
 # renamed to "SpoolManagerExtended", and both the data folder and the settings namespace
 # are derived from the identifier).
@@ -23,7 +21,7 @@ from octoprint_SpoolManagerExtended.DatabaseManager import DATABASE_FILE_NAME
 LEGACY_IDENTIFIER = "SpoolManager"
 
 
-class FakeSettings(object):
+class FakeSettings:
     """
     Stand-in for OctoPrint's settings: a data base folder plus the global plugin settings
     tree, which is where the legacy namespace lives.
@@ -66,7 +64,7 @@ class FakeSettings(object):
         self.saveCallCount += 1
 
 
-class FakeDatabaseManager(object):
+class FakeDatabaseManager:
     def __init__(self, schemeUpgradeNeeded=False):
         self._schemeUpgradeNeeded = schemeUpgradeNeeded
 
@@ -74,7 +72,7 @@ class FakeDatabaseManager(object):
         return self._schemeUpgradeNeeded
 
 
-class FakePlugin(object):
+class FakePlugin:
     """
     Binds the real migration methods onto a lightweight stand-in - driving the full
     SpoolmanagerPlugin would need OctoPrint's plugin loader.
@@ -223,9 +221,7 @@ class TestLegacyMigration(unittest.TestCase):
 
     def test_migrationAdoptsSettings(self):
         self._writeLegacyFile(DATABASE_FILE_NAME, "OLD")
-        plugin = self._plugin(
-            legacySettings={"databaseType": "mysql", "lengthUnit": "m"}
-        )
+        plugin = self._plugin(legacySettings={"databaseType": "mysql", "lengthUnit": "m"})
 
         result = plugin._performLegacyMigration()
 
@@ -398,9 +394,7 @@ class TestLegacyMigration(unittest.TestCase):
 
         self.assertTrue(result["success"], result["errorMessage"])
         self.assertEqual(result["copiedFiles"], 1)
-        self.assertTrue(
-            os.path.isfile(os.path.join(self.newFolder, DATABASE_FILE_NAME))
-        )
+        self.assertTrue(os.path.isfile(os.path.join(self.newFolder, DATABASE_FILE_NAME)))
         self.assertFalse(
             os.path.isfile(os.path.join(self.newFolder, "spoolmandb_index.json"))
         )

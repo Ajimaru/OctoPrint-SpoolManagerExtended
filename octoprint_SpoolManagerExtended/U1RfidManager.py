@@ -1,5 +1,3 @@
-# coding=utf-8
-
 import json
 import threading
 import time
@@ -201,8 +199,7 @@ def extractTagMetadata(channelInfo):
     return metadata
 
 
-class U1RfidManager(object):
-
+class U1RfidManager:
     # detection chain stages, in order - the UI shows which one failed
     STAGE_CONNECTOR = "connector"
     STAGE_MOONRAKER = "moonraker"

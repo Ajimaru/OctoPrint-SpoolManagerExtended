@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Regression test for DatabaseManager.loadSpoolByRfidTagKey() - the stable-key lookup
 # U1RfidManager uses to resolve a scanned tag to a spool. Uses a real in-memory SQLite
 # database via peewee, not a fake, following the same pattern as test_loadSpoolByCode.py
@@ -22,9 +20,7 @@ class TestLoadSpoolByRfidTagKey(unittest.TestCase):
         self.database.bind(MODELS)
         self.database.create_tables(MODELS)
 
-        self.databaseManager = DatabaseManager(
-            logging.getLogger("test.dbmanager"), False
-        )
+        self.databaseManager = DatabaseManager(logging.getLogger("test.dbmanager"), False)
         self.databaseManager._database = self.database
         self.databaseManager._isConnected = True
 

@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Regression tests for the spool_selected/spool_deselected event-spam fix:
 #   https://github.com/mdziekon/OctoPrint-SpoolManager/issues/45
 #   https://github.com/WildRikku/OctoPrint-SpoolManager/issues/4
@@ -26,7 +24,7 @@ from octoprint_SpoolManagerExtended.models.SpoolModel import SpoolModel
 ################################################################################################ fakes
 
 
-class FakeSettings(object):
+class FakeSettings:
     def __init__(self):
         self._values = {SettingsKeys.SETTINGS_KEY_SELECTED_SPOOLS_DATABASE_IDS: []}
 
@@ -43,7 +41,7 @@ class FakeSettings(object):
         pass
 
 
-class FakeEventBus(object):
+class FakeEventBus:
     def __init__(self):
         self.firedEvents = []
 
@@ -51,7 +49,7 @@ class FakeEventBus(object):
         self.firedEvents.append((eventName, payload))
 
 
-class FakePlugin(object):
+class FakePlugin:
     """
     Binds the real _selectSpool/_announceSpoolSelectionChange/loadSelectedSpools/
     _sendPayload2EventBus methods from the production classes onto a lightweight
@@ -89,9 +87,7 @@ class TestSpoolSelectionEvents(unittest.TestCase):
         self.database.bind(MODELS)
         self.database.create_tables(MODELS)
 
-        self.databaseManager = DatabaseManager(
-            logging.getLogger("test.dbmanager"), False
-        )
+        self.databaseManager = DatabaseManager(logging.getLogger("test.dbmanager"), False)
         self.databaseManager._database = self.database
         self.databaseManager._isConnected = True
         # loadSpool()/loadSelectedSpools() open/close their own connection per call;

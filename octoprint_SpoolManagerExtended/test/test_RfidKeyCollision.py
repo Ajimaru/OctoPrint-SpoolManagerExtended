@@ -1,5 +1,3 @@
-# coding=utf-8
-
 import unittest
 
 from octoprint_SpoolManagerExtended.common import RfidKeyCollision
@@ -136,7 +134,7 @@ class TestDescribeMatch(unittest.TestCase):
             result = RfidKeyCollision.describeMatch(
                 matchingSpoolCount=1,
                 matchedSpoolKeySource=RfidKeyCollision.RFID_TAG_KEY_SOURCE_OWN_WRITE,
-                **evidence
+                **evidence,
             )
             self.assertEqual({"foreignTag": False, "ambiguous": False}, result)
 

@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for the 11 -> 12 migration (drying temperature/time and TD). Uses a real in-memory
 # SQLite database via peewee: the property under test is what ALTER TABLE actually does,
 # which a fake DB layer cannot reproduce.
@@ -30,9 +28,7 @@ class TestDatabaseSchemeV12(unittest.TestCase):
         self.database.bind(MODELS)
         self.database.create_tables(MODELS)
 
-        self.databaseManager = DatabaseManager(
-            logging.getLogger("test.dbmanager"), False
-        )
+        self.databaseManager = DatabaseManager(logging.getLogger("test.dbmanager"), False)
         self.databaseManager._database = self.database
 
         PluginMetaDataModel.create(
@@ -70,8 +66,7 @@ class TestDatabaseSchemeV12(unittest.TestCase):
         stored = (
             PluginMetaDataModel.select()
             .where(
-                PluginMetaDataModel.key
-                == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
+                PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
             )
             .get()
         )

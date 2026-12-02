@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for TigerTagIdService: the runtime auto-updater for TigerTag's id lookup tables,
 # mirroring FilamentDatabaseService's SpoolmanDB-Community mechanism (see
 # test_FilamentDatabaseService.py for the pattern this follows).

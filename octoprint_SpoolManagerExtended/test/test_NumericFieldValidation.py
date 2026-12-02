@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for the numeric range validation in SpoolManagerAPI's JSON coercion helpers.
 #
 # The maxValue side exists because of a known bad data source rather than fat-fingered

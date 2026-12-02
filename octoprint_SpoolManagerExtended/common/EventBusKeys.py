@@ -1,8 +1,4 @@
-# coding=utf-8
-
-
 class EventBusKeys:
-
     EVENT_BUS_SPOOL_WEIGHT_UPDATED_AFTER_PRINT = "spool_weight_updated_after_print"
     # once per job end (success, failed, canceled), after the usage snapshot is written -
     # payload: the api_getLastPrintJobUsage() snapshot, also when nothing was booked

@@ -1,5 +1,3 @@
-# coding=utf-8
-
 from octoprint_SpoolManagerExtended.common import StringUtils
 
 
@@ -65,7 +63,7 @@ def transformSpoolModelToDict(spoolModel):
     spoolAsDict["remainingPercentage"] = StringUtils.formatFloat(remainingPercentage)
     spoolAsDict["usedPercentage"] = StringUtils.formatFloat(usedPercentage)
 
-    # Decimal and date time needs to be converted. ATTENTION orgiginal fields will be modified
+    # Decimal and date time needs to be converted. ATTENTION original fields will be modified
     spoolAsDict["totalWeight"] = StringUtils.formatFloat(spoolModel.totalWeight)
     spoolAsDict["spoolWeight"] = StringUtils.formatFloat(spoolModel.spoolWeight)
     spoolAsDict["usedWeight"] = StringUtils.formatFloat(spoolModel.usedWeight)

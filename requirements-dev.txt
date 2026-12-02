@@ -12,8 +12,6 @@
 #
 # `--no-build-isolation` is required for the editable install below: setup.py imports
 # octoprint_setuptools, which pip's isolated build environment cannot see.
-#
-# Frontend tooling (eslint/stylelint/prettier) lives in package.json - run `npm install`.
 
 # OctoPrint 1.x is not supported - see __plugin_check__ in the plugin module.
 # 2.0.0rc1-rc6 carry a stored XSS (GHSA-p623-mxf7-qxjm) - never pin below 2.0.0rc7.

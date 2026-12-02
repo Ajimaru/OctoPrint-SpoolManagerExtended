@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for the tag -> spool field mapping and the OctoScale raw-read adapter. No network:
 # the reader takes a callable, so a hand-written fake stands in for the HTTP layer.
 #
@@ -61,7 +59,7 @@ def filament(**overrides):
     return GenericFilament(**values)
 
 
-class FakeResponse(object):
+class FakeResponse:
     def __init__(self, payload):
         self._payload = payload
 
@@ -71,7 +69,7 @@ class FakeResponse(object):
         return self._payload
 
 
-class FakeOctoScale(object):
+class FakeOctoScale:
     """Stands in for SpoolManagerAPI._callOctoScale - records calls, replays answers."""
 
     def __init__(self, answers):
@@ -453,18 +451,14 @@ class TestOctoScaleTagReader(unittest.TestCase):
         reader, _ = self.buildReader(
             {
                 "/nfcprobe": (
-                    FakeResponse(
-                        {"present": True, "uid": "04A1B2C3", "tagType": "ntag"}
-                    ),
+                    FakeResponse({"present": True, "uid": "04A1B2C3", "tagType": "ntag"}),
                     None,
                 ),
             }
         )
         scanResult = reader.probe()
         self.assertIsNotNone(scanResult)
-        self.assertEqual(
-            FilamentTagModel.TagType.MIFARE_ULTRALIGHT, scanResult.tag_type
-        )
+        self.assertEqual(FilamentTagModel.TagType.MIFARE_ULTRALIGHT, scanResult.tag_type)
         self.assertEqual("04A1B2C3", scanResult.uidHex)
 
     def test_probe_without_a_tag_returns_none(self):

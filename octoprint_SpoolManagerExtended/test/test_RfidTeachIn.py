@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for common/RfidTeachIn.py - the pure decision logic behind
 # POST /octoscale/teachRfidTagKey (auto-teaching a spool's rfidTagKey from an OpenPrintTag
 # write's tag UID). Dependency-free by design, loaded by path like test_OpenPrintTag.py so
@@ -30,7 +28,6 @@ RfidTeachIn = _loadModule("RfidTeachIn")
 
 
 class TestEvaluateTeachIn(unittest.TestCase):
-
     def test_fresh_spool_is_taught(self):
         shouldSave, reason = RfidTeachIn.evaluateTeachIn(
             newKey="D3EA",

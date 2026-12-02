@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Ported from OpenRFID (https://github.com/suchmememanyskill/OpenRFID), GPL-3.0,
 # src/tag/binary.py. Combined into this AGPLv3 work; see THIRD_PARTY_NOTICES.md and
 # 3rdPartySoftware/OpenRFID/LICENSE.

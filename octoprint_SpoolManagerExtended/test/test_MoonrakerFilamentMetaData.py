@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for reading per-tool filament usage straight from Moonraker.
 #
 # OctoPrint-MoonrakerConnector maps a job's usage onto tool0 unconditionally
@@ -44,7 +42,7 @@ MOONRAKER_METADATA = {
 CONNECTOR_ANALYSIS = {"analysis": {"filament": {"tool0": {"length": 21872.8}}}}
 
 
-class FakeU1RfidManager(object):
+class FakeU1RfidManager:
     def __init__(self, connectorParams, payload):
         self._connectorParams = connectorParams
         self._payload = payload
@@ -58,7 +56,7 @@ class FakeU1RfidManager(object):
         return self._payload
 
 
-class FakeFileManager(object):
+class FakeFileManager:
     def __init__(self, metadata=None):
         self._metadata = metadata
 
@@ -69,7 +67,7 @@ class FakeFileManager(object):
         return None
 
 
-class FakePlugin(object):
+class FakePlugin:
     """
     Binds the real metadata resolution onto a stand-in - the full plugin needs OctoPrint's
     loader to inject _printer/_file_manager.
@@ -105,9 +103,7 @@ class TestMoonrakerFilamentMetaData(unittest.TestCase):
     def test_perToolUsageIsReadFromMoonraker(self):
         plugin = FakePlugin(MOONRAKER_PARAMS, MOONRAKER_METADATA)
 
-        filament = plugin._getFilamentFromMoonraker(
-            "OcroScale_Part_Top_PLA_1h54m.gcode"
-        )
+        filament = plugin._getFilamentFromMoonraker("OcroScale_Part_Top_PLA_1h54m.gcode")
 
         # tool3, not tool0 - exactly what the connector's metadata cannot express
         self.assertEqual(sorted(filament.keys()), ["tool3"])
@@ -132,9 +128,7 @@ class TestMoonrakerFilamentMetaData(unittest.TestCase):
         # so a 0.0 entry would mark every tool as used
         plugin = FakePlugin(MOONRAKER_PARAMS, MOONRAKER_METADATA)
 
-        filament = plugin._getFilamentFromMoonraker(
-            "OcroScale_Part_Top_PLA_1h54m.gcode"
-        )
+        filament = plugin._getFilamentFromMoonraker("OcroScale_Part_Top_PLA_1h54m.gcode")
 
         for absentTool in ("tool0", "tool1", "tool2"):
             self.assertNotIn(absentTool, filament)
@@ -214,9 +208,7 @@ class TestMoonrakerFilamentMetaData(unittest.TestCase):
         self.assertIn("volume", filament["tool3"])
 
     def test_lengthSurvivesUnusableDiameter(self):
-        payload = {
-            "result": dict(MOONRAKER_METADATA["result"], filament_diameter="n/a")
-        }
+        payload = {"result": dict(MOONRAKER_METADATA["result"], filament_diameter="n/a")}
         plugin = FakePlugin(MOONRAKER_PARAMS, payload)
 
         filament = plugin._getFilamentFromMoonraker("baddia.gcode")
@@ -290,7 +282,7 @@ class TestPrinterFileWithoutAnalysis(unittest.TestCase):
         self.assertEqual(filament, {"tool0": {"length": 812.5}})
 
 
-class FakeUploadAnalysis(object):
+class FakeUploadAnalysis:
     def __init__(self, filamentByPath):
         self._filamentByPath = filamentByPath
 

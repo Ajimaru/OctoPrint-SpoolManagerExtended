@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for common/UnverifiableSpoolId.py - the pure decision logic behind the
 # "spoolIdIsUnverifiable" flag on GET /octoscale/nfc. Dependency-free by design, loaded by path
 # like test_RfidTeachIn.py so it runs without flask/OctoPrint/peewee.

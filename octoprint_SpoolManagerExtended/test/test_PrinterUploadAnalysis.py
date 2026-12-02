@@ -1,5 +1,3 @@
-# coding=utf-8
-
 # Tests for remembering the filament usage of files uploaded to a printer's own storage.
 #
 # A file on a serial printer's SD card cannot be read back: the serial connector has no
@@ -118,9 +116,7 @@ class TestPrinterUploadAnalysis(unittest.TestCase):
 
     def _upload(self, path, content=SAMPLE_GCODE):
         # what a preprocessor chain hands on, then what the storage does with it
-        wrapped = self.analysis.wrapUpload(
-            path, StreamWrapper(path, io.BytesIO(content))
-        )
+        wrapped = self.analysis.wrapUpload(path, StreamWrapper(path, io.BytesIO(content)))
         wrapped.save(os.path.join(self.dataFolder, "stored-by-the-storage"))
 
     def _assertSampleUsage(self, filament):
@@ -233,9 +229,7 @@ class TestPrinterUploadAnalysis(unittest.TestCase):
         # halfway between the points at offsets 13 (0 mm) and 30 (5 mm)
         self.assertAlmostEqual(
             2.5,
-            self.analysis.usageAtPosition("rocket~1.gco", 21.5, size)["tool0"][
-                "length"
-            ],
+            self.analysis.usageAtPosition("rocket~1.gco", 21.5, size)["tool0"]["length"],
         )
         self.assertEqual(
             {"tool0": 12.5, "tool1": 4.25},
@@ -262,9 +256,7 @@ class TestPrinterUploadAnalysis(unittest.TestCase):
             with self.subTest(size=size):
                 self.assertEqual(
                     {"tool0": 5.0},
-                    self._usage(
-                        self.analysis.usageAtPosition("rocket~1.gco", 30, size)
-                    ),
+                    self._usage(self.analysis.usageAtPosition("rocket~1.gco", 30, size)),
                 )
 
     def test_positionsSurviveARestart(self):
@@ -432,7 +424,7 @@ class TestPrinterUploadAnalysis(unittest.TestCase):
 ################################################################################################ plugin wiring
 
 
-class FakeConnection(object):
+class FakeConnection:
     def __init__(self, **capabilities):
         self._capabilities = StorageCapabilities(**capabilities)
 
@@ -458,12 +450,12 @@ def FakeDownloadingConnection():
     return FakeConnection(write_file=True, read_file=True, remove_file=True)
 
 
-class FakePrinter(object):
+class FakePrinter:
     def __init__(self, connection):
         self._connection = connection
 
 
-class RecordingAnalysis(object):
+class RecordingAnalysis:
     def __init__(self):
         self.wrapped = []
 
@@ -472,7 +464,7 @@ class RecordingAnalysis(object):
         return "wrapped"
 
 
-class FakePlugin(object):
+class FakePlugin:
     on_filePreprocessor = SpoolmanagerPlugin.on_filePreprocessor
     _printerStorageCannotBeReadBack = SpoolmanagerPlugin._printerStorageCannotBeReadBack
 
@@ -538,7 +530,7 @@ class RecordingConnection(FakeConnection):
         raise RuntimeError("printer offline")
 
 
-class FakeDownloadPlugin(object):
+class FakeDownloadPlugin:
     _getFilamentFromPrinterFile = SpoolmanagerPlugin._getFilamentFromPrinterFile
     _printerFileLock = SpoolmanagerPlugin._printerFileLock
     _readPrinterFileFilament = SpoolmanagerPlugin._readPrinterFileFilament
@@ -584,7 +576,7 @@ class TestPrinterFileDownload(unittest.TestCase):
         self.assertIn("printerFileAnalysisStarted", plugin.clientMessages)
 
 
-class FakePrinterFile(object):
+class FakePrinterFile:
     size = 1234
     date = 1700000000
 
@@ -612,9 +604,7 @@ class BlockingDownloadConnection(FakeConnection):
         else:
             self.secondDownloadStarted.set()
         self.finishDownloads.wait(5)
-        return io.BytesIO(
-            b"G1 X1 E1\n; filament used [mm] = 0.00, 0.00, 0.00, 297.65\n"
-        )
+        return io.BytesIO(b"G1 X1 E1\n; filament used [mm] = 0.00, 0.00, 0.00, 297.65\n")
 
 
 class TestConcurrentPrinterFileReads(unittest.TestCase):
@@ -647,9 +637,7 @@ class TestTransferFailedEvent(unittest.TestCase):
     def test_theFilesPathOnThePrinterReachesTheAnalysis(self):
         recorded = []
         plugin = types.SimpleNamespace(
-            _printerUploadAnalysis=types.SimpleNamespace(
-                onTransferFailed=recorded.append
-            )
+            _printerUploadAnalysis=types.SimpleNamespace(onTransferFailed=recorded.append)
         )
 
         SpoolmanagerPlugin.on_event(
@@ -661,7 +649,7 @@ class TestTransferFailedEvent(unittest.TestCase):
         self.assertEqual(["ROCKET~1.GCO"], recorded)
 
 
-class MetaDataReadingPlugin(object):
+class MetaDataReadingPlugin:
     """_readingFilamentMetaData() on a job whose metadata lookup comes back empty."""
 
     _readingFilamentMetaData = SpoolmanagerPlugin._readingFilamentMetaData
@@ -700,9 +688,7 @@ class TestMetaDataMissingWhileTheUploadIsAnalysed(unittest.TestCase):
         return [record.levelname for record in logged.records]
 
     def test_aRunningAnalysisIsNoWarning(self):
-        self.assertEqual(
-            ["DEBUG"], self._levels(MetaDataReadingPlugin("printer", True))
-        )
+        self.assertEqual(["DEBUG"], self._levels(MetaDataReadingPlugin("printer", True)))
 
     def test_anAnalysisLandingDuringTheLookupIsNoWarningEither(self):
         # seen live: the lookup started before the result was stored, and by the time
@@ -724,9 +710,7 @@ class TestMetaDataMissingWhileTheUploadIsAnalysed(unittest.TestCase):
     def test_aLocalFileIsNotMistakenForAnUpload(self):
         # the analysis store is keyed by the name on the printer; a local job of the same
         # name has its own metadata and gets the warning when that is missing
-        self.assertEqual(
-            ["WARNING"], self._levels(MetaDataReadingPlugin("local", True))
-        )
+        self.assertEqual(["WARNING"], self._levels(MetaDataReadingPlugin("local", True)))
 
 
 if __name__ == "__main__":
