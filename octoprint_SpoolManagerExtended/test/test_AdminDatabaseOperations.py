@@ -23,6 +23,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 
 import flask
 from peewee import SqliteDatabase
@@ -176,6 +177,13 @@ class _TwoDatabasesTestCase(unittest.TestCase):
     externalIsActive = False
 
     def setUp(self):
+        # The endpoints require OctoPrint's settings permission; grant it here.
+        permissions = mock.patch(
+            "octoprint_SpoolManagerExtended.api.SpoolManagerAPI.Permissions"
+        )
+        self.addCleanup(permissions.stop)
+        permissions.start().SETTINGS.can.return_value = True
+
         self.baseFolder = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.baseFolder, True)
         self.localFile = DatabaseManager.buildDefaultDatabaseFileLocation(self.baseFolder)

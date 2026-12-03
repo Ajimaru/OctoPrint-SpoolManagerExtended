@@ -1787,6 +1787,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     def testOctoScaleConnection(self):
         # Takes the address from the request body, not from the stored settings, so the user can
         # test what they just typed without saving first (same idea as testDatabaseConnection).
+        # That makes the server fetch any URL it is given: settings editors only.
+        if not Permissions.SETTINGS.can():
+            return "Insufficient rights", 403
         jsonData = request.json
         baseUrl = None
         if jsonData is not None:
@@ -3606,6 +3609,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/importCSV", methods=["POST"])
     @no_firstrun_access
     def importSpoolData(self):
+        if not Permissions.SETTINGS.can():
+            return "Insufficient rights", 403
 
         input_name = "file"
         input_upload_path = (
@@ -3788,6 +3793,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/downloadDatabase", methods=["GET"])
     @no_firstrun_access
     def downloadDatabase(self):
+        if not Permissions.SETTINGS.can():
+            return "Insufficient rights", 403
         # a consistent snapshot, not the live file - see readLocalDatabaseSnapshot()
         snapshot = self._databaseManager.readLocalDatabaseSnapshot()
         if snapshot is None:
@@ -3806,6 +3813,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/createDatabaseBackup", methods=["PUT"])
     @no_firstrun_access
     def createDatabaseBackup(self):
+        if not Permissions.SETTINGS.can():
+            return "Insufficient rights", 403
         backupResult = self._databaseManager.createLocalDatabaseBackup()
         if not backupResult["success"]:
             return flask.make_response(
@@ -3820,6 +3829,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/downloadDatabaseBackup", methods=["GET"])
     @no_firstrun_access
     def downloadDatabaseBackup(self):
+        if not Permissions.SETTINGS.can():
+            return "Insufficient rights", 403
         backupFileName = flask.request.args.get("fileName")
         if backupFileName is None or backupFileName == "":
             return flask.make_response("No backup file name provided.", 400)
@@ -3854,6 +3865,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/createImportBackup", methods=["PUT"])
     @no_firstrun_access
     def createImportBackup(self):
+        if not Permissions.SETTINGS.can():
+            return "Insufficient rights", 403
         databaseSettings = self._databaseManager.getDatabaseSettings()
         if databaseSettings is None:
             return flask.make_response("No database settings available.", 400)
@@ -3949,6 +3962,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/exportDatabaseDump", methods=["GET"])
     @no_firstrun_access
     def exportDatabaseDump(self):
+        if not Permissions.SETTINGS.can():
+            return "Insufficient rights", 403
 
         if not self._isExternalMySQLConfigured():
             return flask.make_response(
@@ -3975,6 +3990,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/importDatabaseDump", methods=["POST"])
     @no_firstrun_access
     def importDatabaseDump(self):
+        if not Permissions.SETTINGS.can():
+            return "Insufficient rights", 403
 
         if not self._isExternalMySQLConfigured():
             return flask.make_response(
@@ -4033,6 +4050,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/importDatabaseFile", methods=["POST"])
     @no_firstrun_access
     def importDatabaseFile(self):
+        if not Permissions.SETTINGS.can():
+            return "Insufficient rights", 403
 
         databaseSettings = self._databaseManager.getDatabaseSettings()
         if databaseSettings is None or databaseSettings.useExternal:
@@ -4086,6 +4105,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def deleteDatabase(self, databaseType):
+        if not Permissions.SETTINGS.can():
+            return "Insufficient rights", 403
 
         if databaseType == "external":
             jsonData = request.json
@@ -4106,6 +4127,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/copyDatabase", methods=["POST"])
     @no_firstrun_access
     def copyDatabase(self):
+        if not Permissions.SETTINGS.can():
+            return "Insufficient rights", 403
         # metaDataResult = self._databaseManager.loadDatabaseMetaInformations(None)
 
         jsonData = request.json
@@ -4118,6 +4141,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/loadDatabaseMetaData", methods=["GET"])
     @no_firstrun_access
     def loadDatabaseMetaData(self):
+        if not Permissions.SETTINGS.can():
+            return "Insufficient rights", 403
 
         # databaseId = self._getValueFromJSONOrNone("databaseId", jsonData)
         metaDataResult = self._databaseManager.loadDatabaseMetaInformations(None)
@@ -4166,6 +4191,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/upgradeDatabaseScheme", methods=["PUT"])
     @no_firstrun_access
     def upgradeDatabaseScheme(self):
+        if not Permissions.SETTINGS.can():
+            return "Insufficient rights", 403
 
         jsonData = request.json if request.is_json else {}
         # the frontend downloads the backup dump via /exportDatabaseDump before triggering the upgrade;
@@ -4192,6 +4219,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def migrateFromLegacySpoolManager(self):
+        if not Permissions.SETTINGS.can():
+            return "Insufficient rights", 403
         # Adopts data/settings of a previous "SpoolManager" install. Explicitly user
         # triggered from the settings - the plugin never migrates on its own.
         jsonData = request.json if request.is_json else {}
@@ -4220,6 +4249,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/legacyDatabasePreview", methods=["GET"])
     @no_firstrun_access
     def legacyDatabasePreview(self):
+        if not Permissions.SETTINGS.can():
+            return "Insufficient rights", 403
         # What the old install holds, shown before anything is copied.
         legacyDataFolder = self._getLegacyDataFolder()
         if legacyDataFolder is None:
@@ -4241,6 +4272,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/legacySettingsComparison", methods=["GET"])
     @no_firstrun_access
     def legacySettingsComparison(self):
+        if not Permissions.SETTINGS.can():
+            return "Insufficient rights", 403
         rows = self._getLegacySettingsComparison()
         return flask.jsonify({"rows": rows, "available": len(rows) > 0})
 
@@ -4248,6 +4281,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/applyLegacySettings", methods=["PUT"])
     @no_firstrun_access
     def applyLegacySettings(self):
+        if not Permissions.SETTINGS.can():
+            return "Insufficient rights", 403
         jsonData = request.json if request.is_json else {}
         keys = self._getValueFromJSONOrNone("keys", jsonData) or []
 
@@ -4278,6 +4313,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def undoLegacyMigration(self, undoKind):
+        if not Permissions.SETTINGS.can():
+            return "Insufficient rights", 403
         if undoKind not in ("database", "settings"):
             # Same reasoning as exportInventoryReport: the rejected value is not echoed
             # back, because make_response() serves a plain string as text/html.
@@ -4296,6 +4333,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/testDatabaseConnection", methods=["PUT"])
     @no_firstrun_access
     def testDatabaseConnection(self):
+        # Connects to whatever host the request names: settings editors only.
+        if not Permissions.SETTINGS.can():
+            return "Insufficient rights", 403
 
         jsonData = request.json
 
