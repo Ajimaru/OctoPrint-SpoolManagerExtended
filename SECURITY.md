@@ -11,8 +11,9 @@ How SpoolManagerExtended handles spool data, devices and credentials:
 
 - **Access.** All spool, tag and OctoScale endpoints require a logged-in
   OctoPrint user; the plugin defines no permissions of its own. Changing
-  settings and refreshing reference data need OctoPrint's *Settings*
-  permission.
+  settings, testing connections, refreshing reference data and the database
+  tools (import, export, backup, restore, copy, delete, scheme upgrade, legacy
+  migration) need OctoPrint's *Settings* permission.
 - **Credentials.** The external database password and the manufacturer keys
   for protected vendor tags are admin-only settings: OctoPrint does not send
   them to other users, and the settings dialog only shows whether they are set.
