@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="SpoolManagerExtended plugin icon">
+  <title>SpoolManagerExtended</title>
+  <defs>
+    <radialGradient id="bg-grad" cx="30%" cy="70%" r="85%">
+      <stop offset="0%" stop-color="#161c23"/>
+      <stop offset="55%" stop-color="#080a0d"/>
+      <stop offset="100%" stop-color="#000000"/>
+    </radialGradient>
+
+    <radialGradient id="core-glow" gradientUnits="userSpaceOnUse" cx="27" cy="32" r="26">
+      <stop offset="0%" stop-color="#6fb7ff" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#6fb7ff" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="filament-grad" gradientUnits="userSpaceOnUse" x1="12" y1="16" x2="42" y2="48">
+      <stop offset="0%" stop-color="#ffc46b"/>
+      <stop offset="50%" stop-color="#ff8a3d"/>
+      <stop offset="100%" stop-color="#c4561d"/>
+    </linearGradient>
+
+    <filter id="soft-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="1" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Black backdrop -->
+  <rect x="0" y="0" width="64" height="64" rx="13" fill="url(#bg-grad)"/>
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="12.25" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="1.5"/>
+  <circle cx="27" cy="32" r="26" fill="url(#core-glow)"/>
+
+  <!-- Spool: flange, wound filament, hub -->
+  <g filter="url(#soft-glow)">
+    <circle cx="27" cy="32" r="21" fill="#101b27" stroke="#cfe4ff" stroke-opacity="0.45" stroke-width="1.5"/>
+    <circle cx="27" cy="32" r="15.5" fill="none" stroke="url(#filament-grad)" stroke-width="9"/>
+    <g fill="none" stroke="#000000" stroke-opacity="0.2" stroke-width="0.7">
+      <circle cx="27" cy="32" r="13"/>
+      <circle cx="27" cy="32" r="15.5"/>
+      <circle cx="27" cy="32" r="18"/>
+    </g>
+    <circle cx="27" cy="32" r="10" fill="#0c141d" stroke="#3a8dff" stroke-opacity="0.6" stroke-width="1.2"/>
+    <g stroke="#3a8dff" stroke-width="2" stroke-linecap="round">
+      <line x1="27" y1="28" x2="27" y2="23"/>
+      <line x1="23.54" y1="34" x2="19.21" y2="36.5"/>
+      <line x1="30.46" y1="34" x2="34.79" y2="36.5"/>
+    </g>
+    <circle cx="27" cy="32" r="3.6" fill="#05070a" stroke="#cfe4ff" stroke-opacity="0.55" stroke-width="1"/>
+  </g>
+
+  <!-- Filament strand leaving the spool -->
+  <path d="M46.5 32 C 46.5 42, 49 48.5, 55.5 53" fill="none" stroke="#ff8a3d" stroke-width="2.4" stroke-linecap="round"/>
+
+  <!-- RFID tag badge -->
+  <g filter="url(#soft-glow)">
+    <circle cx="50" cy="13" r="8.5" fill="#05070a"/>
+    <circle cx="50" cy="13" r="8.5" fill="none" stroke="#a8d6ff" stroke-opacity="0.75" stroke-width="1.6"/>
+    <circle cx="46.5" cy="16.5" r="1.3" fill="#6fb7ff"/>
+    <path d="M46.5 12.5 A4 4 0 0 1 50.5 16.5 M46.5 9 A7.5 7.5 0 0 1 54 16.5" fill="none" stroke="#6fb7ff" stroke-width="1.8" stroke-linecap="round"/>
+  </g>
+</svg>

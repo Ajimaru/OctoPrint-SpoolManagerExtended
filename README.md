@@ -1,4 +1,14 @@
-# OctoPrint-SpoolManagerExtended
+<!-- markdownlint-disable MD033 MD041 -->
+<p align="center">
+  <img
+    src="assets/img/spoolmanagerextended.svg"
+    alt="SpoolManagerExtended logo"
+    width="64"
+    height="64"
+  />
+</p>
+<h1 align="center">OctoPrint-SpoolManagerExtended</h1>
+<!-- markdownlint-enable MD033 MD041 -->
 
 [![License][badge-license]](LICENSE.txt)
 [![Python][badge-python]](https://python.org)
