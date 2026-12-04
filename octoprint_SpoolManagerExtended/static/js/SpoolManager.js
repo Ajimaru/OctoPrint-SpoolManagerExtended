@@ -1,7 +1,9 @@
-/*
- * View model for OctoPrint-SpoolManager
+/**
+ * View model of SpoolManagerExtended: spool table, sidebar, selection, settings page,
+ * print start check, OctoScale and RFID settings, database and migration actions, and the
+ * messages from the server.
  *
- * Author: OllisGit
+ * Author: Ajimaru, based on work of OllisGit
  * License: AGPLv3
  */
 
@@ -63,6 +65,13 @@ window.spmSpoolColorCss = function (color) {
 
 $(function () {
     ///////////////////////////////////////////////////////////////////////////////////////////////////////// VIEW MODEL
+    /**
+     * Spool table, sidebar, dialogs and the plugin's settings page.
+     *
+     * @constructor
+     * @param {Array} parameters - loginStateViewModel, settingsViewModel, printerStateViewModel,
+     *     filesViewModel and printerProfilesViewModel.
+     */
     function SpoolManagerExtendedViewModel(parameters) {
         var PLUGIN_ID = "SpoolManagerExtended"; // from setup.py plugin_identifier
 
@@ -141,6 +150,12 @@ $(function () {
             return value.toFixed(unitIndex === 0 ? 0 : 1) + " " + units[unitIndex];
         };
 
+        /**
+         * Shows the notice that a file on the printer is being analysed.
+         *
+         * @param {string} path - File path.
+         * @param {number} size - File size in bytes.
+         */
         self.showPrinterFileAnalysisStarted = function (path, size) {
             // a second start without a finish would otherwise leak the first timer
             self.hidePrinterFileAnalysisToast();
@@ -165,6 +180,7 @@ $(function () {
                 }, 1000);
             }, PRINTER_FILE_ANALYSIS_DIALOG_DELAY_MS);
         };
+        /** Removes the file analysis notice. */
         self.hidePrinterFileAnalysisToast = function () {
             if (self.printerFileAnalysisShowTimer != null) {
                 clearTimeout(self.printerFileAnalysisShowTimer);
@@ -180,9 +196,11 @@ $(function () {
             }
         };
 
-        // Typs: error
-        // Thin delegate: the actual toast (including the dedupe logic) lives in common/dialogs.js
-        // so that other files can raise the same kind of notification without a viewmodel reference.
+        /**
+         * Typs: error
+         * Thin delegate: the actual toast (including the dedupe logic) lives in common/dialogs.js
+         * so that other files can raise the same kind of notification without a viewmodel reference.
+         */
         self.showPopUp = function (popupType, popupTitle, message, autoclose) {
             SPOOLMANAGER_DIALOGS.notify({
                 title: popupTitle,
@@ -210,6 +228,7 @@ $(function () {
             }
         };
 
+        /** Reloads the QR code preview in the settings with the chosen colors. */
         self.reloadQRCodePreviewImage = function () {
             var imageDom = $("#spmx-settings-qrimage-preview");
             var currentSrc = imageDom.attr("src");
@@ -217,7 +236,7 @@ $(function () {
             imageDom.attr("src", currentSrc);
         };
 
-        // Generate HTML-Image Attributes for the QR-Code
+        /** Generate HTML-Image Attributes for the QR-Code */
         self.generateQRCodeImageSourceAttribute = function (
             databaseId,
             spoolDisplayName,
@@ -319,6 +338,7 @@ $(function () {
         self.legacyMigrationInProgress = ko.observable(false);
         self.legacyMigrationResultText = ko.observable("");
 
+        /** Clears the database status messages in the settings. */
         self.resetDatabaseMessages = function () {
             self.showInternalSuccessMessage(false);
             self.showInternalDatabaseErrorMessage(false);
@@ -331,6 +351,11 @@ $(function () {
             self.legacyMigrationResultText("");
         };
 
+        /**
+         * Shows spool counts, scheme versions and problems of the databases.
+         *
+         * @param {Object} metaDataResponse - Answer of the database routes.
+         */
         self.handleDatabaseMetaDataResponse = function (metaDataResponse) {
             var metadata = metaDataResponse["metadata"];
             console.log(metadata);
@@ -392,6 +417,11 @@ $(function () {
             }
         };
 
+        /**
+         * The database settings from the dialog, to test or use them before saving.
+         *
+         * @returns {Object} Database settings.
+         */
         self.buildDatabaseSettings = function () {
             var databaseSettings = {
                 useExternal: self.pluginSettings.useExternal(),
@@ -405,6 +435,7 @@ $(function () {
             return databaseSettings;
         };
 
+        /** Tests the external database settings from the dialog. */
         self.testDatabaseConnection = function () {
             self.resetDatabaseMessages();
             self.showLocalBusyIndicator(self.pluginSettings.useExternal() == false);
@@ -475,6 +506,7 @@ $(function () {
             }
         };
 
+        /** Tests the OctoScale address from the dialog. */
         self.testOctoScaleConnection = function () {
             self.octoScaleTestSuccess(false);
             self.octoScaleTestFailed(false);
@@ -516,9 +548,11 @@ $(function () {
             );
         };
 
-        // Reads the verdict the backend already holds. Called when the settings dialog
-        // opens; recheck=true is the "Re-check" button, which is the way back for a device
-        // that was switched on after OctoPrint had already started.
+        /**
+         * Reads the verdict the backend already holds. Called when the settings dialog
+         * opens; recheck=true is the "Re-check" button, which is the way back for a device
+         * that was switched on after OctoPrint had already started.
+         */
         self.refreshOctoScaleFirmwareStatus = function (recheck) {
             if (self.apiClient == null) {
                 return;
@@ -533,6 +567,7 @@ $(function () {
             );
         };
 
+        /** Asks the OctoScale for its firmware version again. */
         self.recheckOctoScaleFirmware = function () {
             self.refreshOctoScaleFirmwareStatus(true);
         };
@@ -556,6 +591,12 @@ $(function () {
         self.octoScaleTagKeyBambuSalt = ko.observable("");
         self.octoScaleTagKeyStatuses = ko.observable({});
 
+        /**
+         * Status text of a vendor tag key.
+         *
+         * @param {string} keyName - Key name.
+         * @returns {string} Text.
+         */
         self.octoScaleTagKeyStatusText = function (keyName) {
             var status = (self.octoScaleTagKeyStatuses() || {})[keyName];
             if (status === "ok") {
@@ -571,6 +612,12 @@ $(function () {
             return gettext("No key stored - this format stays switched off.");
         };
 
+        /**
+         * CSS class for the status of a vendor tag key.
+         *
+         * @param {string} keyName - Key name.
+         * @returns {string} Class.
+         */
         self.octoScaleTagKeyStatusCss = function (keyName) {
             var status = (self.octoScaleTagKeyStatuses() || {})[keyName];
             return {
@@ -580,6 +627,7 @@ $(function () {
             };
         };
 
+        /** Loads which vendor tag keys are stored. */
         self.loadOctoScaleTagKeyStatus = function () {
             if (!self.apiClient) {
                 return;
@@ -593,6 +641,7 @@ $(function () {
 
         self.spoolmanDbRefreshBusy = ko.observable(false);
         self.spoolmanDbRefreshResult = ko.observable(null);
+        /** Loads the state of the cached SpoolmanDB data. */
         self.refreshSpoolmanDbStatus = function () {
             if (
                 !self.pluginSettings ||
@@ -608,6 +657,7 @@ $(function () {
                 );
             });
         };
+        /** Downloads the SpoolmanDB data again. */
         self.refreshSpoolmanDb = function () {
             self.spoolmanDbRefreshBusy(true);
             self.spoolmanDbRefreshResult(null);
@@ -621,6 +671,7 @@ $(function () {
 
         self.tigerTagIdsRefreshBusy = ko.observable(false);
         self.tigerTagIdsRefreshResult = ko.observable(null);
+        /** Loads the state of the cached TigerTag id tables. */
         self.refreshTigerTagIdsStatus = function () {
             if (
                 !self.pluginSettings ||
@@ -636,6 +687,7 @@ $(function () {
                 );
             });
         };
+        /** Downloads the TigerTag id tables again. */
         self.refreshTigerTagIds = function () {
             self.tigerTagIdsRefreshBusy(true);
             self.tigerTagIdsRefreshResult(null);
@@ -647,6 +699,11 @@ $(function () {
             });
         };
 
+        /**
+         * Deletes a database after asking.
+         *
+         * @param {string} databaseType - `local` or `external`.
+         */
         self.deleteDatabaseAction = function (databaseType) {
             SPOOLMANAGER_DIALOGS.confirmDanger({
                 title: "Delete all spool data",
@@ -675,6 +732,7 @@ $(function () {
             });
         };
 
+        /** Copies all spools from the internal into the external database after asking; replaces its data. */
         self.copySpools = function () {
             SPOOLMANAGER_DIALOGS.confirmDanger({
                 title: "Copy data from internal database",
@@ -761,9 +819,11 @@ $(function () {
         self.schemeUpgradeInProgress = ko.observable(false);
         self.schemeUpgradeResultText = ko.observable("");
 
-        // Downloads a URL and resolves only when the browser received a non-empty file.
-        // Rejects (so callers can abort) on HTTP error or an empty response body.
-        // Shared by the scheme-upgrade flow and the pre-import backup flow.
+        /**
+         * Downloads a URL and resolves only when the browser received a non-empty file.
+         * Rejects (so callers can abort) on HTTP error or an empty response body.
+         * Shared by the scheme-upgrade flow and the pre-import backup flow.
+         */
         self.downloadBackupFile = function (url, downloadFileName) {
             return fetch(url)
                 .then(function (response) {
@@ -795,11 +855,13 @@ $(function () {
                 });
         };
 
-        // Creates the pre-import safety backup of the ACTIVE database and downloads it, then calls
-        // onReady(). The MANDATORY backup (.db/.sql) must download successfully or the import is
-        // aborted via onError(message). OPTIONAL backups (.csv) are best-effort: a failed optional
-        // download is logged but does NOT block the import (browsers can throttle multiple
-        // auto-downloads). See the createImportBackup route.
+        /**
+         * Creates the pre-import safety backup of the ACTIVE database and downloads it, then calls
+         * onReady(). The MANDATORY backup (.db/.sql) must download successfully or the import is
+         * aborted via onError(message). OPTIONAL backups (.csv) are best-effort: a failed optional
+         * download is logged but does NOT block the import (browsers can throttle multiple
+         * auto-downloads). See the createImportBackup route.
+         */
         self.runPreImportBackupThenImport = function (onReady, onError) {
             self.apiClient.callCreateImportBackup(function (success, data) {
                 if (success != true) {
@@ -872,6 +934,7 @@ $(function () {
             });
         };
 
+        /** Upgrades the database scheme after a backup. */
         self.upgradeDatabaseSchemeAction = function () {
             var isExternal = self.pluginSettings.useExternal() == true;
             var confirmMessage = isExternal
@@ -1051,18 +1114,21 @@ $(function () {
             });
         });
 
+        /** Ticks every file of the old SpoolManager to copy. */
         self.selectAllLegacyFiles = function () {
             self.legacyDatabaseFiles().forEach(function (row) {
                 row.selected(true);
             });
         };
 
+        /** Unticks every file of the old SpoolManager. */
         self.deselectAllLegacyFiles = function () {
             self.legacyDatabaseFiles().forEach(function (row) {
                 row.selected(false);
             });
         };
 
+        /** Ticks or unticks every file of the old SpoolManager. */
         self.toggleAllLegacyFiles = function () {
             if (self.legacyDatabaseAllSelected()) {
                 self.deselectAllLegacyFiles();
@@ -1082,18 +1148,21 @@ $(function () {
             });
         });
 
+        /** Ticks every setting of the old SpoolManager to adopt. */
         self.selectAllLegacySettings = function () {
             self.legacySettingsRows().forEach(function (row) {
                 row.selected(true);
             });
         };
 
+        /** Unticks every setting of the old SpoolManager. */
         self.deselectAllLegacySettings = function () {
             self.legacySettingsRows().forEach(function (row) {
                 row.selected(false);
             });
         };
 
+        /** Ticks or unticks every setting of the old SpoolManager. */
         self.toggleAllLegacySettings = function () {
             if (self.legacySettingsAllSelected()) {
                 self.deselectAllLegacySettings();
@@ -1103,9 +1172,11 @@ $(function () {
             return true;
         };
 
-        // "no thanks" from the banner. Anyone who was already running this plugin when it
-        // was renamed still has a plugins.SpoolManager block, so there is genuinely
-        // something migratable - they just do not want it, and saying so has to stick.
+        /**
+         * "no thanks" from the banner. Anyone who was already running this plugin when it
+         * was renamed still has a plugins.SpoolManager block, so there is genuinely
+         * something migratable - they just do not want it, and saying so has to stick.
+         */
         self.dismissLegacyMigrationAction = function () {
             self.legacyMigrationPending(false);
             self.apiClient.callDismissLegacyMigration(function () {});
@@ -1113,6 +1184,7 @@ $(function () {
 
         ////////////////////////////////////////////////////////////// database dialog
 
+        /** Opens the database migration dialog with a preview of the old spools. */
         self.migrateFromLegacyAction = function () {
             self.resetDatabaseMessages();
             self.legacyMigrationInProgress(true);
@@ -1141,10 +1213,12 @@ $(function () {
             });
         };
 
+        /** Closes the database migration dialog. */
         self.closeLegacyDatabaseDialog = function () {
             $("#spmx-dialog_legacy_database").modal("hide");
         };
 
+        /** Copies the ticked files of the old SpoolManager. */
         self.applySelectedLegacyFiles = function () {
             var fileNames = self
                 .legacyDatabaseFiles()
@@ -1238,6 +1312,7 @@ $(function () {
 
         ////////////////////////////////////////////////////////////// settings dialog
 
+        /** Opens the settings migration dialog with both plugins side by side. */
         self.showLegacySettingsDialog = function () {
             self.resetDatabaseMessages();
             self.legacyMigrationInProgress(true);
@@ -1268,10 +1343,12 @@ $(function () {
             });
         };
 
+        /** Closes the settings migration dialog. */
         self.closeLegacySettingsDialog = function () {
             $("#spmx-dialog_legacy_settings").modal("hide");
         };
 
+        /** Adopts the ticked settings of the old SpoolManager. */
         self.applySelectedLegacySettings = function () {
             var keys = self
                 .legacySettingsRows()
@@ -1326,8 +1403,10 @@ $(function () {
 
         ////////////////////////////////////////////////////////////// undo
 
-        // undoKind is "database" or "settings" - the two migrations are undone separately,
-        // each from the tab it was started in
+        /**
+         * undoKind is "database" or "settings" - the two migrations are undone separately,
+         * each from the tab it was started in
+         */
         self.undoLegacyDatabaseAction = function () {
             self._undoLegacyMigration(
                 "database",
@@ -1338,6 +1417,7 @@ $(function () {
             );
         };
 
+        /** Undoes the last settings migration. */
         self.undoLegacySettingsAction = function () {
             self._undoLegacyMigration(
                 "settings",
@@ -1423,10 +1503,17 @@ $(function () {
         self.sqlImportResultText = ko.observable();
         self.sqlDumpFile = undefined;
 
+        /** URL to export an SQL dump of the database. */
         self.getDatabaseDumpExportUrl = function () {
             return self.apiClient.getDatabaseDumpExportUrl();
         };
 
+        /**
+         * Takes the SQL dump file chosen for import.
+         *
+         * @param {*} data - Binding data.
+         * @param {Event} event - Change event of the file input.
+         */
         self.sqlDumpFileChanged = function (data, event) {
             var files = event.target.files;
             if (files == null || files.length == 0) {
@@ -1445,6 +1532,12 @@ $(function () {
         self.dbRestoreResultText = ko.observable();
         self.dbRestoreFile = undefined;
 
+        /**
+         * Takes the `.db` file chosen for restore.
+         *
+         * @param {*} data - Binding data.
+         * @param {Event} event - Change event of the file input.
+         */
         self.dbRestoreFileChanged = function (data, event) {
             var files = event.target.files;
             if (files == null || files.length == 0) {
@@ -1456,6 +1549,7 @@ $(function () {
             self.dbRestoreFile = files[0];
         };
 
+        /** Restores the local database from the chosen file after a safety backup. */
         self.performDBRestoreFromUpload = function () {
             if (self.dbRestoreFile === undefined) return;
 
@@ -1534,6 +1628,7 @@ $(function () {
             });
         };
 
+        /** Imports the chosen SQL dump after a safety backup. */
         self.performSQLImportFromUpload = function () {
             if (self.sqlDumpFile === undefined) return;
 
@@ -1616,6 +1711,7 @@ $(function () {
                 }
             });
 
+        /** Reloads the database status of the Storage tab. */
         self.reloadStorageMetaData = function () {
             self.resetDatabaseMessages();
 
@@ -1705,9 +1801,11 @@ $(function () {
         self.u1RfidTestOk = ko.observable(false);
         self.u1RfidChannels = ko.observableArray([]);
 
-        // True when a spool's weight came from an RFID tag instead of a scale reading.
-        // Drives the hint in the spool table; the marker lives in `labels` so no schema
-        // change was needed.
+        /**
+         * True when a spool's weight came from an RFID tag instead of a scale reading.
+         * Drives the hint in the spool table; the marker lives in `labels` so no schema
+         * change was needed.
+         */
         self.isWeightEstimated = function (spoolItem) {
             if (spoolItem == null || typeof spoolItem.labels !== "function") {
                 return false;
@@ -1719,6 +1817,7 @@ $(function () {
             return labels.indexOf(SPOOLMANAGER_CONSTANTS.LABEL_WEIGHT_ESTIMATED) >= 0;
         };
 
+        /** Loads the Snapmaker U1 RFID detection status. */
         self.loadU1RfidStatus = function () {
             if (self.apiClient == null || self.apiClient.getU1RfidStatus == null) {
                 return;
@@ -1730,6 +1829,7 @@ $(function () {
             });
         };
 
+        /** Runs the Snapmaker U1 detection again and lists the channels. */
         self.testU1RfidConnection = function () {
             if (self.apiClient == null || self.apiClient.testU1RfidConnection == null) {
                 return;
@@ -1796,7 +1896,7 @@ $(function () {
                 );
             }
         });
-        // Spool count of the CURRENTLY ACTIVE database (for the replace-confirm dialog).
+        /** Spool count of the CURRENTLY ACTIVE database (for the replace-confirm dialog). */
         self.activeDatabaseSpoolCount = function () {
             var count =
                 self.pluginSettings.useExternal() == true
@@ -1805,8 +1905,10 @@ $(function () {
             return count == null || count == "" ? "?" : count;
         };
 
-        // Confirms a replace import (shows how many spools will be deleted).
-        // Resolves with true when the import may proceed - non-replace modes resolve immediately.
+        /**
+         * Confirms a replace import (shows how many spools will be deleted).
+         * Resolves with true when the import may proceed - non-replace modes resolve immediately.
+         */
         self.confirmReplaceIfNeeded = function (importMode) {
             if (importMode != "replace") {
                 return Promise.resolve(true);
@@ -1827,6 +1929,7 @@ $(function () {
             });
         };
 
+        /** Imports the chosen CSV file after a safety backup. */
         self.performCSVImportFromUpload = function () {
             if (self.csvImportUploadData === undefined) return;
 
@@ -1864,7 +1967,7 @@ $(function () {
             );
         };
 
-        // template stuff
+        /** template stuff */
         self.checkExcludedFromTemplateCopy = function (fieldName) {
             return ko.pureComputed({
                 read: function () {
@@ -1894,7 +1997,7 @@ $(function () {
         // null took the whole chain down, and NEITHER plugin could save its settings.
         // Removed rather than guarded - a no-op has no business hooking a global.
 
-        // QR-Code stuff
+        /** QR-Code stuff */
         self.generateQRCodeTestLink = function () {
             var source =
                 self.pluginSettings.qrCodeURLPrefix() +
@@ -1914,11 +2017,21 @@ $(function () {
         self.printerStateViewModel.spoolsWithWeight = ko.observableArray([]);
         self.printerStateViewModel.extrusionValues = ko.observableArray([]);
 
+        /**
+         * Passes the extrusion per tool to OctoPrint's printer state.
+         *
+         * @param {Array} extrusionValuesArray - Extrusion per tool.
+         */
         self.updateExtrusionValues = function (extrusionValuesArray) {
             // update patched PrinterStateViewModel
             self.printerStateViewModel.extrusionValues(extrusionValuesArray);
         };
 
+        /**
+         * Shows what the selected job needs against the selected spools.
+         *
+         * @param {Object} requiredFilament - Result of the remaining check.
+         */
         self.updateRequiredFilament = function (requiredFilament) {
             /*
                     # "metaDataPresent": metaDataPresent,
@@ -2017,6 +2130,12 @@ $(function () {
         self.sidebarSelectSpoolModalToolIndex = ko.observable(null); // index of the current tool we want to select for
         self.sidebarSelectSpoolModalSpoolItem = ko.observable(null); // current spoolitem
 
+        /**
+         * Removes the spool from a tool.
+         *
+         * @param {number} toolIndex - Tool.
+         * @param {Object} item - Sidebar item.
+         */
         self.deselectSpoolForSidebar = function (toolIndex, item) {
             self.selectSpoolForSidebar(toolIndex, null);
         };
@@ -2039,7 +2158,7 @@ $(function () {
             );
         };
 
-        // resize the sidebar spool slots to match the printer profile's extruder count
+        /** resize the sidebar spool slots to match the printer profile's extruder count */
         self.updateAvailableSpoolSlots = function () {
             var currentProfileData =
                     self.settingsViewModel.printerProfiles.currentProfileData(),
@@ -2076,9 +2195,11 @@ $(function () {
             }
         };
 
-        // fetch the current spool selection via the dedicated endpoint.
-        // `doneHandler` is optional and fires once the slots have been filled, for callers
-        // that need to read selectedSpoolsForSidebar() afterwards (e.g. the QR-Code path).
+        /**
+         * fetch the current spool selection via the dedicated endpoint.
+         * `doneHandler` is optional and fires once the slots have been filled, for callers
+         * that need to read selectedSpoolsForSidebar() afterwards (e.g. the QR-Code path).
+         */
         self.loadCurrentSelectedSpoolsData = function (doneHandler) {
             self.apiClient.callLoadSelectedSpools(function (responseData) {
                 var spoolsData =
@@ -2092,7 +2213,7 @@ $(function () {
             });
         };
 
-        // fetch the full spool list for the sidebar select-spool dialog
+        /** fetch the full spool list for the sidebar select-spool dialog */
         self.loadSpoolSelectorData = function () {
             self.hasInitializedSpoolsSelector = true;
             self.isLoadingSpoolsSelectorData(true);
@@ -2138,8 +2259,10 @@ $(function () {
             });
         };
 
-        // load everything the sidebar widgets need; while the lazy selector setting is
-        // active and the selector was never opened, the big selector query is skipped
+        /**
+         * load everything the sidebar widgets need; while the lazy selector setting is
+         * active and the selector was never opened, the big selector query is skipped
+         */
         self.loadSidebarSpoolWidgetsData = function () {
             self.updateAvailableSpoolSlots();
             self.loadCurrentSelectedSpoolsData();
@@ -2157,6 +2280,7 @@ $(function () {
         var WEIGHT_UNIT_FACTORS = {g: 1, kg: 1000};
         var UNIT_DISPLAY_DECIMALS = {mm: 1, cm: 2, m: 3, g: 1, kg: 3};
 
+        /** Display unit for lengths. */
         self.selectedLengthUnit = function () {
             var unit =
                 self.pluginSettings && self.pluginSettings.lengthUnit
@@ -2164,6 +2288,7 @@ $(function () {
                     : "mm";
             return LENGTH_UNIT_FACTORS[unit] ? unit : "mm";
         };
+        /** Display unit for weights. */
         self.selectedWeightUnit = function () {
             var unit =
                 self.pluginSettings && self.pluginSettings.weightUnit
@@ -2172,7 +2297,7 @@ $(function () {
             return WEIGHT_UNIT_FACTORS[unit] ? unit : "g";
         };
 
-        // convert a raw value (mm resp. g) to the configured display unit; returns a number
+        /** convert a raw value (mm resp. g) to the configured display unit; returns a number */
         self.convertLengthForDisplay = function (rawMillimeter) {
             var unit = self.selectedLengthUnit();
             var value = parseFloat(rawMillimeter);
@@ -2181,6 +2306,12 @@ $(function () {
                 (value / LENGTH_UNIT_FACTORS[unit]).toFixed(UNIT_DISPLAY_DECIMALS[unit])
             );
         };
+        /**
+         * Grams in the display unit.
+         *
+         * @param {number} rawGram - Grams.
+         * @returns {number} Converted value.
+         */
         self.convertWeightForDisplay = function (rawGram) {
             var unit = self.selectedWeightUnit();
             var value = parseFloat(rawGram);
@@ -2190,7 +2321,7 @@ $(function () {
             );
         };
 
-        // full "<value><unit>" strings for direct display
+        /** full "<value><unit>" strings for direct display */
         self.formatLengthForDisplay = function (rawMillimeter) {
             if (rawMillimeter == null || rawMillimeter === "") return "";
             var value = self.convertLengthForDisplay(rawMillimeter);
@@ -2198,6 +2329,12 @@ $(function () {
                 return "" + rawMillimeter;
             return value + self.selectedLengthUnit();
         };
+        /**
+         * Weight with its display unit.
+         *
+         * @param {number} rawGram - Grams.
+         * @returns {string} Text.
+         */
         self.formatWeightForDisplay = function (rawGram) {
             if (rawGram == null || rawGram === "") return "";
             var value = self.convertWeightForDisplay(rawGram);
@@ -2222,6 +2359,12 @@ $(function () {
             return remainingInfo;
         };
 
+        /**
+         * Remaining weight and length of a spool, such as `(587.5g, 196980mm)`.
+         *
+         * @param {Object} spoolItem - SpoolItem.
+         * @returns {string} Text.
+         */
         self.remainingText = function (spoolItem) {
             var remainingWeight = _buildRemainingText(spoolItem);
             var remainingLength = self.formatLengthForDisplay(
@@ -2256,6 +2399,7 @@ $(function () {
             return rawValue + (fallbackUnit || "");
         };
 
+        /** Tooltip with one or two attributes of a spool. */
         self.buildTooltipForSpoolItem = function (
             spoolItem,
             textPrefix,
@@ -2310,6 +2454,12 @@ $(function () {
             return -1;
         };
 
+        /**
+         * Loads a spool into a tool.
+         *
+         * @param {number} toolIndex - Tool.
+         * @param {Object} spoolItem - SpoolItem.
+         */
         self.selectSpoolForSidebar = function (toolIndex, spoolItem) {
             var currentSpoolItem = self._currentSpoolInTool(toolIndex);
             var newDatabaseId = spoolItem != null ? spoolItem.databaseId() : null;
@@ -2469,6 +2619,12 @@ $(function () {
             );
         };
 
+        /**
+         * Opens the edit dialog of a tool's spool.
+         *
+         * @param {number} toolIndex - Tool.
+         * @param {Object} spoolItem - SpoolItem.
+         */
         self.editSpoolFromSidebar = function (toolIndex, spoolItem) {
             if (spoolItem == null) {
                 SPOOLMANAGER_DIALOGS.notify({
@@ -2481,6 +2637,11 @@ $(function () {
             self.showSpoolDialogAction(spoolItem);
         };
 
+        /**
+         * Loads the spool picked in the selection dialog into its tool.
+         *
+         * @param {Object} spoolItem - SpoolItem.
+         */
         self.sidebarSelectSpoolFromDialog = function (spoolItem) {
             self.selectionSpoolDialog.modal("hide");
             self.selectSpoolForSidebar(
@@ -2489,6 +2650,12 @@ $(function () {
             );
         };
 
+        /**
+         * Opens the spool selection for a tool.
+         *
+         * @param {number} toolIndex - Tool.
+         * @param {Object} spoolItem - Spool loaded now.
+         */
         self.sidebarOpenSelectSpoolDialog = function (toolIndex, spoolItem) {
             /* needed for Filter-Search dropdown-menu */
             $(".dropdown-menu.keep-open").click(function (e) {
@@ -2525,6 +2692,7 @@ $(function () {
             });
         };
 
+        /** Opens the classic edit dialog for a new spool. */
         self.addNewSpool = function () {
             if (self.schemeUpgradeNeeded() == true) {
                 // saving would fail anyway, guide the user to the upgrade instead
@@ -2534,7 +2702,7 @@ $(function () {
             self.spoolDialog.showDialog(null, closeDialogHandler);
         };
 
-        // Guided alternative to the dialog above, reached through the dropdown next to "+ Add Spool".
+        /** Guided alternative to the dialog above, reached through the dropdown next to "+ Add Spool". */
         self.addNewSpoolViaWizard = function () {
             if (self.schemeUpgradeNeeded() == true) {
                 self._notifySchemeUpgradeNeeded();
@@ -2751,7 +2919,7 @@ $(function () {
             }
         };
 
-        // Downloads an inventory report (pdf/csv/xlsx) honoring the current tab filter/sort state.
+        /** Downloads an inventory report (pdf/csv/xlsx) honoring the current tab filter/sort state. */
         self.generateInventoryReport = function (reportFormat) {
             var tableQuery = self.spoolItemTableHelper.buildTableQuery();
             var instance = self.databaseInUse().toLowerCase();
@@ -2774,6 +2942,7 @@ $(function () {
         };
         self.tableAttributeVisibility = new TableAttributeVisibility();
 
+        /** Restores the table's visible columns from the browser storage. */
         self.initTableVisibilities = function () {
             // load all settings from browser storage
             if (!Modernizr.localstorage) {
@@ -2875,11 +3044,13 @@ $(function () {
             "spoolmanager.spooltable."
         );
 
-        // The whole table row opens the edit dialog, so a click on a link inside a note would
-        // never reach the browser's default navigation. Stop it from bubbling up to the row
-        // binding for anchors only - every other spot in the note cell keeps opening the dialog.
-        // Returning true matters: Knockout suppresses the default action when a click handler
-        // returns false, which would swallow the navigation we are trying to allow here.
+        /**
+         * The whole table row opens the edit dialog, so a click on a link inside a note would
+         * never reach the browser's default navigation. Stop it from bubbling up to the row
+         * binding for anchors only - every other spot in the note cell keeps opening the dialog.
+         * Returning true matters: Knockout suppresses the default action when a click handler
+         * returns false, which would swallow the navigation we are trying to allow here.
+         */
         self.handleNoteClick = function (event) {
             // closest(), not target.tagName: the click usually lands on nested markup
             // (<a><strong>text</strong></a>), where the target is the inner element
@@ -2890,6 +3061,11 @@ $(function () {
             return true;
         };
 
+        /**
+         * Opens the edit dialog of a spool.
+         *
+         * @param {Object} selectedSpoolItem - SpoolItem.
+         */
         self.showSpoolDialogAction = function (selectedSpoolItem) {
             // identify for which toolindex is the current selectedSpoolItem is selected
             var currentDatabaseId = selectedSpoolItem.databaseId();
@@ -3230,8 +3406,10 @@ $(function () {
 
         self.printerStateViewModel.print = newStartPrintFunction;
 
-        //////////////////////////////////////////////////////////////////////////////////////// PUBLIC VIEWMODEL - APIs
-        // e.g. for CostEstaminator-Plugin
+        /**
+         * ////////////////////////////////////////////////////////////////////////////////////// PUBLIC VIEWMODEL - APIs
+         * e.g. for CostEstaminator-Plugin
+         */
         self.api_getSelectedSpoolInformations = function () {
             var result = [];
             var spoolItem;
@@ -3264,6 +3442,7 @@ $(function () {
             self.replaceFilamentView();
         };
 
+        /** Registers the selection component, takes the plugin settings and sets up the table. */
         self.onBeforeBinding = function () {
             // Register Knockout Components
             new SpoolManagerExtendedSpoolSelectionTableComp().registerSpoolSelectionTableComp();
@@ -3340,6 +3519,7 @@ $(function () {
             );
         };
 
+        /** Finishes the dialogs' binding and sets the database download link. */
         self.onAfterBinding = function () {
             self.spoolDialog.afterBinding();
             self.addSpoolWizard.afterBinding();
@@ -3348,6 +3528,7 @@ $(function () {
             // testing            self.spoolDialog.showDialog(null, closeDialogHandler);
         };
 
+        /** Refreshes the MQTT, SpoolmanDB, TigerTag, storage and U1 status of the settings. */
         self.onSettingsShown = function () {
             // Also asks for the plugin availability flags.
             self.mqtt.refresh();
@@ -3374,6 +3555,7 @@ $(function () {
             self.octoScaleTagKeyBambuSalt("");
         };
 
+        /** Writes only the vendor tag keys the user typed in; empty fields keep the stored keys. */
         self.onSettingsBeforeSave = function () {
             if (!self.pluginSettings || !self.pluginSettings.octoScaleTagKeys) {
                 return;
@@ -3415,7 +3597,7 @@ $(function () {
             }
         };
 
-        // receive data from server
+        /** receive data from server */
         self.onDataUpdaterPluginMessage = function (plugin, data) {
             if (plugin != PLUGIN_ID) {
                 return;
@@ -3518,6 +3700,12 @@ $(function () {
             }
         };
 
+        /**
+         * Loads the table on the first visit when lazy loading is on.
+         *
+         * @param {string} next - Tab shown next.
+         * @param {string} current - Tab shown now.
+         */
         self.onTabChange = function (next, current) {
             if ("#tab_plugin_SpoolManagerExtended" == next) {
                 // with lazy table loading this is the first (deferred) load,
@@ -3570,6 +3758,12 @@ $(function () {
         // second run (and open a second dialog) while the first one is still in flight.
         self._qrCodeSelectionInProgress = false;
 
+        /**
+         * Handles a QR code call: selects the spool named in the URL and reports the outcome.
+         *
+         * @param {string} current - Tab shown now.
+         * @param {string} previous - Tab shown before.
+         */
         self.onAfterTabChange = function (current, previous) {
             var tabHashCode = window.location.hash;
             // QR-Code-Call: We can only contain -spoolId on the very first page.
@@ -3635,6 +3829,12 @@ $(function () {
             }
         };
 
+        /**
+         * Width of the remaining bar and whether the spool runs low.
+         *
+         * @param {Object} spoolItem - SpoolItem.
+         * @returns {{width: number, isLow: boolean}} Bar state.
+         */
         self.calculateRemainingPercentage = function (spoolItem) {
             if (!spoolItem.remainingLength() || !spoolItem.totalLength()) {
                 return {

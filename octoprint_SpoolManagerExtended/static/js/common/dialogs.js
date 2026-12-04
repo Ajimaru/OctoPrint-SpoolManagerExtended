@@ -12,7 +12,7 @@
  * Defined without specifier to be globally accessible
  */
 SPOOLMANAGER_DIALOGS = {
-    // Bootstrap 2 renders the message as HTML - escape anything that comes from spool data.
+    /** Bootstrap 2 renders the message as HTML - escape anything that comes from spool data. */
     escapeHtml: function (value) {
         if (value == null) {
             return "";
@@ -167,14 +167,16 @@ SPOOLMANAGER_DIALOGS = {
         }
     },
 
-    // Sticky notification carrying action buttons. Used where the user has to choose
-    // what happens next (e.g. an unknown RFID tag: create a spool, edit one, or ignore)
-    // and nothing may open on its own - the triggering event is pushed to *every*
-    // connected browser, so auto-opening a dialog would pop it up on all of them.
-    //
-    // buttons: [{text, addClass, onClick}]. Returns the PNotify instance, or null when a
-    // notification with the same identity is already on screen (prevents stacking when
-    // several channels report in quick succession).
+    /**
+     * Sticky notification carrying action buttons. Used where the user has to choose
+     * what happens next (e.g. an unknown RFID tag: create a spool, edit one, or ignore)
+     * and nothing may open on its own - the triggering event is pushed to *every*
+     * connected browser, so auto-opening a dialog would pop it up on all of them.
+     *
+     * buttons: [{text, addClass, onClick}]. Returns the PNotify instance, or null when a
+     * notification with the same identity is already on screen (prevents stacking when
+     * several channels report in quick succession).
+     */
     notifyWithActions: function (options) {
         var type = options.type != null ? options.type : "info";
         var title = options.title != null ? options.title : "";

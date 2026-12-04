@@ -1,8 +1,21 @@
+/**
+ * Knockout component that lists spools for selection, with text, catalog and state filters.
+ *
+ * Author: Ajimaru, based on work of OllisGit
+ * License: AGPLv3
+ */
+
+/**
+ * Spool selection list used by the sidebar and the template selection.
+ *
+ * @constructor
+ */
 function SpoolManagerExtendedSpoolSelectionTableComp() {
     let self = this;
     //////////////////////////////////////////////////////////////////// browser storage
 
     //////////////////////////////////////////////////////////////////// public functions
+    /** Registers the knockout component `spmx-select-spool-table`. */
     self.registerSpoolSelectionTableComp = function () {
         var spoolSelectionTableCompHTMLTemplate = $(
             "#spmx-spm-select-spool-table"
@@ -53,6 +66,7 @@ function SpoolManagerExtendedSpoolSelectionTableComp() {
 
         // - filtering
         self.filterSelectionQuery = ko.observable();
+        /** Clears the text filter. */
         self.clearFilterSelectionQuery = function () {
             self.filterSelectionQuery("");
         };
@@ -260,6 +274,12 @@ function SpoolManagerExtendedSpoolSelectionTableComp() {
         };
 
         //  - do sorting
+        /**
+         * Sorts the spools by a field; the same field again flips the order.
+         *
+         * @param {string} sortField - Field name.
+         * @param {string} [requestedSortOrder] - `ascending` or `descending`.
+         */
         self.sortSpoolArray = function (sortField, requestedSortOrder) {
             var sorted = self.allSpools();
 
@@ -321,6 +341,12 @@ function SpoolManagerExtendedSpoolSelectionTableComp() {
             self.currentSortField(sortField);
         };
 
+        /**
+         * Label of a catalog filter: `(all)` or how many entries are selected.
+         *
+         * @param {string} filterLabelName - `material`, `vendor` or `color`.
+         * @returns {string} Label.
+         */
         self.buildFilterLabel = function (filterLabelName) {
             if ("color" == filterLabelName) {
                 return SPOOLMANAGER_UTILS.buildFilterSelectionsCounter(

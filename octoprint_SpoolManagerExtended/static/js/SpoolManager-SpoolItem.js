@@ -32,6 +32,13 @@ let SpoolItem;
         return parseFloat(x);
     }
 
+    /**
+     * One spool with an observable per field, shared by table, sidebar, edit dialog and wizard.
+     *
+     * @constructor
+     * @param {Object} spoolData - Spool as sent by the server.
+     * @param {Object} params - `catalogs` for the vendor, material and color lists.
+     */
     SpoolItem = function (spoolData, params) {
         var isEditable = params != null && params.isEditable == true;
         var catalogs = params != null ? params.catalogs : null;
@@ -296,7 +303,7 @@ let SpoolItem;
                     spoolItemInstance.isRainbow(false);
                 }
             });
-            // pushes a stored color value into the picker widgets/flags
+            /** pushes a stored color value into the picker widgets/flags */
             this.applyColorToEditor = function (colorValue) {
                 applyingColor = true;
                 try {
@@ -384,6 +391,12 @@ let SpoolItem;
         this.update(spoolData, {catalogs: catalogs});
     };
 
+    /**
+     * Fills the observables from a server answer.
+     *
+     * @param {Object} data - Spool as sent by the server.
+     * @param {Object} params - `catalogs`.
+     */
     SpoolItem.prototype.update = function (data, params) {
         var updateData = data || {};
         var catalogs = params != null ? params.catalogs : null;

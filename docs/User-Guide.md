@@ -1,0 +1,202 @@
+# User Guide
+
+SpoolManagerExtended manages your filament spools (vendor, material, color, remaining weight,
+RFID and QR tags and more), selects them per tool and books the filament every print uses.
+The data is stored in a database: SQLite by default, PostgreSQL or MySQL experimentally.
+
+> [!CAUTION]
+> This is a personal project in an early development stage. It has not been fully tested;
+> use it at your own risk.
+
+## Requirements
+
+- **OctoPrint 2.0.0 or newer.** The plugin does not load on a 1.x core.
+- **Python 3.9 to 3.15**, the versions OctoPrint 2.x runs on.
+- Optional: an [OctoScale](https://github.com/Ajimaru/OctoScale) (firmware 0.0.6 or newer) for
+  weighing and NFC tags, and [OctoPrint-MQTT](https://plugins.octoprint.org/plugins/mqtt/)
+  for [MQTT](MQTT.md).
+
+Supported connections: serial printers, Klipper through the Moonraker connector and Bambu
+printers through the Bambu connector (such as Snapmaker U1 and A1 mini).
+
+> [!TIP]
+> Weighing, NFC read and write and the scale-driven workflows are built around
+> [OctoScale](https://github.com/Ajimaru/OctoScale); without a scale those features stay
+> unused.
+
+## Sidebar
+
+![Sidebar with the spools of two tools](../assets/img/sidebar.png)
+
+The **Spools** panel shows one line per tool of the printer profile: the selected spool with
+its color, material, name and vendor, the remaining weight and length, and a bar for what is
+left. The buttons edit the spool, remove it from the tool (✖) and open the spool selection
+(…).
+
+![Select Spool dialog](../assets/img/select-spool.png)
+
+The selection lists the spools with what is left and when they were last and first used. A
+text filter, sorting and filters by material, vendor and color narrow the list; empty and
+inactive spools are hidden by default. Clicking a spool loads it into the tool.
+
+## Spool table
+
+![Spool table on the SpoolManager tab](../assets/img/spool-table.png)
+
+The **SpoolManager** tab lists all spools: name and vendor, color and material, last and
+first use, remaining and used weight (with the share used) and the note.
+
+- **Sort by** name, ID, last or first use, remaining or material.
+- **Show** hides empty or inactive spools, or shows only templates or no templates; the
+  material, vendor and color dropdowns filter by catalog; **Filter…** searches by text.
+- The table icon on the right picks the columns.
+- **Inventory Report** creates a report of all spools as PDF, XLSX or CSV.
+- **Add Spool Wizard** guides through a new spool; its dropdown also offers the classic
+  edit dialog.
+- Clicking a row opens the [edit dialog](#editing-a-spool).
+
+## Adding a spool
+
+![Add Spool Wizard, first step](../assets/img/wizard-start.png)
+
+The wizard asks first how much you want to fill in: **Essentials only** (name, color,
+material, filament properties and weight) or **All details** (adds temperatures, purchase
+information, cost and more). The steps that follow are identity, color, filament, weight,
+temperatures, purchase and further details, and a review. With an OctoScale and vendor tag
+reading on, a first step reads the manufacturer tag of the spool and fills in what it
+carries; a last step writes the new spool onto an NFC tag.
+
+![Weight step of the wizard with a live OctoScale reading](../assets/img/wizard-weight.png)
+
+In the weight step the total weight is the full spool as it comes off the scale (empty spool
+plus filament). With an OctoScale, **Read weight** shows the live reading, **Tare** zeroes
+the scale and **Use this value** takes the reading.
+
+## Editing a spool
+
+![Edit dialog in the simple view, with a live OctoScale reading](../assets/img/edit-spool.png)
+
+The edit dialog opens in the **Simple view** (switchable in
+[Configuration](Configuration.md#general)): name, color (with rainbow and transparent
+options), vendor, material and variant, density, diameter, finish, the filament amount and
+the note. **Preview Label** prints a QR label.
+
+The **Full view** adds temperatures and offsets, flow rate compensation, drying, the QR
+code and database ID, use and purchase dates, cost, serial and batch number, and the weight
+calculation:
+
+![Edit dialog in the full view](../assets/img/edit-spool-full.png)
+
+- **Auto calculation for** picks which value follows from the others (for example the
+  combined weight of spool and filament); that field cannot be edited.
+- **OctoScale**: **Read weight** shows the live reading; use it as the **total weight**
+  (spool plus filament) or as the **remaining weight**. The line below shows the result,
+  such as `1043.6 g - 220 g empty = 823.6 g left`.
+- **Manage NFC tag** writes the spool onto a tag on the scale, in the format set in
+  [Configuration](Configuration.md#octoscale).
+- **Inactive** hides the spool from the selection; **Mark as template** makes it a template
+  for new spools (which fields are copied is set in [Configuration](Configuration.md#template)).
+- **Copy** creates a new spool from this one, **Select for printing…** loads it into a tool,
+  **Delete** removes it (not while it is loaded).
+
+## Printing
+
+![Confirmation of the spools before a print starts](../assets/img/print-start-check.png)
+
+When a print is started in OctoPrint, the plugin checks the job against the selected
+spools (each check can be turned off in [Configuration](Configuration.md#general)):
+
+- **Confirm spool selection** lists the spools the job will use.
+- A tool the job uses without a spool gives a warning.
+- A spool with less filament than the job needs (plus the safety buffer) gives a warning.
+  This needs diameter, density and total weight on the spool and the sliced file's
+  filament figures; an unsliced project file is pointed out.
+
+Cancelling any of the dialogs keeps the print from starting.
+
+### How usage is booked
+
+```mermaid
+flowchart TD
+    start["Print started<br/>(spool check passed)"] --> conn{"Connection"}
+    conn -->|"serial"| odo["Odometer<br/>counts extrusion per tool from the G-code"]
+    conn -->|"Klipper (Moonraker)"| klipper["Klipper's print_stats<br/>filament used, split by the sliced shares"]
+    conn -->|"Bambu / printer storage"| sliced["Sliced figures<br/>from the file's metadata"]
+    odo --> finish["Print done, failed or canceled"]
+    klipper --> finish
+    sliced --> finish
+    finish --> book["Used length and weight<br/>booked on each tool's spool"]
+    book --> update["Spool: used and remaining amount,<br/>last use"]
+    update --> ui["Sidebar and table updated"]
+    update --> mqtt["MQTT / Home Assistant<br/>(if enabled)"]
+    update --> pjh["Event for Print Job History Extended"]
+```
+
+The serial odometer counts what OctoPrint sends to the printer, so it is exact for that
+spool. Klipper keeps one count per job; it is exact for a job on one tool and an estimate
+for several. Prints that run from the printer's own storage use the sliced figures.
+
+## RFID, NFC and QR codes
+
+- **QR codes**: each spool has a QR code (full edit view, *Preview Label*). Scanning it with
+  a phone opens OctoPrint and loads the spool into tool 0 (another tool with `?tool=<n>`).
+- **OctoScale NFC**: writes the spool onto an NFC tag in the Extended, OpenSpool, TigerTag or
+  OpenPrintTag format; with *Read vendor RFID tags* on, it reads manufacturer tags (Bambu,
+  Anycubic, Creality, …) and offers to create a spool from them. Manufacturer tags are never
+  overwritten unless allowed in [Configuration](Configuration.md#octoscale).
+- **Snapmaker U1**: with the paxx12 Extended Firmware, the RFID tag in channel N selects the
+  spool for tool N, see [Configuration](Configuration.md#snapmaker-u1-rfid).
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant P as SpoolManagerExtended
+    participant S as OctoScale
+    B->>P: Read weight (polls every second)
+    P->>S: GET /weight
+    S-->>P: grams and zero state
+    P-->>B: reading
+    B->>P: Manage NFC tag: write spool
+    P->>S: POST /nfcwritespool
+    loop until done
+        B->>P: write status
+        P->>S: GET /nfcwritestatus
+    end
+    P-->>B: written and verified
+```
+
+The browser never talks to the scale directly: the device serves plain HTTP without CORS
+headers, so all requests go through the plugin.
+
+## Migrating from SpoolManager
+
+Because this plugin has its own identifier, OctoPrint treats it as a separate plugin: it
+starts with an empty database and default settings, and an existing SpoolManager install is
+left untouched. Nothing is migrated automatically; you decide what to take over, and when.
+
+Both migrations are in the plugin settings, each behind a dialog that shows what would
+happen before anything is written:
+
+- **Spools**: *Storage* → *Migrate database from SpoolManager*. Previews the spools in the
+  old database, then lets you pick which files to copy.
+- **Settings**: *General* → *Migrate settings*. Compares every setting side by side and
+  preselects the ones that differ.
+
+Files are **copied**, never moved, so the old installation stays usable as a fallback. Each
+migration can be reversed with its own *Undo* button.
+
+- Afterwards, **disable the old SpoolManager plugin**: with both active they work on the
+  same data.
+- The migrated database uses an older scheme, so *Storage* asks for a scheme upgrade. That is
+  expected, and a separate step with its own backup.
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+| --- | --- |
+| No usage booked after a print | no spool was selected for the tool, or the connection reports no usage and the file has no sliced figures |
+| "Needed filament could not be calculated" | the file is not processed yet, not sliced, or the spool lacks diameter, density or total weight |
+| OctoScale shows no reading | wrong address, scale offline, or firmware older than 0.0.6; use *Test connection* in the RFID tab |
+| Writing a tag is refused | the tag looks like a manufacturer tag; allow overwriting in the RFID tab only if you mean it |
+| Temperature offsets have no effect | the Bambu connector does not transfer them; reselect the spool or reconnect after changing the setting |
+| Home Assistant shows nothing | OctoPrint-MQTT missing, MQTT off, or Home Assistant uses another broker |

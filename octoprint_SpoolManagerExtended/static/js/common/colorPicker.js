@@ -319,6 +319,7 @@ SPOOLMANAGER_COLOR_PICKER = {
             }
         });
 
+        /** Removes the picker, its document handlers and the color subscription. */
         self.destroy = function () {
             $(document).off(documentNamespace);
             colorSubscription.dispose();

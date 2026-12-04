@@ -1,0 +1,166 @@
+# Configuration
+
+All settings live in **Settings → SpoolManager**, in ten tabs. The header shows the installed
+version. Changing settings needs OctoPrint's settings permission.
+
+## General
+
+![General tab of the plugin settings](../assets/img/settings-general.png)
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| Currency symbol | `€` | shown with the spool cost |
+| Filament length unit | mm | unit of the length fields in the edit dialog |
+| Weight unit | g | unit of the weight fields in the edit dialog |
+| Open the spool editor in Simple view by default | on | Simple view hides temperatures, flow rate, QR/serial/batch, dates, purchase and cost; the toggle in the editor overrides it per browser |
+| Reminder for verifying the selected spool | on | asks at print start whether the selected spools are the ones loaded |
+| Warn, if no spool is selected | on | warns at print start when a tool the job uses has no spool |
+| Warn, if filament is not enough for print job | on | warns when a spool has less filament than the job needs; needs diameter, density and total weight on the spool |
+| Lazy load spool selector data | off | loads the spool list on the first *Select spool* dialog instead of on page load |
+| Lazy load spool table | off | loads the table on the first visit of the SpoolManager tab |
+| Safety buffer | 0 mm | added to the job's need in the remaining check, such as the PTFE tube length |
+| Show the TD field in the spool dialog | off | TD (transmission distance) for HueForge and OrcaSlicer color planning; the value is stored either way |
+
+The lazy load options reduce the load on slow machines and large databases; reload the page
+after changing them. **Migrate SpoolManager settings** appears here while an original
+SpoolManager install is found, see [Migrating from SpoolManager](User-Guide.md#migrating-from-spoolmanager).
+
+## Temperature
+
+![Temperature tab of the plugin settings](../assets/img/settings-temperature.png)
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| Update Tool Offset with the spool Tool Temperature value | off | sets OctoPrint's tool offset from the selected spool |
+| Update Bed Offset with the spool Bed Temperature value | off | sets the bed offset from the selected spool |
+| Update Enclosure Offset with the spool Enclosure Temperature value | off | sets the enclosure offset from the selected spool |
+
+Changes take effect when a spool is selected again or the printer reconnects. With the Bambu
+connector the offsets are not transferred: prints run from printer storage with the
+temperatures of the sliced file.
+
+## QR-Code
+
+![QR code tab of the plugin settings](../assets/img/settings-qr-code.png)
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| Show generated QR-Code in Spool-Dialog | on | shows the spool's QR code in the full edit view |
+| Fill color, Background color | green on white | colors of the QR code |
+| Label size (print) | 89 × 36 mm | page size of *Preview Label* (Dymo 99012 address label) |
+| Use URL prefix for QR-Code URL | off | builds the QR code URL from this prefix instead of the address the browser uses, for example when OctoPrint is behind a proxy |
+
+Scanning a spool's QR code with a phone opens OctoPrint and selects that spool.
+
+## Template
+
+![Template tab of the plugin settings](../assets/img/settings-template.png)
+
+Which fields are copied when a new spool is created from a template spool: display name,
+material, vendor, density, diameter and tolerance, flow rate compensation, temperatures and
+offsets, total weight and length, serial and batch number, purchased from, cost and notes.
+All are on by default.
+
+## Export / Import
+
+![Export and import tab of the plugin settings](../assets/img/settings-export-import.png)
+
+- **Export** downloads all spools as a CSV file, or the local SQLite database as a `.db` file.
+- **CSV Import** appends to or replaces the database in use. The delimiter is a comma, a
+  header row is required, the column order doesn't matter and only `Spool Name` is
+  mandatory. The **sample csv** link lists every column.
+- **Database File Restore (.db)** replaces the local database with a `.db` file or appends
+  its spools.
+
+A safety backup of the current database is created and downloaded **before** every import;
+if the backup fails, the import is aborted.
+
+## Storage
+
+![Storage tab of the plugin settings](../assets/img/settings-storage.png)
+
+| Section | What it does |
+| --- | --- |
+| Local SQLite3 Database | default; shows spool count, scheme and plugin version, the database file, and buttons to test, delete and download it |
+| External Database | PostgreSQL or MySQL (experimental): type, host, port, database name, user and password, with the same status badges |
+
+With an external database you are responsible for your own backups. A database with an
+older scheme asks for an upgrade here; the upgrade makes its own backup first. While an
+original SpoolManager database is found, **Migrate database from SpoolManager** appears here.
+
+## MQTT
+
+![MQTT tab of the plugin settings](../assets/img/settings-mqtt.png)
+
+Publishing needs the [OctoPrint-MQTT](https://plugins.octoprint.org/plugins/mqtt/) plugin,
+which holds the broker connection. The tab looks and works the same in SpoolManagerExtended,
+TempETA and MaintenanceManagerProPlus; MQTT is **off** by default.
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| Publish via MQTT | off | sends the selected spool of every tool |
+| Base topic | `octoprint/plugin/SpoolManagerExtended` | first part of every topic |
+| Append the instance name | on | adds `/<instance>` to the base topic |
+| Instance name | appearance title, else the host name | must be unique on the broker |
+| QoS | 0 | 0, 1 or 2 |
+| Retain state messages | on | new subscribers get the last values right away |
+| Minimum interval | 0 s | 0 sends every change at once; otherwise only the latest value per tool, at most once per interval |
+| Announce as a Home Assistant device | off | MQTT discovery |
+| Discovery prefix | `homeassistant` | Home Assistant's discovery prefix |
+
+Topics and payloads are on the [MQTT](MQTT.md) page.
+
+## RFID
+
+![RFID tab of the plugin settings](../assets/img/settings-octoscale.png)
+
+### OctoScale
+
+[OctoScale](https://github.com/Ajimaru/OctoScale) is a WiFi scale with an NFC reader
+(firmware 0.0.6 or newer). With it the edit dialog and the Add Spool Wizard read the weight
+straight from the scale and write the spool onto an NFC tag.
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| Use an OctoScale device | off | turns the scale features on |
+| Address | empty | IP address of the device, such as `192.0.2.20`; `http://` is added automatically. Prefer the IP address: resolving a `.local` name can add seconds to every request |
+| Test connection | | checks the address and the firmware version |
+| NFC-V / ISO15693 tag format | Extended | format written to NFC-V tags: Extended, OpenSpool or OpenPrintTag |
+| NTAG213/215/216 tag format | Extended | format written to NTAG tags: Extended, OpenSpool or TigerTag |
+| Auto-update TigerTag id tables | on | downloads the TigerTag material and brand tables about every 7 days; **Refresh now** fetches them at once |
+| Read vendor RFID tags | off | reads manufacturer tags on your spools and offers to create a spool from them; tags are never modified |
+| Allow overwriting vendor RFID tags | off | without it, writing over a tag that looks like a manufacturer tag is refused |
+
+The table in the tab lists, per tag type, which fields each format can hold; *What each
+format actually writes* and *Which tags can be read* expand the details.
+
+### Snapmaker U1 RFID
+
+A Snapmaker U1 running the paxx12 Extended Firmware reads RFID tags in each of its four
+channels; channel N loads the spool into tool N of this instance. Read-only: nothing is
+written back to the printer. The detection lists what is needed (MoonrakerConnector,
+a Moonraker printer, the firmware's `filament_detect` support); **Read RFID tags from the
+Snapmaker U1** is available once all are met, and **Test connection** lists the tags seen in
+the four channels.
+
+## SpoolmanDB
+
+![SpoolmanDB tab of the plugin settings](../assets/img/settings-spoolmandb.png)
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| Use SpoolmanDB-Community temperature suggestions | off | downloads product lists and temperature suggestions and caches them; suggestions never replace values you entered |
+| Cache interval | 7 days | how long the downloaded data is kept |
+
+The vendor, material and color catalogs of the edit dialog come from
+[SpoolmanDB](https://github.com/Donkie/SpoolmanDB). Verify temperatures against the filament
+manufacturer's documentation before printing.
+
+## Debugging
+
+![Debugging tab of the plugin settings](../assets/img/settings-debugging.png)
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| SQL Logging enabled | off | logs every SQL statement; restart OctoPrint after changing it |
+| Extrusion debugging enabled | off | logs the extrusion tracking; can slow down the print |

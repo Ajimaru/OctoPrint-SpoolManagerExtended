@@ -2,10 +2,12 @@
 // getDateFromAttribute keeps our proven formatOnlyDate() logic (upstream's version has an
 // inverted empty-check and always returns ""); normalizeMaterialKey is our own addition.
 /**
- * Defined without specifier to be globally accessible
+ * Shared helpers of SpoolManagerExtended: filters, colors, mandatory fields, weight units,
+ * note links and vendor tag data. Defined without specifier to be globally accessible as
+ * `SPOOLMANAGER_UTILS`.
  */
 SPOOLMANAGER_UTILS = {
-    // Returns only the date part ("DD.MM.YYYY") of a "DD.MM.YYYY HH:mm" observable attribute
+    /** Returns only the date part ("DD.MM.YYYY") of a "DD.MM.YYYY HH:mm" observable attribute */
     getDateFromAttribute: function (data, attributeName) {
         var dateValue = data[attributeName];
         if (dateValue != null && dateValue() != null && dateValue() != "") {
@@ -23,10 +25,12 @@ SPOOLMANAGER_UTILS = {
         return Math.round((value + Number.EPSILON) * increments) / increments;
     },
 
-    // Returns the filter-selection counter label for a catalog: "all" when every catalog
-    // option is selected, otherwise the number of selected options. Consolidated from the
-    // duplicated _evalFilterLabel() in SpoolManagerExtendedSpoolSelectionTableComp and SpoolManagerExtendedTableItemHelper
-    // (adopted from mdziekon PR #23, adapted to the SPOOLMANAGER_UTILS object convention).
+    /**
+     * Returns the filter-selection counter label for a catalog: "all" when every catalog
+     * option is selected, otherwise the number of selected options. Consolidated from the
+     * duplicated _evalFilterLabel() in SpoolManagerExtendedSpoolSelectionTableComp and SpoolManagerExtendedTableItemHelper
+     * (adopted from mdziekon PR #23, adapted to the SPOOLMANAGER_UTILS object convention).
+     */
     buildFilterSelectionsCounter: function (allArray, selectionArray) {
         var selectionCount = 0;
         for (let item of allArray) {
@@ -38,12 +42,14 @@ SPOOLMANAGER_UTILS = {
         return allSelected == true ? "all" : selectionArray.length;
     },
 
-    // Replaces a filter's selection array with every entry of its catalog, mapped through
-    // idMapper when the selection stores something other than the raw catalog entry (colors
-    // are selected by colorId, materials/vendors by their plain value - pass idMapper only
-    // for colors). Written as a single selectedKo(...) call so KO fires one change
-    // notification, unlike the old push()+valueHasMutated() color branch that fired twice.
-    // Adopted from mdziekon PR #15 (handleSelectAll*), generalized into one function.
+    /**
+     * Replaces a filter's selection array with every entry of its catalog, mapped through
+     * idMapper when the selection stores something other than the raw catalog entry (colors
+     * are selected by colorId, materials/vendors by their plain value - pass idMapper only
+     * for colors). Written as a single selectedKo(...) call so KO fires one change
+     * notification, unlike the old push()+valueHasMutated() color branch that fired twice.
+     * Adopted from mdziekon PR #15 (handleSelectAll*), generalized into one function.
+     */
     selectAllIntoFilter: function (allKo, selectedKo, idMapper) {
         var allEntries = allKo();
         var newSelection =
@@ -53,17 +59,19 @@ SPOOLMANAGER_UTILS = {
         selectedKo(newSelection);
     },
 
-    // Builds the two-way "select/deselect all" computed for a catalog filter. read() reuses
-    // buildFilterSelectionsCounter() so the checkbox can never disagree with the counter label
-    // next to it (upstream's read() instead compares selectedKo().length === allKo().length,
-    // which false-positives when e.g. a renamed color keeps the count equal but the actual
-    // entries differ). write() replaces the whole selection via selectAllIntoFilter() when
-    // checked, or clears it.
-    //
-    // The throttle:1 is required: the checked: binding re-reads the computed immediately after
-    // its own write(), and without throttling KO can re-evaluate mid-write and snap the
-    // checkbox back to its previous state.
-    // Adopted from mdziekon PR #15 (showAll*ForFilter computed).
+    /**
+     * Builds the two-way "select/deselect all" computed for a catalog filter. read() reuses
+     * buildFilterSelectionsCounter() so the checkbox can never disagree with the counter label
+     * next to it (upstream's read() instead compares selectedKo().length === allKo().length,
+     * which false-positives when e.g. a renamed color keeps the count equal but the actual
+     * entries differ). write() replaces the whole selection via selectAllIntoFilter() when
+     * checked, or clears it.
+     *
+     * The throttle:1 is required: the checked: binding re-reads the computed immediately after
+     * its own write(), and without throttling KO can re-evaluate mid-write and snap the
+     * checkbox back to its previous state.
+     * Adopted from mdziekon PR #15 (showAll*ForFilter computed).
+     */
     buildShowAllForFilterKo: function (allKo, selectedKo, idMapper) {
         return ko
             .computed({
@@ -92,10 +100,12 @@ SPOOLMANAGER_UTILS = {
             .extend({throttle: 1});
     },
 
-    // Splits a stored color value into its parts. The persisted format is one of
-    // "rainbow", "transparent", "transparent:#hex[;#hex...]" or "#hex[;#hex...]".
-    // Shared by the edit dialog's color pickers and the wizard's single picker so both
-    // agree on what a stored value means.
+    /**
+     * Splits a stored color value into its parts. The persisted format is one of
+     * "rainbow", "transparent", "transparent:#hex[;#hex...]" or "#hex[;#hex...]".
+     * Shared by the edit dialog's color pickers and the wizard's single picker so both
+     * agree on what a stored value means.
+     */
     parseSpoolColor: function (colorValue) {
         var defaultColor = SPOOLMANAGER_CONSTANTS.COLORS.DEFAULT;
         var result = {
@@ -137,7 +147,7 @@ SPOOLMANAGER_UTILS = {
         return result;
     },
 
-    // Inverse of parseSpoolColor: builds the value that gets persisted in the "color" field.
+    /** Inverse of parseSpoolColor: builds the value that gets persisted in the "color" field. */
     composeSpoolColor: function (parts) {
         if (parts.isRainbow === true) {
             return SPOOLMANAGER_CONSTANTS.COLORS.RAINBOW;
@@ -162,20 +172,24 @@ SPOOLMANAGER_UTILS = {
         return composed;
     },
 
-    // Capitalizes the first letter of each word. Used to make tinycolor's lowercase CSS color
-    // names (e.g. "cornflowerblue") match the Title Case names SpoolmanDB delivers, so the same
-    // color doesn't show up twice (once per casing) in the color filter's distinct list.
+    /**
+     * Capitalizes the first letter of each word. Used to make tinycolor's lowercase CSS color
+     * names (e.g. "cornflowerblue") match the Title Case names SpoolmanDB delivers, so the same
+     * color doesn't show up twice (once per casing) in the color filter's distinct list.
+     */
     titleCaseColorName: function (name) {
         return (name || "").replace(/\S+/g, function (word) {
             return word.charAt(0).toUpperCase() + word.slice(1);
         });
     },
 
-    // Derives the color name to suggest for a stored color value. Returns null when there is no
-    // sensible suggestion, in which case callers must leave the existing name alone.
-    //
-    // Shared by the edit dialog, the wizard and SpoolItem.update() so that picking a color leads
-    // to the same name everywhere.
+    /**
+     * Derives the color name to suggest for a stored color value. Returns null when there is no
+     * sensible suggestion, in which case callers must leave the existing name alone.
+     *
+     * Shared by the edit dialog, the wizard and SpoolItem.update() so that picking a color leads
+     * to the same name everywhere.
+     */
     colorNameForSpoolColor: function (colorValue) {
         var colorParts = SPOOLMANAGER_UTILS.parseSpoolColor(colorValue);
         if (colorParts.isRainbow === true) {
@@ -204,39 +218,54 @@ SPOOLMANAGER_UTILS = {
     // The three fields a spool cannot be tracked without. Both the edit dialog and the wizard
     // gate saving on these, so the rule lives here rather than in each of them.
     // Takes the SpoolItem, reads the observables itself.
+    /** Whether the display name is filled in. */
     isDisplayNamePresent: function (spoolItem) {
         return (spoolItem.displayName() || "").trim().length > 0;
     },
 
+    /** Whether the color name is filled in. */
     isColorNamePresent: function (spoolItem) {
         return (spoolItem.colorName() || "").trim().length > 0;
     },
 
+    /** Whether the total weight (spool plus filament) is above zero. */
     isTotalCombinedWeightPresent: function (spoolItem) {
         var value = parseFloat(spoolItem.totalCombinedWeight());
         return !isNaN(value) && value > 0;
     },
 
-    // Mandatory since 2026-08-25, mirroring the server-side check added to
-    // SpoolManagerAPI.py's _updateSpoolModelFromJSONData: requested by the OctoScale
-    // firmware team after a TigerTag write failed for a spool missing material/vendor -
-    // TigerTag's firmware only accepts a write when material/brand/diameter (plus the
-    // fixed type/measureUnit) all resolve, and a filament tag without a material is
-    // barely meaningful anyway. Enforced here, where the user is already filling in the
-    // form, rather than as special-case handling on the firmware side.
+    /**
+     * Whether the material is filled in.
+     *
+     * Mandatory since 2026-08-25, mirroring the server-side check added to
+     * SpoolManagerAPI.py's _updateSpoolModelFromJSONData: requested by the OctoScale
+     * firmware team after a TigerTag write failed for a spool missing material/vendor -
+     * TigerTag's firmware only accepts a write when material/brand/diameter (plus the
+     * fixed type/measureUnit) all resolve, and a filament tag without a material is
+     * barely meaningful anyway. Enforced here, where the user is already filling in the
+     * form, rather than as special-case handling on the firmware side.
+     */
     isMaterialPresent: function (spoolItem) {
         return (spoolItem.material() || "").trim().length > 0;
     },
 
+    /** Whether the vendor is filled in. */
     isVendorPresent: function (spoolItem) {
         return (spoolItem.vendor() || "").trim().length > 0;
     },
 
+    /** Whether the diameter is above zero. */
     isDiameterPresent: function (spoolItem) {
         var value = parseFloat(spoolItem.diameter());
         return !isNaN(value) && value > 0;
     },
 
+    /**
+     * Whether every field needed to save a spool is filled in.
+     *
+     * @param {Object} spoolItem - SpoolItem.
+     * @returns {boolean} True when the spool can be saved.
+     */
     areMandatorySpoolFieldsPresent: function (spoolItem) {
         return (
             SPOOLMANAGER_UTILS.isDisplayNamePresent(spoolItem) &&
@@ -260,8 +289,10 @@ SPOOLMANAGER_UTILS = {
     WEIGHT_UNIT_FACTORS: {g: 1, kg: 1000},
     UNIT_DISPLAY_DECIMALS: {mm: 1, cm: 2, m: 3, g: 1, kg: 3},
 
-    // pluginSettings may still be null while a dialog is constructed but not yet bound, and an
-    // unknown unit from a hand-edited config must not produce NaN, so both fall back to grams.
+    /**
+     * pluginSettings may still be null while a dialog is constructed but not yet bound, and an
+     * unknown unit from a hand-edited config must not produce NaN, so both fall back to grams.
+     */
     selectedWeightUnit: function (pluginSettings) {
         var unit =
             pluginSettings != null && pluginSettings.weightUnit != null
@@ -270,6 +301,13 @@ SPOOLMANAGER_UTILS = {
         return SPOOLMANAGER_UTILS.WEIGHT_UNIT_FACTORS[unit] ? unit : "g";
     },
 
+    /**
+     * Grams in a display unit, rounded to its decimals.
+     *
+     * @param {(number|string)} rawGram - Weight in grams.
+     * @param {string} unit - Display unit.
+     * @returns {(number|string)} Converted value, the input when it is not a number.
+     */
     convertWeightForDisplay: function (rawGram, unit) {
         var value = parseFloat(rawGram);
         if (isNaN(value)) {
@@ -281,7 +319,7 @@ SPOOLMANAGER_UTILS = {
         );
     },
 
-    // "1234.5 g" / "1.234 kg" - with a space, unlike the older copy in SpoolManager.js
+    /** "1234.5 g" / "1.234 kg" - with a space, unlike the older copy in SpoolManager.js */
     formatWeightForDisplay: function (rawGram, pluginSettings) {
         if (rawGram == null || rawGram === "") {
             return "";
@@ -293,10 +331,12 @@ SPOOLMANAGER_UTILS = {
         return SPOOLMANAGER_UTILS.convertWeightForDisplay(rawGram, unit) + " " + unit;
     },
 
-    // Two-way computed over a base observable holding grams: read() divides into the display unit,
-    // write() multiplies back. Bind inputs to this, never to the base observable, and keep writing
-    // the base observable programmatically (OctoScale, template copy) - those writes bypass write()
-    // and stay exact, since knockout only calls it on an actual user change.
+    /**
+     * Two-way computed over a base observable holding grams: read() divides into the display unit,
+     * write() multiplies back. Bind inputs to this, never to the base observable, and keep writing
+     * the base observable programmatically (OctoScale, template copy) - those writes bypass write()
+     * and stay exact, since knockout only calls it on an actual user change.
+     */
     makeWeightDisplayKo: function (baseKo, unitFunction) {
         return ko.pureComputed({
             read: function () {
@@ -319,8 +359,10 @@ SPOOLMANAGER_UTILS = {
         });
     },
 
-    // Normalizes a material display name to a MATERIALS_DENSITY_MAPPING key:
-    // "Flexible (TPU)" -> "FLEXIBLE_TPU", "PC/ABS" -> "PC_ABS", "PLA+" -> "PLA_PLUS"
+    /**
+     * Normalizes a material display name to a MATERIALS_DENSITY_MAPPING key:
+     * "Flexible (TPU)" -> "FLEXIBLE_TPU", "PC/ABS" -> "PC_ABS", "PLA+" -> "PLA_PLUS"
+     */
     normalizeMaterialKey: function (materialName) {
         if (!materialName) {
             return "";
@@ -333,13 +375,15 @@ SPOOLMANAGER_UTILS = {
             .replace(/^_+|_+$/g, "");
     },
 
-    // Quill 2 lets a scheme-less link like "web.de" through unchanged: its sanitize() probes the
-    // value by assigning it to a throwaway <a>, and the browser resolves that against the current
-    // page - so the scheme it inspects is OctoPrint's own "http", the protocol whitelist passes,
-    // and the raw "web.de" ends up in the href. On click the browser resolves relatively again
-    // and lands on http://<octoprint>/web.de instead of the site the user meant.
-    // A spool note never has a sensible relative target, so a value without a scheme is treated
-    // as an external host.
+    /**
+     * Quill 2 lets a scheme-less link like "web.de" through unchanged: its sanitize() probes the
+     * value by assigning it to a throwaway <a>, and the browser resolves that against the current
+     * page - so the scheme it inspects is OctoPrint's own "http", the protocol whitelist passes,
+     * and the raw "web.de" ends up in the href. On click the browser resolves relatively again
+     * and lands on http://<octoprint>/web.de instead of the site the user meant.
+     * A spool note never has a sensible relative target, so a value without a scheme is treated
+     * as an external host.
+     */
     normalizeLinkUrl: function (url) {
         if (url == null) {
             return url;
@@ -361,10 +405,12 @@ SPOOLMANAGER_UTILS = {
         return "https://" + trimmed;
     },
 
-    // Repairs link attributes in a stored Quill delta before it is loaded into the editor.
-    // setContents() writes the stored attributes straight into the document without running them
-    // through the Link blot's sanitize(), so a note saved before the normalisation landed would
-    // keep its scheme-less href and still open relative to the OctoPrint page.
+    /**
+     * Repairs link attributes in a stored Quill delta before it is loaded into the editor.
+     * setContents() writes the stored attributes straight into the document without running them
+     * through the Link blot's sanitize(), so a note saved before the normalisation landed would
+     * keep its scheme-less href and still open relative to the OctoPrint page.
+     */
     repairNoteDeltaLinks: function (delta) {
         if (delta == null || Array.isArray(delta.ops) === false) {
             return delta;
@@ -383,10 +429,12 @@ SPOOLMANAGER_UTILS = {
         return delta;
     },
 
-    // Repairs stored note markup before it reaches the "html:" binding in the spool table:
-    // scheme-less hrefs get https://, and every link is forced to open in a new tab. Quill sets
-    // target/rel when it creates a link, but notes written by older versions may carry neither,
-    // and an in-place navigation would tear down the whole OctoPrint UI.
+    /**
+     * Repairs stored note markup before it reaches the "html:" binding in the spool table:
+     * scheme-less hrefs get https://, and every link is forced to open in a new tab. Quill sets
+     * target/rel when it creates a link, but notes written by older versions may carry neither,
+     * and an in-place navigation would tear down the whole OctoPrint UI.
+     */
     repairNoteHtmlLinks: function (noteHtml) {
         if (noteHtml == null || noteHtml.indexOf("<a") === -1) {
             return noteHtml;
@@ -416,7 +464,7 @@ SPOOLMANAGER_UTILS = {
 // The backend already dropped the firmware's "unset" values (0 / "NONE"), so anything
 // present here is meaningful. Colors arrive as integer RGB values (RGB_1..RGB_5).
 SPOOLMANAGER_U1RFID = {
-    // 16737792 -> "#FF6600"
+    /** 16737792 -> "#FF6600" */
     intToHexColor: function (value) {
         var numeric = parseInt(value, 10);
         if (isNaN(numeric) || numeric < 0) {
@@ -429,8 +477,10 @@ SPOOLMANAGER_U1RFID = {
         return "#" + hex;
     },
 
-    // Builds the SpoolManager color code ("#RRGGBB" or ";"-separated for multi-color)
-    // out of the tag's RGB_1..RGB_5 fields. COLOR_NUMS says how many are meaningful.
+    /**
+     * Builds the SpoolManager color code ("#RRGGBB" or ";"-separated for multi-color)
+     * out of the tag's RGB_1..RGB_5 fields. COLOR_NUMS says how many are meaningful.
+     */
     buildColorValue: function (metadata) {
         if (metadata == null) {
             return null;
@@ -454,7 +504,7 @@ SPOOLMANAGER_U1RFID = {
         return colors.join(";");
     },
 
-    // Material label from MAIN_TYPE (+ SUB_TYPE when it adds information).
+    /** Material label from MAIN_TYPE (+ SUB_TYPE when it adds information). */
     buildMaterial: function (metadata) {
         if (metadata == null) {
             return null;
@@ -466,6 +516,7 @@ SPOOLMANAGER_U1RFID = {
         return String(mainType).trim();
     },
 
+    /** Vendor name from the tag metadata, or null. */
     buildVendor: function (metadata) {
         if (metadata == null) {
             return null;
@@ -477,18 +528,20 @@ SPOOLMANAGER_U1RFID = {
         return String(vendor).trim();
     },
 
-    // Applies tag metadata onto a spool item (wizard's spoolItemForCreation or the edit
-    // dialog's spoolItemForEditing). Only writes fields the tag actually carries and
-    // never clears an existing value - this is a suggestion, not a takeover.
-    //
-    // `rfidTagKey` is the stable matching key derived by the backend
-    // (U1RfidManager.deriveRfidTagKey(): last 4 hex chars of a 4-byte UID, the whole UID
-    // of a 7/8-byte one) and passed through
-    // from the u1RfidUnknownTag push / getUnknownTags() response - NOT recomputed here,
-    // so there is exactly one place that owns the derivation rule.
-    //
-    // `options.applyColor` receives the composed color code, because the two dialogs
-    // drive their color pickers differently.
+    /**
+     * Applies tag metadata onto a spool item (wizard's spoolItemForCreation or the edit
+     * dialog's spoolItemForEditing). Only writes fields the tag actually carries and
+     * never clears an existing value - this is a suggestion, not a takeover.
+     *
+     * `rfidTagKey` is the stable matching key derived by the backend
+     * (U1RfidManager.deriveRfidTagKey(): last 4 hex chars of a 4-byte UID, the whole UID
+     * of a 7/8-byte one) and passed through
+     * from the u1RfidUnknownTag push / getUnknownTags() response - NOT recomputed here,
+     * so there is exactly one place that owns the derivation rule.
+     *
+     * `options.applyColor` receives the composed color code, because the two dialogs
+     * drive their color pickers differently.
+     */
     applyToSpoolItem: function (spoolItem, metadata, uid, rfidTagKey, options) {
         if (spoolItem == null || metadata == null) {
             return;
@@ -588,13 +641,15 @@ SPOOLMANAGER_U1RFID = {
         }
     },
 
-    // Applies vendor tag fields (from POST /octoscale/readTag) onto a spool item.
-    //
-    // Sibling of applyToSpoolItem above, and deliberately not a rewrite of it: that one
-    // takes the Snapmaker U1's own metadata keys (HOTEND_MAX_TEMP, RGB_1, ...), this one
-    // takes the flat camelCase field names the backend already speaks - the same names
-    // _buildFullSpoolPayload() writes to a tag. Same "suggestion, not a takeover" rule:
-    // only fields the tag actually carries are written, nothing is ever cleared.
+    /**
+     * Applies vendor tag fields (from POST /octoscale/readTag) onto a spool item.
+     *
+     * Sibling of applyToSpoolItem above, and deliberately not a rewrite of it: that one
+     * takes the Snapmaker U1's own metadata keys (HOTEND_MAX_TEMP, RGB_1, ...), this one
+     * takes the flat camelCase field names the backend already speaks - the same names
+     * _buildFullSpoolPayload() writes to a tag. Same "suggestion, not a takeover" rule:
+     * only fields the tag actually carries are written, nothing is ever cleared.
+     */
     applyTagFieldsToSpoolItem: function (spoolItem, fields, uid, rfidTagKey, options) {
         if (spoolItem == null || fields == null) {
             return;
@@ -700,17 +755,19 @@ SPOOLMANAGER_U1RFID = {
         }
     },
 
-    // Field-by-field variant of applyTagFieldsToSpoolItem above, for the "which values do
-    // you want to import" checkbox dialog on an existing spool: only keys present in
-    // selectedKeys (a plain object/array-like of {key: true}, or an array of key strings)
-    // are written, everything else on the tag is left alone even though it was read.
-    //
-    // Deliberately a separate function rather than a selectedKeys parameter bolted onto
-    // applyTagFieldsToSpoolItem: that one's "suggestion, not a takeover" semantics
-    // (dropping null/empty tag values silently) is exactly right for the no-selection wizard
-    // flow, but would make an unchecked box indistinguishable from a tag that simply didn't
-    // carry that field - the selection has to be checked *before* falling back to "tag
-    // didn't have it", not folded into the same condition.
+    /**
+     * Field-by-field variant of applyTagFieldsToSpoolItem above, for the "which values do
+     * you want to import" checkbox dialog on an existing spool: only keys present in
+     * selectedKeys (a plain object/array-like of {key: true}, or an array of key strings)
+     * are written, everything else on the tag is left alone even though it was read.
+     *
+     * Deliberately a separate function rather than a selectedKeys parameter bolted onto
+     * applyTagFieldsToSpoolItem: that one's "suggestion, not a takeover" semantics
+     * (dropping null/empty tag values silently) is exactly right for the no-selection wizard
+     * flow, but would make an unchecked box indistinguishable from a tag that simply didn't
+     * carry that field - the selection has to be checked *before* falling back to "tag
+     * didn't have it", not folded into the same condition.
+     */
     applySelectedTagFieldsToSpoolItem: function (
         spoolItem,
         fields,
@@ -836,9 +893,11 @@ SPOOLMANAGER_U1RFID = {
         }
     },
 
-    // Best-effort color name for a composed color code. Prefers the exact CSS name,
-    // otherwise falls back to the nearest basic hue so the mandatory field is never left
-    // empty (and never keeps a stale name from a previous wizard run).
+    /**
+     * Best-effort color name for a composed color code. Prefers the exact CSS name,
+     * otherwise falls back to the nearest basic hue so the mandatory field is never left
+     * empty (and never keeps a stale name from a previous wizard run).
+     */
     buildColorName: function (colorValue) {
         if (colorValue == null || colorValue === "") {
             return "";
@@ -863,9 +922,11 @@ SPOOLMANAGER_U1RFID = {
         );
     },
 
-    // Rough hue/lightness classification for hex values CSS has no name for. Returns
-    // lowercase names; buildColorName() Title Cases the result to match
-    // colorNameForSpoolColor()'s convention.
+    /**
+     * Rough hue/lightness classification for hex values CSS has no name for. Returns
+     * lowercase names; buildColorName() Title Cases the result to match
+     * colorNameForSpoolColor()'s convention.
+     */
     approximateColorName: function (hexColor) {
         var match = /^#?([0-9a-f]{6})$/i.exec(String(hexColor).trim());
         if (match == null) {
@@ -923,7 +984,7 @@ SPOOLMANAGER_U1RFID = {
         return hueName;
     },
 
-    // Short human readable summary of a detected tag, for the popup text.
+    /** Short human readable summary of a detected tag, for the popup text. */
     describeTag: function (metadata) {
         if (metadata == null) {
             return "";

@@ -62,12 +62,14 @@ function SpoolManagerAddSpoolWizard() {
     // transparent with no base tint at all -> stored as plain "transparent"
     self.isColorless = ko.observable(false);
 
+    /** Adds a color slot for a multi-color spool. */
     self.addColor = function () {
         if (self.colorCount() < 3) {
             self.colorCount(self.colorCount() + 1);
         }
     };
 
+    /** Removes the last color slot. */
     self.removeColor = function () {
         if (self.colorCount() > 1) {
             self.colorCount(self.colorCount() - 1);
@@ -137,6 +139,11 @@ function SpoolManagerAddSpoolWizard() {
         self.allVendors(self._mergeCatalogValues(localVendors, spoolmanVendors));
     };
 
+    /**
+     * Takes a vendor from the catalog suggestions.
+     *
+     * @param {string} vendor - Vendor name.
+     */
     self.selectVendor = function (vendor) {
         self.spoolItemForCreation.vendor(vendor);
         return false;
@@ -489,9 +496,11 @@ function SpoolManagerAddSpoolWizard() {
         return self.pluginSettings.octoScaleTagReadingEnabled() == true;
     });
 
-    // Display unit for every weight shown in the wizard. pluginSettings is only assigned in
-    // initBinding, so this has to tolerate null - hence the read through the helper rather than
-    // a captured reference.
+    /**
+     * Display unit for every weight shown in the wizard. pluginSettings is only assigned in
+     * initBinding, so this has to tolerate null - hence the read through the helper rather than
+     * a captured reference.
+     */
     self.selectedWeightUnit = function () {
         return SPOOLMANAGER_UTILS.selectedWeightUnit(self.pluginSettings);
     };
@@ -601,6 +610,7 @@ function SpoolManagerAddSpoolWizard() {
         return self.isU1RfidFlow() && !self.weighingSkipped();
     });
 
+    /** Leaves the weight step without a scale reading. */
     self.skipWeighing = function () {
         self.weighingSkipped(true);
     };
@@ -691,6 +701,7 @@ function SpoolManagerAddSpoolWizard() {
 
     ///////////////////////////////////////////////////////////////////////////////////// NAVIGATION
 
+    /** Validates the current step and moves to the next one. */
     self.goNext = function () {
         if (!self.canGoNext()) {
             return;
@@ -702,6 +713,7 @@ function SpoolManagerAddSpoolWizard() {
         self._enterCurrentStep();
     };
 
+    /** Moves to the previous step. */
     self.goBack = function () {
         if (!self.canGoBack()) {
             return;
@@ -739,9 +751,11 @@ function SpoolManagerAddSpoolWizard() {
 
     ///////////////////////////////////////////////////////////////////////////////////// WEIGHING
 
-    // A brand new spool on the scale reads as spool core + filament, which is exactly what
-    // totalCombinedWeight means. (The equivalent backend conversion for spools already in use
-    // lives in _applyMeasuredGrossWeight; the wizard only ever creates fresh spools.)
+    /**
+     * A brand new spool on the scale reads as spool core + filament, which is exactly what
+     * totalCombinedWeight means. (The equivalent backend conversion for spools already in use
+     * lives in _applyMeasuredGrossWeight; the wizard only ever creates fresh spools.)
+     */
     self.applyMeasuredWeight = function () {
         if (self.octoScaleWeighing == null) {
             return;
@@ -754,6 +768,7 @@ function SpoolManagerAddSpoolWizard() {
         self._syncFilamentWeight();
     };
 
+    /** Starts or stops the live OctoScale reading. */
     self.toggleWeighing = function () {
         if (self.octoScaleWeighing != null) {
             self.octoScaleWeighing.toggle();
@@ -768,8 +783,10 @@ function SpoolManagerAddSpoolWizard() {
         return self.templateSpools().length > 0;
     });
 
-    // Prefill from a template spool. Everything that describes a *specific physical spool*
-    // (ids, usage, dates) is dropped - only the product description is copied.
+    /**
+     * Prefill from a template spool. Everything that describes a *specific physical spool*
+     * (ids, usage, dates) is dropped - only the product description is copied.
+     */
     self.applyTemplateSpool = function (templateSpoolItem) {
         if (templateSpoolItem == null) {
             return;
@@ -828,6 +845,7 @@ function SpoolManagerAddSpoolWizard() {
         self.selectedTemplateSpool(templateSpoolItem);
     };
 
+    /** Forgets the template spool the wizard was prefilled from. */
     self.clearTemplateSelection = function () {
         self.selectedTemplateSpool(null);
     };
@@ -904,8 +922,10 @@ function SpoolManagerAddSpoolWizard() {
 
     ///////////////////////////////////////////////////////////////////////////////// VENDOR TAG
 
-    // Copies the values read off a vendor tag into the wizard, then moves on. Only ever on
-    // an explicit click - the read result is a suggestion.
+    /**
+     * Copies the values read off a vendor tag into the wizard, then moves on. Only ever on
+     * an explicit click - the read result is a suggestion.
+     */
     self.applyReadTagValues = function () {
         if (self.octoScaleTagWriter == null) {
             return;
@@ -1098,9 +1118,11 @@ function SpoolManagerAddSpoolWizard() {
 
     ////////////////////////////////////////////////////////////////////////////////// DERIVED WEIGHT
 
-    // The backend stores totalWeight (filament only) and spoolWeight (empty core) separately,
-    // while the wizard asks for the combined weight that a scale actually shows. Keep the
-    // filament share in sync so the created spool has sensible values in every field.
+    /**
+     * The backend stores totalWeight (filament only) and spoolWeight (empty core) separately,
+     * while the wizard asks for the combined weight that a scale actually shows. Keep the
+     * filament share in sync so the created spool has sensible values in every field.
+     */
     self.totalCombinedWeightChanged = function () {
         self._syncFilamentWeight();
         return true;
@@ -1149,6 +1171,13 @@ function SpoolManagerAddSpoolWizard() {
 
     ////////////////////////////////////////////////////////////////////////////////////// REVIEW
 
+    /**
+     * One row of the review step.
+     *
+     * @param {string} label - Field label.
+     * @param {*} value - Value to show.
+     * @returns {Object} Row.
+     */
     var reviewEntry = function (label, value) {
         if (value === null || value === undefined || ("" + value).trim().length === 0) {
             return null;
@@ -1242,6 +1271,7 @@ function SpoolManagerAddSpoolWizard() {
 
     ///////////////////////////////////////////////////////////////////////////////////////// SAVE
 
+    /** Creates the spool and, with an OctoScale, moves on to writing its tag. */
     self.saveSpool = function () {
         if (self.isSaving() || self.createdDatabaseId() != null) {
             return;
@@ -1332,16 +1362,24 @@ function SpoolManagerAddSpoolWizard() {
         );
     };
 
+    /** Closes the wizard without writing a tag. */
     self.skipTagWriting = function () {
         self.closeDialog(true);
     };
 
+    /** Closes the wizard once the tag is written. */
     self.finishAfterTagWriting = function () {
         self.closeDialog(true);
     };
 
     ///////////////////////////////////////////////////////////////////////////////// DIALOG HANDLING
 
+    /**
+     * Keeps the API client and the plugin settings.
+     *
+     * @param {Object} apiClient - SpoolManagerExtendedAPIClient.
+     * @param {Object} pluginSettings - The plugin's settings observables.
+     */
     self.initBinding = function (apiClient, pluginSettings) {
         self.apiClient = apiClient;
         self.pluginSettings = pluginSettings;
@@ -1459,8 +1497,14 @@ function SpoolManagerAddSpoolWizard() {
         });
     };
 
+    /** Nothing to do after binding; kept for the shared dialog interface. */
     self.afterBinding = function () {};
 
+    /**
+     * Takes the vendor, material and color catalogs for the suggestions.
+     *
+     * @param {Object} allCatalogs - `materials`, `vendors` and `colors`.
+     */
     self.updateCatalogs = function (allCatalogs) {
         self.catalogs = allCatalogs;
         if (self.catalogs != null) {
@@ -1482,10 +1526,21 @@ function SpoolManagerAddSpoolWizard() {
         }
     };
 
+    /**
+     * Takes the template spools offered as a starting point.
+     *
+     * @param {Object[]} templateSpoolItems - Template SpoolItems.
+     */
     self.updateTemplateSpools = function (templateSpoolItems) {
         self.templateSpools(templateSpoolItems || []);
     };
 
+    /**
+     * Opens the wizard at its first step.
+     *
+     * @param {function(boolean)} closeDialogHandler - Called on close; true when a spool was saved.
+     * @param {Object} [u1RfidContext] - Snapmaker U1 channel and tag that started the wizard.
+     */
     self.showDialog = function (closeDialogHandler, u1RfidContext) {
         self.closeDialogHandler = closeDialogHandler;
         self.u1RfidContext(u1RfidContext || null);
@@ -1559,6 +1614,11 @@ function SpoolManagerAddSpoolWizard() {
         });
     };
 
+    /**
+     * Closes the wizard and stops the scale and reader polling.
+     *
+     * @param {boolean} wasSaved - Whether a spool was created.
+     */
     self.closeDialog = function (wasSaved) {
         self.octoScaleWeighing.stop();
         self.octoScaleTagWriter.stop();
@@ -1569,6 +1629,7 @@ function SpoolManagerAddSpoolWizard() {
         }
     };
 
+    /** Closes the wizard without saving. */
     self.cancelDialog = function () {
         self.closeDialog(false);
     };

@@ -1,15 +1,27 @@
-// Modernisation of this file (const over var, async/await, extracted settings-reset
-// helper, simplified jQuery selectors) and the idea of asking for confirmation before
-// resetting were adopted from mdziekon/OctoPrint-SpoolManager PR #19 (GH-18).
-//
-// The implementation deliberately differs from that PR: his fork's backend exposes
-// "isResetSettingsEnabled" and "resetSettings" actions and persists the reset server-side,
-// whereas this fork only exposes "getDefaultSettings" and resets in-memory observables that
-// the user still has to save. The button-gating request from PR #19 is therefore omitted,
-// and the confirmation wording reflects the non-persistent semantics.
-//
-// Trying to use OctoPrint's showConfirmationDialog() here instead of the PR's plain confirm()
-// does not work — see the comment at the reset button's click handler below.
+/**
+ * "Reset Settings" button of the plugin's settings page.
+ *
+ * Author: Ajimaru, based on work of OllisGit
+ * License: AGPLv3
+ */
+
+/**
+ * Modernisation of this file (const over var, async/await, extracted settings-reset
+ * helper, simplified jQuery selectors) and the idea of asking for confirmation before
+ * resetting were adopted from mdziekon/OctoPrint-SpoolManager PR #19 (GH-18).
+ *
+ * The implementation deliberately differs from that PR: his fork's backend exposes
+ * "isResetSettingsEnabled" and "resetSettings" actions and persists the reset server-side,
+ * whereas this fork only exposes "getDefaultSettings" and resets in-memory observables that
+ * the user still has to save. The button-gating request from PR #19 is therefore omitted,
+ * and the confirmation wording reflects the non-persistent semantics.
+ *
+ * Trying to use OctoPrint's showConfirmationDialog() here instead of the PR's plain confirm()
+ * does not work — see the comment at the reset button's click handler below.
+ *
+ * @constructor
+ * @param {Object} pluginSettings - The plugin's settings observables.
+ */
 function SpoolManagerExtendedResetSettingsUtilV3(pluginSettings) {
     const pluginSettingsFromPlugin = pluginSettings;
 
@@ -64,6 +76,13 @@ function SpoolManagerExtendedResetSettingsUtilV3(pluginSettings) {
         });
     };
 
+    /**
+     * Shows the button on this plugin's settings page and binds it: after asking, it fills
+     * the defaults into the dialog; nothing is stored until the user saves.
+     *
+     * @param {string} PLUGIN_ID_string - Plugin identifier.
+     * @param {Function} mapSettingsToViewModel_function - Applies the loaded defaults to the view model.
+     */
     this.assignResetSettingsFeature = function (
         PLUGIN_ID_string,
         mapSettingsToViewModel_function

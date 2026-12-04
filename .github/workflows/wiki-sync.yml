@@ -1,0 +1,60 @@
+name: Wiki sync
+
+# Publishes docs/*.md and a generated code reference to the GitHub wiki, from the
+# release and the development branch alike; the last push wins.
+# docs/ is the source of truth: direct wiki edits to these pages are overwritten.
+on:
+  push:
+    branches: [main, master, dev, testing]
+    paths:
+      - "docs/*.md"
+      - "assets/img/**"
+      - "octoprint_*/**"
+      - ".github/scripts/build_wiki.py"
+      - ".github/workflows/wiki-sync.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # The wiki is a second git repo; two syncs pushing at once would race.
+  group: wiki-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync wiki
+    runs-on: ubuntu-latest
+    permissions:
+      # Pushing to this repository's wiki needs write access.
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Clone wiki
+        env:
+          # A PAT in WIKI_TOKEN overrides the job token if GitHub refuses it.
+          WIKI_TOKEN: ${{ secrets.WIKI_TOKEN || github.token }}
+        run: |
+          git clone --depth 1 \
+            "https://x-access-token:${WIKI_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" wiki
+
+      - name: Build pages
+        run: python3 .github/scripts/build_wiki.py wiki > pages.txt
+
+      - name: Commit and push
+        working-directory: wiki
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Stage only the built pages; Home, _Sidebar and _Footer live only in the wiki.
+          while read -r page; do git add -- "$page"; done < ../pages.txt
+          if git diff --staged --quiet; then
+            echo "Wiki already up to date."
+            exit 0
+          fi
+          git commit -m "docs: sync from ${GITHUB_SHA}"
+          git push

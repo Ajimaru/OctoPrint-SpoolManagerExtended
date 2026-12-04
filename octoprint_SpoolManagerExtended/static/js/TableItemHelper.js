@@ -1,8 +1,21 @@
 /**
- * loadItemsFunction,
- * defaultPageSize,
- * defaultSortColumn,
- * defaultFilterName
+ * Paging, sorting, filtering and catalogs of the spool table.
+ *
+ * Author: Ajimaru, based on work of OllisGit
+ * License: AGPLv3
+ */
+
+/**
+ * Keeps the table state, stores it per browser and asks for the matching items whenever it
+ * changes.
+ *
+ * @constructor
+ * @param {Function} loadItemsFunction - Called with the query and the observables for the
+ *     items and the counts, which it fills.
+ * @param {number} defaultPageSize - Rows per page.
+ * @param {string} defaultSortColumn - Column sorted by.
+ * @param {string} defaultFilterName - Result filter.
+ * @param {string} storageKeyPrefix - Prefix of the browser storage keys.
  */
 function SpoolManagerExtendedTableItemHelper(
     loadItemsFunction,
@@ -99,8 +112,10 @@ function SpoolManagerExtendedTableItemHelper(
         // return selectedItems;
     };
 
-    // Builds the query object describing the current sort/filter state.
-    // Reused by the table loader and by external consumers (e.g. inventory report export).
+    /**
+     * Builds the query object describing the current sort/filter state.
+     * Reused by the table loader and by external consumers (e.g. inventory report export).
+     */
     self.buildTableQuery = function () {
         var from = Math.max(self.currentPage() * self.pageSize(), 0);
         var to = self.pageSize();
@@ -200,20 +215,27 @@ function SpoolManagerExtendedTableItemHelper(
     });
 
     // ################################################################################################ public functions
+    /** Loads the items for the current query again. */
     self.reloadItems = function () {
         self._loadItems();
     };
 
-    // first SpoolManager-tab show with lazy table loading: allow loads and fetch now
+    /** first SpoolManager-tab show with lazy table loading: allow loads and fetch now */
     self.enableLoadingAndReload = function () {
         self.isLoadingEnabled = true;
         self._loadItems();
     };
 
+    /** Clears the text filter and reloads. */
     self.clearFilterTextQuery = function () {
         self.filterTextQuery("");
     };
 
+    /**
+     * Replaces the material, vendor and color catalogs and keeps the filters selecting all of them.
+     *
+     * @param {Object} catalogs - `materials`, `vendors` and `colors`.
+     */
     self.updateCatalogs = function (catalogs) {
         // Guard against a response without catalogs (e.g. a failed/partial load): otherwise
         // accessing catalogs["materials"] throws and breaks the whole tab rendering.
@@ -277,6 +299,11 @@ function SpoolManagerExtendedTableItemHelper(
         }
     });
     // ############################################## SORTING
+    /**
+     * Sorts by a column; the same column again flips the order.
+     *
+     * @param {string} newSortColumn - Column name.
+     */
     self.changeSortOrder = function (newSortColumn) {
         if (newSortColumn == self.sortColumn()) {
             // toggle
@@ -293,6 +320,12 @@ function SpoolManagerExtendedTableItemHelper(
         self._loadItems();
     };
 
+    /**
+     * Label of the sort order next to a column.
+     *
+     * @param {string} sortColumn - Column name.
+     * @returns {string} Label, empty for other columns.
+     */
     self.sortOrderLabel = function (sortColumn) {
         if (sortColumn == self.sortColumn()) {
             // toggle
@@ -306,12 +339,23 @@ function SpoolManagerExtendedTableItemHelper(
     };
 
     // ############################################## FILTERING
+    /**
+     * Sets the result filter and reloads from the first page.
+     *
+     * @param {string} newFilterName - Filter name.
+     */
     self.changeFilter = function (newFilterName) {
         self.selectedFilterName(newFilterName);
         self.currentPage(0);
         self._loadItems();
     };
 
+    /**
+     * Switches a state filter on or off; `noTemplates` and `onlyTemplates` exclude each other.
+     *
+     * @param {string} newFilterName - `hideEmptySpools`, `hideInactiveSpools`, `noTemplates` or
+     *     `onlyTemplates`.
+     */
     self.toggleFilter = function (newFilterName) {
         if (self.selectedFilterNameArrayKO().includes(newFilterName)) {
             self.selectedFilterNameArrayKO.remove(newFilterName);
@@ -329,6 +373,12 @@ function SpoolManagerExtendedTableItemHelper(
         self._loadItems();
     };
 
+    /**
+     * Whether a filter is active.
+     *
+     * @param {string} filterName - Filter name.
+     * @returns {boolean} True when selected.
+     */
     self.isFilterSelected = function (filterName) {
         // return self.selectedFilterName() == filterName;
         return self.selectedFilterNameArrayKO().includes(filterName);
@@ -348,6 +398,12 @@ function SpoolManagerExtendedTableItemHelper(
     // "select/deselect all" checkbox drives the selection directly via its write().
     // Adopted from mdziekon PR #15.
 
+    /**
+     * Label of a catalog filter: `(all)` or how many entries are selected.
+     *
+     * @param {string} filterLabelName - `material`, `vendor` or `color`.
+     * @returns {string} Label.
+     */
     self.buildFilterLabel = function (filterLabelName) {
         if ("color" == filterLabelName) {
             return SPOOLMANAGER_UTILS.buildFilterSelectionsCounter(
@@ -374,16 +430,23 @@ function SpoolManagerExtendedTableItemHelper(
     };
 
     // ############################################## PAGING
+    /**
+     * Shows a page of the table.
+     *
+     * @param {number} newPage - Page number, from 0.
+     */
     self.changePage = function (newPage) {
         if (newPage < 0 || newPage > self.lastPage()) return;
         self.currentPage(newPage);
     };
 
+    /** Shows the previous page. */
     self.prevPage = function () {
         if (self.currentPage() > 0) {
             self.currentPage(self.currentPage() - 1);
         }
     };
+    /** Shows the next page. */
     self.nextPage = function () {
         if (self.currentPage() < self.lastPage()) {
             self.currentPage(self.currentPage() + 1);

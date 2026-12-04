@@ -1,131 +1,72 @@
 <!-- markdownlint-disable MD033 MD041 -->
 <p align="center">
-  <img
-    src="assets/img/spoolmanagerextended.svg"
-    alt="SpoolManagerExtended logo"
-    width="64"
-    height="64"
-  />
+  <img src="assets/img/spoolmanagerextended.svg" alt="OctoPrint‑SpoolManagerExtended icon" width="96" />
 </p>
-<h1 align="center">OctoPrint-SpoolManagerExtended</h1>
+<h1 align="center">OctoPrint‑SpoolManagerExtended</h1>
 <!-- markdownlint-enable MD033 MD041 -->
 
-[![License][badge-license]](LICENSE.txt)
-[![Python][badge-python]](https://python.org)
-[![OctoPrint][badge-octoprint]](https://octoprint.org)
-[![OctoScale][badge-octoscale]](https://github.com/Ajimaru/OctoScale)
-[![Latest Release][badge-release]](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/releases/latest)
-[![Pre-release][badge-prerelease]](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/releases)
-[![Downloads][badge-downloads]](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/releases)
-[![Made with Love][badge-love]](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended)
+[![License](https://img.shields.io/github/license/Ajimaru/OctoPrint-SpoolManagerExtended?style=flat-square&logo=gnu&logoColor=white)](LICENSE.txt)
+[![Python](https://img.shields.io/badge/python-3.9--3.15-blue?style=flat-square&logo=python&logoColor=white)](https://www.python.org)
+[![OctoPrint](https://img.shields.io/badge/OctoPrint-2.0.0%2B-blue?style=flat-square&logo=octoprint&logoColor=white)](https://octoprint.org)
+[![OctoScale](https://img.shields.io/badge/OctoScale-0.0.6%2B-blue?style=flat-square&logo=espressif&logoColor=white)](https://github.com/Ajimaru/OctoScale/releases)
+[![Release](https://img.shields.io/github/v/release/Ajimaru/OctoPrint-SpoolManagerExtended?sort=semver&style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/releases/latest)
+[![Pre-release](https://img.shields.io/github/v/release/Ajimaru/OctoPrint-SpoolManagerExtended?include_prereleases&sort=semver&label=pre-release&style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/releases)
+[![Downloads](https://img.shields.io/github/downloads/Ajimaru/OctoPrint-SpoolManagerExtended/total?style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/releases)
+[![Made with Love](https://img.shields.io/badge/made_with-%E2%9D%A4%EF%B8%8F-ff69b4?style=flat-square)](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended)
 
-[badge-license]: https://img.shields.io/github/license/Ajimaru/OctoPrint-SpoolManagerExtended?style=flat-square&logo=gnu&logoColor=white
-[badge-python]: https://img.shields.io/badge/python-3.9--3.15-blue.svg?style=flat-square&logo=python&logoColor=white
-[badge-octoprint]: https://img.shields.io/badge/OctoPrint-2.0.0%2B-blue.svg?style=flat-square&logo=octoprint&logoColor=white
-[badge-octoscale]: https://img.shields.io/badge/OctoScale-v0.0.6%2B-blue.svg?style=flat-square&logo=espressif&logoColor=white
-[badge-release]: https://img.shields.io/github/v/release/Ajimaru/OctoPrint-SpoolManagerExtended?style=flat-square&logo=github&logoColor=white
-[badge-prerelease]: https://img.shields.io/github/v/release/Ajimaru/OctoPrint-SpoolManagerExtended?include_prereleases&label=prerelease&style=flat-square&logo=github&logoColor=white
-[badge-downloads]: https://img.shields.io/github/downloads/Ajimaru/OctoPrint-SpoolManagerExtended/total.svg?style=flat-square&logo=github&logoColor=white
-[badge-love]: https://img.shields.io/badge/made_with-%E2%9D%A4%EF%B8%8F-ff69b4?style=flat-square
+**Manages your filament spools and books what every print uses, per tool and per connector.**\
+**Weigh spools and write NFC tags with OctoScale, scan QR codes and read vendor RFID tags.**
 
-An OctoPrint plugin that manages spool information (filament type, color, remaining weight, RFID/QR tagging, and more) and stores it in a database (SQLite by default; MySQL/PostgreSQL supported experimentally).
+<!-- markdownlint-disable MD033 -->
+<p align="center">
+  <img src="assets/img/spool-table.png" width="588" alt="Spool table with colors, materials, remaining and used weight">
+  <br>
+  <em>Spool table – every spool with color, material, remaining and used filament</em>
+</p>
 
-## Disclaimer
+<br>
+
+<p align="center">
+  <img src="assets/img/edit-spool.png" width="640" alt="Edit dialog of a spool with a live OctoScale weight reading">
+  <br>
+  <em>Edit dialog – spool fields with a live OctoScale reading and NFC tag writing</em>
+</p>
+
+<!-- markdownlint-enable MD033 -->
+
+## Highlights
+
+- 🧵 **Spool inventory** – vendor, material, colors, weights, temperatures, cost and notes
+- 📉 **Automatic usage** – per tool for serial, Klipper (Moonraker) and Bambu printers
+- ⚖️ **OctoScale** – weigh spools live and write OpenSpool, OpenPrintTag or TigerTag NFC tags
+- 🏷️ **RFID and QR** – read vendor tags, Snapmaker U1 channels, scan a QR code to select a spool
+- 🛑 **Print start check** – confirms spools and warns when filament runs short
+- 📚 **SpoolmanDB catalogs** – vendors, materials and temperature suggestions
+- 🏠 **MQTT and Home Assistant** – selected spool per tool with autodiscovery
+
+## About this fork
+
+Forked from [WildRikku/OctoPrint-SpoolManager](https://github.com/WildRikku/OctoPrint-SpoolManager), based on the original\
+[OctoPrint-SpoolManager](https://github.com/OllisGit/OctoPrint-SpoolManager) by **OllisGit**, with contributions from **dojohnso** and **mdziekon**.
+
+> [!NOTE]
+> I maintain this fork for my own printer setup with the help of
+> AI, and if it helps others, even better. I have tested my changes to the best of my
+> knowledge and ability; every change runs through an automated test suite, CI and security scanning
+> (CodeQL, secret scanning). Disclosed here per the OctoPrint plugin guidelines. Issues
+> and discussions are welcome.
+
+## Installation
 
 > [!CAUTION]
-> **About the codebase.** This is a personal project, in an early development stage,
+> This is a personal project, in an early development stage,
 > and I make no guarantees about its functionality or safety.
 > It has not been fully tested and should not be used in production environments.
 > **Use at your own risk.**
 
-> [!NOTE]
-> **About this project.** I built this for my own printer setup with AI,
-> and if it helps others, even better.
-> I have tested it to the best of my knowledge and
-> ability, and every change is backed by an automated test suite, CI, and
-> security scans (Bandit, CodeQL). Disclosed here per the OctoPrint plugin guidelines.
-> Issues and PRs are welcome.
-
-## Origin
-
-This plugin is a fork descending from:
-
-- [OllisGit/OctoPrint-SpoolManager](https://github.com/OllisGit/OctoPrint-SpoolManager) — original project
-- [WildRikku/OctoPrint-SpoolManager](https://github.com/WildRikku/OctoPrint-SpoolManager) — fork this repository is based on
-
-With contributions merged in from:
-
-- [dojohnso/OctoPrint-SpoolManager](https://github.com/dojohnso/OctoPrint-SpoolManager)
-- [mdziekon/OctoPrint-SpoolManager](https://github.com/mdziekon/OctoPrint-SpoolManager)
-
-Original READMEs from these projects are archived in [docs/original-readmes/](docs/original-readmes/).
-
-## Features
-
-- Spool tracking with vendor/material/color catalogs, sourced from [SpoolmanDB](https://github.com/Donkie/SpoolmanDB)
-- Automatic filament consumption tracking per print, with fallbacks for connectors that don't report it directly
-- RFID and QR tagging: scan a spool to select it, or write vendor tags for supported readers
-- [OctoScale](https://github.com/Ajimaru/OctoScale) support: weigh spools and read/write NFC tags on a connected scale
-- MQTT / Home Assistant discovery for exposing spool data to your smart home (see [MQTT](#mqtt))
-- Moonraker/Klipper and Bambu connector support (Snapmaker U1, A1 mini, and similar)
-- Inventory reports exportable as PDF or XLSX
-- Migration tools for moving spools and settings over from the original SpoolManager plugin
-
-> [!TIP]
-> **Get the full experience with [OctoScale](https://github.com/Ajimaru/OctoScale).**
-> This plugin's weighing, NFC read/write, and scale-triggered spool workflows are
-> built around it — without a companion scale, those features stay unused.
-
-## MQTT
-
-Read-only: the selected spool of every tool goes to the broker of the
-[OctoPrint-MQTT](https://plugins.octoprint.org/plugins/mqtt/) plugin, and nothing received over
-MQTT changes a spool. The settings tab *MQTT* looks and works the same in
-SpoolManagerExtended, TempETA and MaintenanceManagerProPlus; MQTT is **off** by default.
-
-- **Base topic** (default `octoprint/plugin/SpoolManagerExtended`), **Append the instance
-  name** (default on) and **Instance name**: the name is taken from *Settings › Appearance ›
-  Title* on the first start, the host name without one. It must be unique on the broker.
-  *Active topics* shows the result; the status line at the top shows whether OctoPrint-MQTT
-  is installed, whether the broker takes the messages and how many entities Home Assistant got.
-- **QoS** (0–2), **Retain state messages** (default on) and **Minimum interval** (default 0 s,
-  every change at once): with many weight readings, from a scale for example, only the latest
-  value per tool goes out, at most once per interval.
-- **Announce as a Home Assistant device** and the **discovery prefix** (default
-  `homeassistant`): each OctoPrint instance becomes the device *SpoolManager (instance)* with
-  spool, material, color and remaining weight per tool.
-
-`<t>` is `<base topic>/<instance>`, the instance name in lower case with `_` for spaces and
-other characters, or the base topic alone without the instance name:
-
-| Topic | Retained | Content |
-| --- | --- | --- |
-| `<t>/tool<n>` | as set | the spool of tool *n* |
-| `<t>/status` | always | `online` while OctoPrint runs, `offline` after it stopped |
-
-```json
-{"spoolName": "Galaxy black", "material": "PLA", "colorName": "Black", "remainingWeight": 812.3,
- "databaseId": 7, "toolIndex": 0, "instance": "k9"}
-```
-
-The entities of a tool are available while OctoPrint runs and the tool has a spool selected.
-They are announced again when Home Assistant or the broker restarts, and the entities of
-tools the printer no longer has are removed. After a crash or a power cut they stay available
-until OctoPrint is back. Home Assistant must use the same broker as OctoPrint-MQTT, directly
-or through a bridge.
-
-## Requirements
-
-- **OctoPrint 2.0.0 or newer.** The OctoPrint 1.x branch is **not supported**: the plugin
-  will not load on a 1.x core.
-- **Python 3.9 to 3.15**, the versions OctoPrint 2.x runs on.
-
-## Installation
-
 > [!WARNING]
-> Create a backup of your OctoPrint instance before installing this
-> plugin, and read the [migrating from SpoolManager](#migrating-from-spoolmanager) section
-> below if you are already using that plugin.
+> Back up OctoPrint before installing. Coming from SpoolManager? Read the
+> [migration notes](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/wiki/User-Guide#migrating-from-spoolmanager) first.
 
 In OctoPrint, open **Settings → Plugin Manager → Get More…**, paste this URL
 under **… from URL**, click **Install** and restart OctoPrint:
@@ -138,30 +79,14 @@ The link always installs the newest stable release; updates then arrive through
 OctoPrint's Software Update. Pre-releases and older versions are on the
 [releases page](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/releases).
 
-## Migrating from SpoolManager
+## Documentation
 
-Because this plugin has its own identifier, OctoPrint treats it as a separate plugin: it
-starts with an empty database and default settings, and an existing SpoolManager install
-is left completely untouched. Nothing is migrated automatically — you decide what to take
-over, and when.
+Configuration, usage and development notes live in the **[wiki](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/wiki)**:
 
-Both migrations are found in the plugin settings, each behind a dialog that shows what
-would happen before anything is written:
-
-- **Spools** — *Storage* → *Migrate database from SpoolManager*. Previews the spools in
-  the old database, then lets you pick which files to copy.
-- **Settings** — *General* → *Migrate settings*. Compares every setting side by side and
-  preselects the ones that differ, so you tick off exactly what to adopt.
-
-Files are **copied**, never moved, so the old installation stays intact and usable as a
-fallback. Each migration can be reversed with its own *Undo* button.
-
-Two things worth knowing:
-
-- Afterwards, **disable the old SpoolManager plugin** — with both active they work on the
-  same data.
-- The migrated database uses an older scheme, so *Storage* will ask for a scheme upgrade.
-  That is expected, and a separate step with its own backup.
+- [Configuration](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/wiki/Configuration) – all ten settings tabs, OctoScale and RFID
+- [User Guide](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/wiki/User-Guide) – sidebar, table, wizard, edit dialog, printing and migration
+- [MQTT](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/wiki/MQTT) – topics, payload and Home Assistant discovery
+- [Development Guide](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/wiki/Development-Guide) – architecture, hooks, REST API and code reference
 
 ## Code of Conduct
 
@@ -169,6 +94,68 @@ This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md).
 
 ## License
 
-AGPLv3 — see [LICENSE.txt](LICENSE.txt).
+AGPL-3.0 – see [LICENSE.txt](LICENSE.txt). Some vendor tag parsers are ported or derived from
+third-party projects under their own licenses – see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-Some vendor tag parsers are ported or derived from third-party projects under their own licenses — see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+## Support
+
+- 🐛 [Issues](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/issues) – bug reports and feature requests
+- 💬 [Discussions](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/discussions) – questions, ideas and show-and-tell
+
+## 100% Badge Coverage
+
+Every status and quality badge of this project, grouped by topic.
+
+<!-- markdownlint-disable MD033 -->
+<details>
+<summary>Show all badges</summary>
+
+### 🏗️ Build & Test
+
+[![CI](https://img.shields.io/github/actions/workflow/status/Ajimaru/OctoPrint-SpoolManagerExtended/ci.yml?branch=main&style=flat-square&label=CI&logo=githubactions&logoColor=white)](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/actions/workflows/ci.yml?query=branch%3Amain)
+[![CodeQL](https://img.shields.io/github/actions/workflow/status/Ajimaru/OctoPrint-SpoolManagerExtended/codeql.yml?branch=main&style=flat-square&label=CodeQL&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/actions/workflows/codeql.yml?query=branch%3Amain)
+[![Release](https://img.shields.io/github/actions/workflow/status/Ajimaru/OctoPrint-SpoolManagerExtended/release.yaml?style=flat-square&label=release&logo=githubactions&logoColor=white)](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/actions/workflows/release.yaml)
+[![Wiki sync](https://img.shields.io/github/actions/workflow/status/Ajimaru/OctoPrint-SpoolManagerExtended/wiki-sync.yml?branch=main&style=flat-square&label=wiki&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/actions/workflows/wiki-sync.yml?query=branch%3Amain)
+
+### 🧪 Code Quality
+
+[![Code style: Ruff](https://img.shields.io/badge/code%20style-ruff-261230?style=flat-square&logo=ruff&logoColor=D7FF64)](https://github.com/astral-sh/ruff)
+[![Imports: isort](https://img.shields.io/badge/%20imports-isort-%231674b1?style=flat-square&labelColor=ef8336&logo=python&logoColor=white)](https://pycqa.github.io/isort/)
+[![Code style: prettier](https://img.shields.io/badge/code_style-prettier-ff69b4?style=flat-square&logo=prettier&logoColor=white)](https://github.com/prettier/prettier)
+[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?style=flat-square&logo=pre-commit&logoColor=white)](https://pre-commit.com/)
+[![Codacy](https://img.shields.io/codacy/grade/8a387024fa01435788fbcd25c15fa49f?style=flat-square&logo=codacy&logoColor=white)](https://app.codacy.com/gh/Ajimaru/OctoPrint-SpoolManagerExtended/dashboard)
+[![Coverage](https://img.shields.io/codecov/c/github/Ajimaru/OctoPrint-SpoolManagerExtended?style=flat-square&logo=codecov&logoColor=white)](https://codecov.io/gh/Ajimaru/OctoPrint-SpoolManagerExtended)
+
+### 🔄 Release
+
+[![Versioning: PEP 440](https://img.shields.io/badge/versioning-PEP%20440-blue?style=flat-square&logo=python&logoColor=white)](https://peps.python.org/pep-0440/)
+[![Release date](https://img.shields.io/github/release-date/Ajimaru/OctoPrint-SpoolManagerExtended?style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/releases)
+[![Maintenance](https://img.shields.io/maintenance/yes/2026?style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/graphs/commit-activity)
+
+### 📊 Activity
+
+[![Open issues](https://img.shields.io/github/issues/Ajimaru/OctoPrint-SpoolManagerExtended?style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/issues?q=is%3Aissue%20state%3Aopen)
+[![Closed issues](https://img.shields.io/github/issues-closed-raw/Ajimaru/OctoPrint-SpoolManagerExtended?style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/issues?q=is%3Aissue%20state%3Aclosed)
+[![Open PRs](https://img.shields.io/github/issues-pr/Ajimaru/OctoPrint-SpoolManagerExtended?style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/pulls?q=is%3Apr%20is%3Aopen)
+[![Closed PRs](https://img.shields.io/github/issues-pr-closed/Ajimaru/OctoPrint-SpoolManagerExtended?style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/pulls?q=is%3Apr%20is%3Aclosed)
+[![Last commit](https://img.shields.io/github/last-commit/Ajimaru/OctoPrint-SpoolManagerExtended/main?style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/commits/main)
+[![Commit activity](https://img.shields.io/github/commit-activity/y/Ajimaru/OctoPrint-SpoolManagerExtended?style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/graphs/commit-activity)
+[![Contributors](https://img.shields.io/github/contributors/Ajimaru/OctoPrint-SpoolManagerExtended?style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/graphs/contributors)
+
+### 🧾 Metadata
+
+![Code size](https://img.shields.io/github/languages/code-size/Ajimaru/OctoPrint-SpoolManagerExtended?style=flat-square&logo=github&logoColor=white)
+[![Security policy](https://img.shields.io/badge/security-policy-blue?style=flat-square&logo=github&logoColor=white)](SECURITY.md)
+![Languages](https://img.shields.io/github/languages/count/Ajimaru/OctoPrint-SpoolManagerExtended?style=flat-square&logo=github&logoColor=white)
+![Top language](https://img.shields.io/github/languages/top/Ajimaru/OctoPrint-SpoolManagerExtended?style=flat-square&logo=github&logoColor=white)
+
+</details>
+<!-- markdownlint-enable MD033 -->
+
+---
+
+![Stars](https://img.shields.io/github/stars/Ajimaru/OctoPrint-SpoolManagerExtended?style=social&logo=github)
+![Forks](https://img.shields.io/github/forks/Ajimaru/OctoPrint-SpoolManagerExtended?style=social&logo=github)
+![Watchers](https://img.shields.io/github/watchers/Ajimaru/OctoPrint-SpoolManagerExtended?style=social&logo=github)
+
+**Like this plugin?** ⭐ Star the repo and share it with the OctoPrint community!

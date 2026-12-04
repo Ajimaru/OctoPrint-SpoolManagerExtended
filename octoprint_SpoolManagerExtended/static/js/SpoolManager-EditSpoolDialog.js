@@ -1,3 +1,11 @@
+/**
+ * Spool edit dialog: fields in simple and full view, weight calculation, OctoScale
+ * weighing and tags, Snapmaker U1 tags, templates, copy, delete and select for printing.
+ *
+ * Author: Ajimaru, based on work of OllisGit
+ * License: AGPLv3
+ */
+
 // Custom binding for <input type="number"> fields.
 // Problem: a native number input reports an empty string via its `.value` when the
 // user types garbage (e.g. "12abc") or pastes non-numeric text, so the plain knockout
@@ -8,6 +16,10 @@
 // field invalid (red border + message) and registers it in a shared set so the Save
 // button can be blocked while anything is invalid.
 ko.bindingHandlers.numberField = {
+    /**
+     * Binds a number input: marks typed or pasted garbage as invalid instead of letting it
+     * vanish, and registers the field so Save stays blocked while it is invalid.
+     */
     init: function (element, valueAccessor, allBindings, viewModel, bindingContext) {
         var options = valueAccessor();
         var observable = options.value; // optional: only written in standalone mode
@@ -132,7 +144,11 @@ ko.bindingHandlers.numberField = {
     }
 };
 
-// Dialog functionality
+/**
+ * Edit dialog of one spool, also used to add a spool the classic way.
+ *
+ * @constructor
+ */
 function SpoolManagerExtendedEditSpoolDialog() {
     var self = this;
 
@@ -311,6 +327,11 @@ function SpoolManagerExtendedEditSpoolDialog() {
             })
         );
     };
+    /**
+     * Takes a vendor from the catalog suggestions.
+     *
+     * @param {string} vendor - Vendor name.
+     */
     self.selectVendor = function (vendor) {
         self.spoolItemForEditing.vendor(vendor);
         return false;
@@ -483,6 +504,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
             self._suppressSimpleModePersist = false;
         }
     };
+    /** Switches between the simple and the full view. */
     this.toggleSimpleMode = function () {
         self.simpleMode(!self.simpleMode());
     };
@@ -561,12 +583,13 @@ function SpoolManagerExtendedEditSpoolDialog() {
         }, 300);
     };
 
-    // Warning-dialog actions
+    /** Warning-dialog actions */
     this.switchToFullViewFromWarning = function () {
         // an explicit switch here IS a user choice -> persist it
         self.simpleMode(false);
         $("#dialog_simplemode_warning").modal("hide");
     };
+    /** Closes the hidden fields warning and stays in the simple view. */
     this.stayInSimpleViewFromWarning = function () {
         $("#dialog_simplemode_warning").modal("hide");
     };
@@ -613,6 +636,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
     // first time was treated as one being set up - silently rewriting its initial weight.
     // Hence two explicit buttons instead of a guess.
 
+    /** Starts or stops the live OctoScale reading. */
     this.toggleOctoScaleWeighing = function () {
         if (self.octoScaleWeighing != null) {
             self.octoScaleWeighing.toggle();
@@ -707,6 +731,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
         }
     };
 
+    /** Uses the scale reading as the total weight (spool plus filament). */
     this.applyMeasuredAsTotalWeight = function () {
         var grams = self._measuredGrams();
         if (grams == null) {
@@ -716,13 +741,15 @@ function SpoolManagerExtendedEditSpoolDialog() {
         self._clearWeightEstimatedLabel();
     };
 
-    // Mirrors _applyMeasuredGrossWeight() in api/SpoolManagerAPI.py - keep the two in step.
-    // Two reasons this writes usedWeight rather than a "remaining" field:
-    //  - remainingWeight is derived: DatabaseManager.saveSpool() recomputes it as
-    //    totalWeight - usedWeight on every save, so a value assigned to it is discarded.
-    //  - the dialog's own auto-calculation only derives usage from remainingCombinedWeight while
-    //    drivenScope is FILAMENT. Computing usedWeight here works whatever scope the user picked,
-    //    and leaves their scope setting alone.
+    /**
+     * Mirrors _applyMeasuredGrossWeight() in api/SpoolManagerAPI.py - keep the two in step.
+     * Two reasons this writes usedWeight rather than a "remaining" field:
+     * - remainingWeight is derived: DatabaseManager.saveSpool() recomputes it as
+     * totalWeight - usedWeight on every save, so a value assigned to it is discarded.
+     * - the dialog's own auto-calculation only derives usage from remainingCombinedWeight while
+     * drivenScope is FILAMENT. Computing usedWeight here works whatever scope the user picked,
+     * and leaves their scope setting alone.
+     */
     this.applyMeasuredAsRemainingWeight = function () {
         var grams = self._measuredGrams();
         if (grams == null || !self.canApplyAsRemaining()) {
@@ -797,10 +824,17 @@ function SpoolManagerExtendedEditSpoolDialog() {
     // the key that assignment replaces, if the spool already had a different one
     self.u1RfidReplacedKey = ko.observable(null);
 
+    /**
+     * Whether a Snapmaker U1 tag is the one assigned to this spool.
+     *
+     * @param {Object} entry - Unknown tag entry.
+     * @returns {boolean} True when assigned.
+     */
     self.isU1RfidTagAssigned = function (entry) {
         return entry != null && entry.rfidTagKey === self.u1RfidAssignedKey();
     };
 
+    /** Loads the unknown tags the Snapmaker U1 channels last saw. */
     self.refreshU1RfidUnknownTags = function () {
         if (self.apiClient == null || self.apiClient.getU1RfidUnknownTags == null) {
             return;
@@ -830,10 +864,12 @@ function SpoolManagerExtendedEditSpoolDialog() {
         });
     };
 
-    // Writes the derived rfidTagKey - what U1RfidManager actually matches on, since the
-    // full UID differs between a Snapmaker spool's two physical tags (see
-    // deriveRfidTagKey()'s PRELIMINARY collision note). `code` is left untouched: it's a
-    // free-text field a spool may already carry its own, unrelated serial number in.
+    /**
+     * Writes the derived rfidTagKey - what U1RfidManager actually matches on, since the
+     * full UID differs between a Snapmaker spool's two physical tags (see
+     * deriveRfidTagKey()'s PRELIMINARY collision note). `code` is left untouched: it's a
+     * free-text field a spool may already carry its own, unrelated serial number in.
+     */
     self.applyU1RfidUid = function (entry) {
         if (entry == null || !entry.rfidTagKey) {
             return;
@@ -851,6 +887,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
         );
     };
 
+    /** Starts watching the OctoScale reader to write this spool's tag. */
     this.startTagWriting = function () {
         if (self.octoScaleTagWriter == null || self.isExistingSpool() != true) {
             return;
@@ -861,10 +898,12 @@ function SpoolManagerExtendedEditSpoolDialog() {
         );
     };
 
-    // A new, unsaved spool has no database id to write, but reading a vendor tag to prefill
-    // the form is still useful (previously only offered inside the Add Spool wizard). Starts
-    // the same writer with no target id - canWrite() already requires targetDatabaseId() to
-    // be set, so this session can only ever read, never write.
+    /**
+     * A new, unsaved spool has no database id to write, but reading a vendor tag to prefill
+     * the form is still useful (previously only offered inside the Add Spool wizard). Starts
+     * the same writer with no target id - canWrite() already requires targetDatabaseId() to
+     * be set, so this session can only ever read, never write.
+     */
     this.startTagReading = function () {
         if (self.octoScaleTagWriter == null || self.isExistingSpool() === true) {
             return;
@@ -872,6 +911,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
         self.octoScaleTagWriter.start(null, self.spoolItemForEditing);
     };
 
+    /** Stops watching the reader. */
     this.stopTagWriting = function () {
         if (self.octoScaleTagWriter != null) {
             self.octoScaleTagWriter.stop();
@@ -925,10 +965,12 @@ function SpoolManagerExtendedEditSpoolDialog() {
         self.octoScaleTagWriter.clearReadTagResult();
     };
 
-    // Entry point bound in the template's "Use these values" button - routes to the
-    // no-comparison-needed path for a new spool, or opens the field-by-field review dialog
-    // for an existing one, where the target spool's current database values are known and
-    // worth showing side by side.
+    /**
+     * Entry point bound in the template's "Use these values" button - routes to the
+     * no-comparison-needed path for a new spool, or opens the field-by-field review dialog
+     * for an existing one, where the target spool's current database values are known and
+     * worth showing side by side.
+     */
     this.applyReadTagValues = function () {
         if (self.isExistingSpool() === true) {
             self.showReadTagImportDialog();
@@ -977,18 +1019,21 @@ function SpoolManagerExtendedEditSpoolDialog() {
         });
     });
 
+    /** Ticks every value read from the tag for import. */
     this.selectAllReadTagFields = function () {
         self.readTagImportRows().forEach(function (row) {
             row.selected(true);
         });
     };
 
+    /** Unticks every value read from the tag. */
     this.deselectAllReadTagFields = function () {
         self.readTagImportRows().forEach(function (row) {
             row.selected(false);
         });
     };
 
+    /** Ticks or unticks every value read from the tag. */
     this.toggleAllReadTagFields = function () {
         if (self.readTagImportAllSelected()) {
             self.deselectAllReadTagFields();
@@ -997,10 +1042,12 @@ function SpoolManagerExtendedEditSpoolDialog() {
         }
     };
 
-    // Opened from the "Use these values" click on an existing spool (see applyReadTagValues
-    // above). Defaults the selection to exactly the rows that differ from the spool's
-    // current values - matching a tag to a spool that's already correct should not require
-    // unchecking a screenful of identical fields first.
+    /**
+     * Opened from the "Use these values" click on an existing spool (see applyReadTagValues
+     * above). Defaults the selection to exactly the rows that differ from the spool's
+     * current values - matching a tag to a spool that's already correct should not require
+     * unchecking a screenful of identical fields first.
+     */
     this.showReadTagImportDialog = function () {
         var sourceRows =
             self.octoScaleTagWriter != null
@@ -1024,12 +1071,15 @@ function SpoolManagerExtendedEditSpoolDialog() {
         $("#dialog_read_tag_import").modal("show");
     };
 
+    /** Closes the tag import dialog without importing. */
     this.closeReadTagImportDialog = function () {
         $("#dialog_read_tag_import").modal("hide");
     };
 
-    // Writes only the checked rows into the form, then closes the dialog and discards the
-    // read result the same way the direct-apply path does.
+    /**
+     * Writes only the checked rows into the form, then closes the dialog and discards the
+     * read result the same way the direct-apply path does.
+     */
     this.applySelectedReadTagValues = function () {
         if (self.octoScaleTagWriter == null) {
             return;
@@ -1161,11 +1211,12 @@ function SpoolManagerExtendedEditSpoolDialog() {
         );
     };
 
-    // Mandatory-field rules live in SPOOLMANAGER_UTILS so the wizard applies exactly the same ones.
+    /** Mandatory-field rules live in SPOOLMANAGER_UTILS so the wizard applies exactly the same ones. */
     self.isDisplayNamePresent = function () {
         return SPOOLMANAGER_UTILS.isDisplayNamePresent(self.spoolItemForEditing);
     };
 
+    /** Adds a color slot (up to three). */
     self.addColorClicked = function () {
         var count = self.spoolItemForEditing.colorCount();
         if (count < 3) {
@@ -1173,6 +1224,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
         }
     };
 
+    /** Removes the last color slot. */
     self.removeColorClicked = function () {
         var count = self.spoolItemForEditing.colorCount();
         if (count > 1) {
@@ -1180,22 +1232,27 @@ function SpoolManagerExtendedEditSpoolDialog() {
         }
     };
 
+    /** Whether the color name is filled in. */
     self.isColorNamePresent = function () {
         return SPOOLMANAGER_UTILS.isColorNamePresent(self.spoolItemForEditing);
     };
 
+    /** Whether the total weight is above zero. */
     self.isTotalCombinedWeightPresent = function () {
         return SPOOLMANAGER_UTILS.isTotalCombinedWeightPresent(self.spoolItemForEditing);
     };
 
+    /** Whether the material is filled in. */
     self.isMaterialPresent = function () {
         return SPOOLMANAGER_UTILS.isMaterialPresent(self.spoolItemForEditing);
     };
 
+    /** Whether the vendor is filled in. */
     self.isVendorPresent = function () {
         return SPOOLMANAGER_UTILS.isVendorPresent(self.spoolItemForEditing);
     };
 
+    /** Whether the diameter is above zero. */
     self.isDiameterPresent = function () {
         return SPOOLMANAGER_UTILS.isDiameterPresent(self.spoolItemForEditing);
     };
@@ -1317,6 +1374,15 @@ function SpoolManagerExtendedEditSpoolDialog() {
     };
 
     ///////////////////////////////////////////////////////////////////////////////////////////////////////////// PUBLIC
+    /**
+     * Keeps the API client, the plugin settings and the printer view models, and sets up
+     * the weight calculation.
+     *
+     * @param {Object} apiClient - SpoolManagerExtendedAPIClient.
+     * @param {Object} pluginSettings - The plugin's settings observables.
+     * @param {Object} printerProfilesViewModel - OctoPrint's printer profiles view model.
+     * @param {Object} printerStateViewModel - OctoPrint's printer state view model.
+     */
     this.initBinding = function (
         apiClient,
         pluginSettings,
@@ -1376,9 +1442,11 @@ function SpoolManagerExtendedEditSpoolDialog() {
                 closeOverwriteConfirmDialog();
             }
         });
-        // Resolves the pending overwrite question (if any) before writing, then writes.
-        // Returns without writing if a modal had to be shown - writeTag() is called from
-        // its onproceed instead, once the user actually confirms.
+        /**
+         * Resolves the pending overwrite question (if any) before writing, then writes.
+         * Returns without writing if a modal had to be shown - writeTag() is called from
+         * its onproceed instead, once the user actually confirms.
+         */
         self.writeTagWithConfirmation = function () {
             var writer = self.octoScaleTagWriter;
             // The hard blockers only (no tag, no target spool, already writing) - the two
@@ -1742,10 +1810,12 @@ function SpoolManagerExtendedEditSpoolDialog() {
         );
         // ----------------- end: display units
 
+        /** Sum of two numbers, for the weight calculation. */
         function addition(a, b) {
             return a + b;
         }
 
+        /** Difference of two numbers, for the weight calculation. */
         function subtraction(a, b) {
             return a - b;
         }
@@ -1886,6 +1956,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
 
         // Update functions
 
+        /** Remaining filament = initial filament - used. */
         self.updateFilamentRemainingWithStates = function () {
             self.safeUpdate(remainingWeightKo, subtraction, [
                 totalWeightKo,
@@ -1893,6 +1964,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
             ]);
         };
 
+        /** Remaining filament = remaining combined weight - empty spool. */
         self.updateFilamentRemainingWithScopes = function () {
             self.safeUpdate(remainingWeightKo, subtraction, [
                 remainingCombinedWeightKo,
@@ -1900,6 +1972,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
             ]);
         };
 
+        /** Used filament = initial filament - remaining. */
         self.updateFilamentUsedWithStates = function () {
             self.safeUpdate(usedWeightKo, subtraction, [
                 totalWeightKo,
@@ -1907,6 +1980,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
             ]);
         };
 
+        /** Initial filament = initial combined weight - empty spool. */
         self.updateFilamentInitialWithScopes = function () {
             self.safeUpdate(totalWeightKo, subtraction, [
                 totalCombinedWeightKo,
@@ -1914,6 +1988,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
             ]);
         };
 
+        /** Empty spool = initial combined weight - initial filament. */
         self.updateSpoolWithScopes = function () {
             self.safeUpdate(spoolWeightKo, subtraction, [
                 totalCombinedWeightKo,
@@ -1921,6 +1996,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
             ]);
         };
 
+        /** Initial combined weight = initial filament + empty spool. */
         self.updateCombinedInitialWithScopes = function () {
             self.safeUpdate(totalCombinedWeightKo, addition, [
                 totalWeightKo,
@@ -1928,6 +2004,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
             ]);
         };
 
+        /** Remaining combined weight = remaining filament + empty spool. */
         self.updateCombinedRemainingWithScopes = function () {
             self.safeUpdate(remainingCombinedWeightKo, addition, [
                 remainingWeightKo,
@@ -1935,6 +2012,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
             ]);
         };
 
+        /** Converts every weight into its length and back, using density and diameter. */
         self.convertAllUnits = function () {
             self.doUnitConversion(totalWeightKo, totalLengthKo, self.convertToLength);
             self.doUnitConversion(totalLengthKo, totalWeightKo, self.convertToWeight);
@@ -1952,6 +2030,13 @@ function SpoolManagerExtendedEditSpoolDialog() {
             );
         };
 
+        /**
+         * Writes the converted value of one field into another unless that one is locked.
+         *
+         * @param {Function} sourceKo - Source observable.
+         * @param {Function} targetKo - Target observable.
+         * @param {Function} converter - convertToLength or convertToWeight.
+         */
         self.doUnitConversion = function (sourceKo, targetKo, converter) {
             var source = parseFloat(sourceKo());
             if (
@@ -1967,6 +2052,14 @@ function SpoolManagerExtendedEditSpoolDialog() {
             );
         };
 
+        /**
+         * Used and remaining share of the total, as whole percentages.
+         *
+         * @param {Function} usedPercentageKo - Target for the used share.
+         * @param {Function} remainPercentageKo - Target for the remaining share.
+         * @param {Function} totalKo - Total.
+         * @param {Function} usedKo - Used.
+         */
         self.updatePercentages = function (
             usedPercentageKo,
             remainPercentageKo,
@@ -1985,6 +2078,13 @@ function SpoolManagerExtendedEditSpoolDialog() {
             remainPercentageKo(100 - usedPercentage);
         };
 
+        /**
+         * Writes a calculated value into a field unless it is locked by the running update.
+         *
+         * @param {Function} targetKo - Target observable.
+         * @param {Function} calcFn - addition or subtraction.
+         * @param {Function[]} calcFnArguments - Observables of the operands.
+         */
         self.safeUpdate = function (targetKo, calcFn, calcFnArguments) {
             if (!self.getLock(targetKo)) {
                 return;
@@ -2004,18 +2104,35 @@ function SpoolManagerExtendedEditSpoolDialog() {
 
         // helper functions
 
+        /** Whether density and diameter allow converting weight and length. */
         self.areDensityAndDiameterValid = function () {
             var diameter = parseFloat(diameterKo());
             var density = parseFloat(densityKo());
             return !isNaN(diameter) && diameter > 0 && !isNaN(density) && density > 0;
         };
 
+        /**
+         * Filament length for a weight.
+         *
+         * @param {number} weight - Grams.
+         * @param {number} density - g/cm³.
+         * @param {number} diameter - Millimetres.
+         * @returns {number} Millimetres.
+         */
         self.convertToLength = function (weight, density, diameter) {
             var volume = weight / (density * Math.pow(10, -3)); // [mm^3] = [g] / ( [g/cm^3] * 10^-3 )
             var area = (Math.PI / 4) * Math.pow(diameter, 2); // [mm^2] = pi/4 * [mm]^2
             return roundWithPrecision(volume / area, 0); // [mm] = [mm^3] / [mm^2}
         };
 
+        /**
+         * Filament weight for a length.
+         *
+         * @param {number} length - Millimetres.
+         * @param {number} density - g/cm³.
+         * @param {number} diameter - Millimetres.
+         * @returns {number} Grams.
+         */
         self.convertToWeight = function (length, density, diameter) {
             var area = (Math.PI / 4) * Math.pow(diameter, 2); // [mm^2] = pi/4 * [mm]^2
             var volume = area * length; // [mm^3] = [mm^2] * [mm]
@@ -2025,6 +2142,12 @@ function SpoolManagerExtendedEditSpoolDialog() {
         // lock mechanism to prevent infinite update loops
 
         self.locksOfInProgressUpdate = [];
+        /**
+         * Takes the update lock of a field; false when it was already updated in this round.
+         *
+         * @param {Function} updatableEntity - Observable.
+         * @returns {boolean} True when the field may be written.
+         */
         self.getLock = function (updatableEntity) {
             if (
                 !self.autoUpdateEnabled ||
@@ -2035,11 +2158,22 @@ function SpoolManagerExtendedEditSpoolDialog() {
             self.locksOfInProgressUpdate.push(updatableEntity);
             return true;
         };
+        /**
+         * Releases all update locks once the change that started the round is done.
+         *
+         * @param {boolean} condition - Whether this was the starting change.
+         */
         self.resetLocksIf = function (condition) {
             if (condition) {
                 self.locksOfInProgressUpdate = [];
             }
         };
+        /**
+         * Whether a change starts a new update round, and takes its lock.
+         *
+         * @param {Function} source - Changed observable.
+         * @returns {boolean} True for the starting change.
+         */
         self.amIRootChange = function (source) {
             return self.locksOfInProgressUpdate.length === 0 && self.getLock(source);
         };
@@ -2047,6 +2181,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
         // ----------------- end: weight stuff
     };
 
+    /** Nothing to do after binding; kept for the shared dialog interface. */
     this.afterBinding = function () {};
 
     // SpoolItem construction/update flow adopted from mdziekon/OctoPrint-SpoolManager PR #11 (GH-10):
@@ -2065,6 +2200,12 @@ function SpoolManagerExtendedEditSpoolDialog() {
         return self.spoolItemForEditing;
     };
 
+    /**
+     * Read-only SpoolItem for the table.
+     *
+     * @param {Object} spoolData - Spool as sent by the server.
+     * @returns {Object} SpoolItem.
+     */
     this.createSpoolItemForTable = function (spoolData) {
         var newSpoolItem = new SpoolItem(spoolData, {
             isEditable: false,
@@ -2103,6 +2244,11 @@ function SpoolManagerExtendedEditSpoolDialog() {
         self.autoUpdateEnabled = true;
     };
 
+    /**
+     * Takes the vendor, material and color catalogs.
+     *
+     * @param {Object} allCatalogs - `materials`, `vendors` and `colors`.
+     */
     this.updateCatalogs = function (allCatalogs) {
         self.catalogs = allCatalogs;
         if (self.catalogs != null) {
@@ -2124,6 +2270,11 @@ function SpoolManagerExtendedEditSpoolDialog() {
         }
     };
 
+    /**
+     * Takes the template spools offered in the template selection.
+     *
+     * @param {Object[]} templateSpoolsData - Template spools from the server.
+     */
     this.updateTemplateSpools = function (templateSpoolsData) {
         var spoolItemsArray = [];
         if (templateSpoolsData != null && templateSpoolsData.length != 0) {
@@ -2140,14 +2291,16 @@ function SpoolManagerExtendedEditSpoolDialog() {
     self._pendingDialogOpen = null;
     self._sourceSpoolItem = null;
 
-    // An existing spool is re-read from the database before the form is filled. The item
-    // handed in comes from the table or the sidebar, which only refresh on events this
-    // instance sees: a weight booked through another OctoPrint instance sharing the same
-    // database (e.g. the one OctoScale reports to) left the table - and every dialog opened
-    // from it - showing values the database no longer held.
-    // `options.assignU1Tag` (an unknown-tag entry: {channel, uid, rfidTagKey, label}) opens
-    // an existing spool with that tag already assigned in the form - used by the "Assign
-    // to <spool>" button of the unknown-tag popup. Nothing is stored before Save.
+    /**
+     * An existing spool is re-read from the database before the form is filled. The item
+     * handed in comes from the table or the sidebar, which only refresh on events this
+     * instance sees: a weight booked through another OctoPrint instance sharing the same
+     * database (e.g. the one OctoScale reports to) left the table - and every dialog opened
+     * from it - showing values the database no longer held.
+     * `options.assignU1Tag` (an unknown-tag entry: {channel, uid, rfidTagKey, label}) opens
+     * an existing spool with that tag already assigned in the form - used by the "Assign
+     * to <spool>" button of the unknown-tag popup. Nothing is stored before Save.
+     */
     this.showDialog = function (
         spoolItem,
         closeDialogHandler,
@@ -2376,10 +2529,16 @@ function SpoolManagerExtendedEditSpoolDialog() {
         self._reColorFilamentIcon(self.spoolItemForEditing.color());
     };
 
+    /** Opens a copy of this spool as a new spool. */
     self.copySpoolItem = function () {
         self._copySpoolItemForEditing(self.spoolItemForEditing);
     };
 
+    /**
+     * Fills the form from a template spool.
+     *
+     * @param {Object} spoolItem - Template SpoolItem.
+     */
     self.copySpoolItemFromTemplate = function (spoolItem) {
         // don't treat the programmatic displayName change as combobox typing
         self._suppressTemplateCombo = true;
@@ -2642,6 +2801,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
     // and would go stale for exactly the field that is hardest to notice. Refreshed where
     // it is actually looked at - when the NFC panel re-renders its diff.
     self.hasUnsavedChanges = ko.observable(false);
+    /** Updates whether the form differs from what was loaded. */
     self.refreshUnsavedChangesFlag = function () {
         self.hasUnsavedChanges(self._getUnsavedChanges().length > 0);
     };
@@ -2955,9 +3115,11 @@ function SpoolManagerExtendedEditSpoolDialog() {
         });
     };
 
-    // "Read tag" on the dialog: the tag is compared against the form, so the form has to
-    // show the database's current state first. Sequential on purpose - the import dialog
-    // that follows a successful read freezes its comparison rows when it opens.
+    /**
+     * "Read tag" on the dialog: the tag is compared against the form, so the form has to
+     * show the database's current state first. Sequential on purpose - the import dialog
+     * that follows a successful read freezes its comparison rows when it opens.
+     */
     self.readTagWithCurrentSpool = function () {
         var writer = self.octoScaleTagWriter;
         if (writer == null || writer.canReadTag() !== true) {
@@ -3029,15 +3191,17 @@ function SpoolManagerExtendedEditSpoolDialog() {
         });
     };
 
-    // options (all optional):
-    //   keepDialogOpen: true  -> save without closing the dialog. Used by the "save, then
-    //                            write the tag" path, which needs the dialog (and with it
-    //                            the tag writer and its device polling) to stay alive.
-    //   onSaved: function     -> called ONLY after the spool really reached the database.
-    //                            Every early return below (validation, server rejection,
-    //                            unresolved conflict) deliberately leaves it uncalled, so a
-    //                            caller that chains an action onto the save cannot act on a
-    //                            save that never happened.
+    /**
+     * options (all optional):
+     * keepDialogOpen: true  -> save without closing the dialog. Used by the "save, then
+     * write the tag" path, which needs the dialog (and with it
+     * the tag writer and its device polling) to stay alive.
+     * onSaved: function     -> called ONLY after the spool really reached the database.
+     * Every early return below (validation, server rejection,
+     * unresolved conflict) deliberately leaves it uncalled, so a
+     * caller that chains an action onto the save cannot act on a
+     * save that never happened.
+     */
     self.saveSpoolItem = function (options) {
         var saveOptions = options != null ? options : {};
         // Input validation
@@ -3179,6 +3343,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
         );
     };
 
+    /** Deletes the spool after asking; not while it is loaded into a tool. */
     self.deleteSpoolItem = function () {
         // safety net: a spool loaded into a tool must not be deleted (button is disabled, but guard the action too)
         if (self.isLoadedInTool()) {
@@ -3213,9 +3378,11 @@ function SpoolManagerExtendedEditSpoolDialog() {
         });
     };
 
-    // Adapted from mdziekon/OctoPrint-SpoolManager PR #29 (GH-24): the "Select for printing" button now
-    // passes the chosen tool explicitly instead of relying on a separate <select>.
-    // Kept backwards-compatible: falls back to selectedForTool() when no toolIdx is supplied.
+    /**
+     * Adapted from mdziekon/OctoPrint-SpoolManager PR #29 (GH-24): the "Select for printing" button now
+     * passes the chosen tool explicitly instead of relying on a separate <select>.
+     * Kept backwards-compatible: falls back to selectedForTool() when no toolIdx is supplied.
+     */
     self.selectSpoolItemForPrintingOnTool = function (params) {
         var toolIdx =
             params && params.toolIdx !== undefined
@@ -3231,7 +3398,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
         );
     };
 
-    // Template-combobox handlers (issue #48)
+    /** Template-combobox handlers (issue #48) */
     self.onDisplayNameFocus = function () {
         if (self.isTemplateComboAvailable()) {
             self.templateComboFilter("");
@@ -3240,11 +3407,17 @@ function SpoolManagerExtendedEditSpoolDialog() {
         return true;
     };
 
+    /**
+     * Hides the template combo box when the name field loses focus.
+     *
+     * @returns {boolean} true, so the default handling goes on.
+     */
     self.onDisplayNameBlur = function () {
         self.templateComboVisible(false);
         return true;
     };
 
+    /** Shows or hides the template combo box next to the name. */
     self.toggleTemplateCombo = function (data, event) {
         if (self.isTemplateComboAvailable()) {
             self.templateComboFilter("");
@@ -3254,11 +3427,17 @@ function SpoolManagerExtendedEditSpoolDialog() {
         return false;
     };
 
+    /**
+     * Fills the form from the template chosen in the combo box.
+     *
+     * @param {Object} spoolItem - Template SpoolItem.
+     */
     self.selectTemplateFromCombo = function (spoolItem) {
         self.templateComboVisible(false);
         self.copySpoolItemFromTemplate(spoolItem);
     };
 
+    /** Opens the template spool selection. */
     self.selectAndCopyTemplateSpool = function () {
         /* needed for Filter-Search dropdown-menu */
         $(".dropdown-menu.keep-open").click(function (e) {
