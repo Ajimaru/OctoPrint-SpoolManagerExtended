@@ -335,7 +335,6 @@ class DatabaseManager:
                 return
             pass
         except Exception as e:
-            self._logger.exception(e)
             self.closeDatabase()
             errorMessage = str(e)
             if (
@@ -348,10 +347,12 @@ class DatabaseManager:
                 # - mySQL errorcode=1146
                 "doesn't exist" in errorMessage
             ):
+                # A new database has no tables yet.
+                self._logger.info("Database has no tables yet, creating them")
                 self._createDatabaseTables()
                 return
             else:
-                self._logger.error(str(e))
+                self._logger.exception(e)
 
         if schemeVersionFromDatabase is not None:
             currentDatabaseSchemeVersion = schemeVersionFromDatabase
