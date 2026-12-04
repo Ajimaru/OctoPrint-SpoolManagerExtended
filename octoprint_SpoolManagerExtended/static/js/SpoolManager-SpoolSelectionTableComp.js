@@ -247,6 +247,29 @@ function SpoolManagerExtendedSpoolSelectionTableComp() {
             );
         });
 
+        // The component can be created after the catalogs were loaded; start with every
+        // material, vendor and color selected, like the spool table does.
+        self.isUpdatingCatalogs = true;
+        try {
+            SPOOLMANAGER_UTILS.selectAllIntoFilter(
+                self.allMaterials,
+                self.selectedMaterialsForFilter
+            );
+            SPOOLMANAGER_UTILS.selectAllIntoFilter(
+                self.allVendors,
+                self.selectedVendorsForFilter
+            );
+            SPOOLMANAGER_UTILS.selectAllIntoFilter(
+                self.allColors,
+                self.selectedColorsForFilter,
+                function (colorItem) {
+                    return colorItem.colorId;
+                }
+            );
+        } finally {
+            self.isUpdatingCatalogs = false;
+        }
+
         // Parse format for the "DD.MM.YYYY HH:mm" date fields (24h). Adopted from mdziekon PR #23;
         // replaces the previous "DD.MM.YYYY hh:mm" (12h) which mis-sorted afternoon timestamps.
         const PARSE_FORMAT_DATETIME = SPOOLMANAGER_CONSTANTS.DATES.PARSE_FORMATS.DATETIME;
@@ -480,5 +503,8 @@ function SpoolManagerExtendedSpoolSelectionTableComp() {
             }
             self.totalShown(totalShownCount);
         };
+
+        // Apply the initial selection to spools that were loaded before this component.
+        self._executeFilter();
     };
 }

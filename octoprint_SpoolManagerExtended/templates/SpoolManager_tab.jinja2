@@ -34,7 +34,7 @@
                         display: flex;
                         align-items: center;
                         gap: 8px;
-                        flex-wrap: nowrap">
+                        flex-wrap: wrap">
                 <span style="white-space: nowrap;">per Page:</span>
                 <select class="input-mini text-right"
                         style="margin-bottom: 0;
@@ -42,8 +42,8 @@
                         data-bind="options: spoolItemTableHelper.pageSizeOptions,
                                        value: spoolItemTableHelper.selectedPageSize">
                 </select>
-                <div style="flex: 1 1 auto;
-                            min-width: 220px;
+                <div style="flex: 1 1 100%;
+                            min-width: 0;
                             position: relative"
                      class="search-query-with-clear active-clear"
                      data-bind="css: {'active-clear': spoolItemTableHelper.filterTextQuery}">
