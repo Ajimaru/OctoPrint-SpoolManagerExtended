@@ -1,6 +1,6 @@
 # Same hooks in every plugin repo, following OctoPrint core's setup.
 # Set up once with `pre-commit install`; CI runs them on every push.
-exclude: (^|/)(translations|vendor)/|^(docs|scripts|archive|3rdPartySoftware)/|\.(css|svg|map|gcode)$|\.min\.js$
+exclude: (^|/)(translations|vendor)/|^(scripts|archive|3rdPartySoftware)/|^docs/.+/|\.(css|svg|map|gcode)$|\.min\.js$
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -10,8 +10,6 @@ repos:
       - id: check-case-conflict
       - id: check-json
       - id: check-yaml
-        # mkdocs.yml uses custom tags; only the syntax is checked.
-        args: [--unsafe]
       - id: check-toml
       - id: check-merge-conflict
       - id: check-added-large-files

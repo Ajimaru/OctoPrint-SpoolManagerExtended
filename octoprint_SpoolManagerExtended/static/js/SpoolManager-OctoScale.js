@@ -61,14 +61,16 @@ const OCTOSCALE_FIRMWARE_UNVERIFIED_REASON =
     "OctoScale firmware not verified - the device did not answer. Weighing and NFC may not" +
     " work until it is reachable.";
 
-// Adds firmwareTooOld() to a viewmodel that has an apiClient, plus a refresh function to
-// call when the viewmodel becomes active. Shared by the weighing and tag-writer viewmodels
-// so both read one verdict from one place.
-//
-// Only "tooOld" blocks: an unknown verdict (device unreachable, unreadable answer) leaves
-// everything enabled on purpose, so a device that was off when OctoPrint started does not
-// lock the user out with no way back. The backend gate fails open the same way - see
-// _getOctoScaleBaseUrlChecked in SpoolManagerAPI.py.
+/**
+ * Adds firmwareTooOld() to a viewmodel that has an apiClient, plus a refresh function to
+ * call when the viewmodel becomes active. Shared by the weighing and tag-writer viewmodels
+ * so both read one verdict from one place.
+ *
+ * Only "tooOld" blocks: an unknown verdict (device unreachable, unreadable answer) leaves
+ * everything enabled on purpose, so a device that was off when OctoPrint started does not
+ * lock the user out with no way back. The backend gate fails open the same way - see
+ * _getOctoScaleBaseUrlChecked in SpoolManagerAPI.py.
+ */
 function octoScaleAttachFirmwareVerdict(self) {
     self.firmwareStatus = ko.observable("unknown");
     self.firmwareVersion = ko.observable(null);
@@ -118,9 +120,11 @@ function octoScaleAttachFirmwareVerdict(self) {
         return OCTOSCALE_FIRMWARE_TOO_OLD_REASON;
     });
 
-    // recheck=false reads the cached verdict and never waits on the device; recheck=true is
-    // the explicit "ask it again" behind the Re-check buttons, which can take a few seconds
-    // against a device that is still off.
+    /**
+     * recheck=false reads the cached verdict and never waits on the device; recheck=true is
+     * the explicit "ask it again" behind the Re-check buttons, which can take a few seconds
+     * against a device that is still off.
+     */
     self.refreshFirmwareVerdict = function (recheck) {
         if (self.apiClient == null || self.apiClient.getOctoScaleFirmwareStatus == null) {
             return;
@@ -145,11 +149,20 @@ function octoScaleAttachFirmwareVerdict(self) {
         );
     };
 
+    /** Asks the device for its firmware version again (the Re-check buttons). */
     self.recheckFirmware = function () {
         self.refreshFirmwareVerdict(true);
     };
 }
 
+/**
+ * Live weight readout with tare and "use this value", polled through the plugin while
+ * its panel is visible.
+ *
+ * @constructor
+ * @param {Object} apiClient - SpoolManagerExtendedAPIClient.
+ * @param {Object} pluginSettings - The plugin's settings observables.
+ */
 function SpoolManagerOctoScaleWeighing(apiClient, pluginSettings) {
     var self = this;
 
@@ -196,6 +209,7 @@ function SpoolManagerOctoScaleWeighing(apiClient, pluginSettings) {
 
     var consecutiveFailures = 0;
 
+    /** Reads one weight; a few failures in a row are tolerated before an error shows. */
     var readWeight = function () {
         self.apiClient.getOctoScaleWeight(function (responseData) {
             // a late answer arriving after the panel was closed must not revive the display
@@ -227,6 +241,7 @@ function SpoolManagerOctoScaleWeighing(apiClient, pluginSettings) {
         });
     };
 
+    /** Starts polling the weight. */
     self.start = function () {
         if (pollTimerId != null) {
             return;
@@ -258,6 +273,7 @@ function SpoolManagerOctoScaleWeighing(apiClient, pluginSettings) {
         return self.firmwareTooOld() !== true;
     });
 
+    /** Stops polling the weight. */
     self.stop = function () {
         if (pollTimerId != null) {
             clearInterval(pollTimerId);
@@ -269,6 +285,7 @@ function SpoolManagerOctoScaleWeighing(apiClient, pluginSettings) {
         self.errorMessage(null);
     };
 
+    /** Starts or stops polling. */
     self.toggle = function () {
         if (self.isActive()) {
             self.stop();
@@ -277,6 +294,7 @@ function SpoolManagerOctoScaleWeighing(apiClient, pluginSettings) {
         }
     };
 
+    /** Zeroes the scale. */
     self.tare = function () {
         self.isTaring(true);
         self.apiClient.tareOctoScale(function (responseData) {
@@ -446,10 +464,12 @@ var OCTOSCALE_TAG_DIFF_DATE_FIELDS = [
 
 var OCTOSCALE_EPOCH_DATE_MS = Date.UTC(1970, 0, 1);
 
-// The day and the time of day are two separate fields on the tag: the day has always been
-// there, the minute-of-day is optional and may be absent (older firmware, older tag, or a
-// value that never had a time). Missing or sentinel means midnight, which is exactly the
-// behaviour that existed before the field was introduced.
+/**
+ * The day and the time of day are two separate fields on the tag: the day has always been
+ * there, the minute-of-day is optional and may be absent (older firmware, older tag, or a
+ * value that never had a time). Missing or sentinel means midnight, which is exactly the
+ * behaviour that existed before the field was introduced.
+ */
 function octoScaleTagDateText(tagValues, field) {
     var epochDays = tagValues[field.key];
     if (epochDays == null || epochDays === -1) {
@@ -471,11 +491,13 @@ function octoScaleTagDateText(tagValues, field) {
         .format(field.format);
 }
 
-// The firmware's "extended" payload uses -1 (numbers) / "" (strings) as its "field not
-// present on this tag" sentinel (confirmed against main.cpp/pn5180nfc.h's SpoolTagData -
-// every numeric extended field is populated this way, including on weaker formats like
-// OpenSpool/OpenPrintTag that don't carry every field) - normalize that to null so those
-// fields read as "not set" instead of showing up as a spurious diff against -1.
+/**
+ * The firmware's "extended" payload uses -1 (numbers) / "" (strings) as its "field not
+ * present on this tag" sentinel (confirmed against main.cpp/pn5180nfc.h's SpoolTagData -
+ * every numeric extended field is populated this way, including on weaker formats like
+ * OpenSpool/OpenPrintTag that don't carry every field) - normalize that to null so those
+ * fields read as "not set" instead of showing up as a spurious diff against -1.
+ */
 function octoScaleNormalizeTagValue(rawValue, divisor) {
     if (rawValue === "") {
         return null;
@@ -496,17 +518,21 @@ function octoScaleNormalizeTagValue(rawValue, divisor) {
     return rawValue;
 }
 
-// Loosely-typed equality: the tag sends JSON numbers/strings, SpoolItem may hold either
-// depending on the field - normalize both sides before comparing so e.g. 195 vs "195" or
-// 0.2 vs "0.2" don't show up as spurious diffs.
-// NaN counts as "not set": SpoolItem parses numeric fields with parseFloat(), so an empty
-// database value arrives as NaN - and diffed as a value it showed "(not set) -> NaN g".
+/**
+ * Loosely-typed equality: the tag sends JSON numbers/strings, SpoolItem may hold either
+ * depending on the field - normalize both sides before comparing so e.g. 195 vs "195" or
+ * 0.2 vs "0.2" don't show up as spurious diffs.
+ * NaN counts as "not set": SpoolItem parses numeric fields with parseFloat(), so an empty
+ * database value arrives as NaN - and diffed as a value it showed "(not set) -> NaN g".
+ */
 function octoScaleIsEmptyDiffValue(value) {
     return value == null || value === "" || (typeof value === "number" && isNaN(value));
 }
 
-// True when the tag holds the start of the spool's own text and nothing else - what a
-// format with a short text slot returns for a longer name.
+/**
+ * True when the tag holds the start of the spool's own text and nothing else - what a
+ * format with a short text slot returns for a longer name.
+ */
 function octoScaleIsShortenedCopy(tagValue, currentValue) {
     if (typeof tagValue !== "string" || typeof currentValue !== "string") {
         return false;
@@ -518,6 +544,14 @@ function octoScaleIsShortenedCopy(tagValue, currentValue) {
     );
 }
 
+/**
+ * Whether a tag value and the spool's value differ for the overwrite comparison.
+ *
+ * @param {*} tagValue - Value on the tag.
+ * @param {*} currentValue - Value of the spool.
+ * @param {boolean} caseInsensitive - Compare text without case.
+ * @returns {boolean} True when they differ.
+ */
 function octoScaleValuesDiffer(tagValue, currentValue, caseInsensitive) {
     var tagEmpty = octoScaleIsEmptyDiffValue(tagValue);
     var currentEmpty = octoScaleIsEmptyDiffValue(currentValue);
@@ -545,8 +579,10 @@ function octoScaleValuesDiffer(tagValue, currentValue, caseInsensitive) {
     return tagText !== currentText;
 }
 
-// Plain-text rendering for a diff row's value: appends the unit if given and the value
-// is numeric, falls back to "(not set)" for null/empty so the diff never shows a blank cell.
+/**
+ * Plain-text rendering for a diff row's value: appends the unit if given and the value
+ * is numeric, falls back to "(not set)" for null/empty so the diff never shows a blank cell.
+ */
 function octoScaleFormatDiffValue(value, unit) {
     if (octoScaleIsEmptyDiffValue(value)) {
         return "(not set)";
@@ -561,6 +597,13 @@ function octoScaleFormatDiffValue(value, unit) {
     return String(value);
 }
 
+/**
+ * NFC tag detection, overwrite warnings, vendor tag reading, writing and verifying.
+ *
+ * @constructor
+ * @param {Object} apiClient - SpoolManagerExtendedAPIClient.
+ * @param {Object} pluginSettings - The plugin's settings observables.
+ */
 function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
     var self = this;
 
@@ -692,6 +735,7 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
         );
     });
 
+    /** Checks whether the spool's material, brand and diameter map onto TigerTag ids. */
     self.checkTigerTagResolution = function () {
         var databaseId = self.targetDatabaseId();
         if (databaseId == null) {
@@ -1134,6 +1178,7 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
 
     var consecutiveFailures = 0;
 
+    /** Reads whether the reader is ready and which tag lies on it. */
     var readNfcStatus = function () {
         self.apiClient.getOctoScaleNfcStatus(function (responseData) {
             if (self.isActive() == false) {
@@ -1217,6 +1262,12 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
         });
     };
 
+    /**
+     * Starts watching the reader for a spool.
+     *
+     * @param {number} databaseId - Spool to write.
+     * @param {Object} spoolItem - SpoolItem of that spool.
+     */
     self.start = function (databaseId, spoolItem) {
         // Fully reset first, reusing stop()'s reset list rather than keeping a second,
         // separately-maintained one here - the two had drifted apart (stop() cleared
@@ -1251,6 +1302,7 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
     var writeStatusTimerId = null;
     var writeStatusElapsedMs = 0;
 
+    /** Stops polling the result of a write. */
     var stopWriteStatusPolling = function () {
         if (writeStatusTimerId != null) {
             clearInterval(writeStatusTimerId);
@@ -1259,6 +1311,7 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
         writeStatusElapsedMs = 0;
     };
 
+    /** Stops watching the reader and any write polling. */
     self.stop = function () {
         if (pollTimerId != null) {
             clearInterval(pollTimerId);
@@ -1306,10 +1359,12 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
         self.tigerTagResolution(null);
     };
 
+    /** Confirms overwriting a tag that holds another spool. */
     self.confirmOverwrite = function () {
         self.overwriteConfirmed(true);
     };
 
+    /** Confirms overwriting a manufacturer tag; refused while vendor tag writing is off. */
     self.confirmForeignTagOverwrite = function () {
         // Defence in depth alongside the vendorTagWriteEnabled check in canWrite() above:
         // even if some caller reaches this directly, the flag it would set must never
@@ -1389,6 +1444,7 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
         return rows;
     });
 
+    /** Reads the vendor tag on the reader and shows the spool fields it describes. */
     self.readTag = function () {
         if (self.canReadTag() == false) {
             return;
@@ -1512,17 +1568,20 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
         return rows;
     });
 
+    /** Clears the result of the last tag read. */
     self.clearReadTagResult = function () {
         self.readTagResult(null);
         self.readTagError(null);
     };
 
-    // A written tag's format is only ever teach-in relevant if it's an OpenPrintTag format -
-    // extended/OpenSpool already carry the database id on the tag, so auto-writing rfidTagKey
-    // for them would be surprising. Matched loosely (substring, case-insensitive) against
-    // both the setting value ("openPrintTag") and the TagFormats id ("nfcvOpenPrintTag"),
-    // since the exact string the firmware echoes back in /nfcwritestatus's "format" field
-    // isn't guaranteed to match either spelling precisely.
+    /**
+     * A written tag's format is only ever teach-in relevant if it's an OpenPrintTag format -
+     * extended/OpenSpool already carry the database id on the tag, so auto-writing rfidTagKey
+     * for them would be surprising. Matched loosely (substring, case-insensitive) against
+     * both the setting value ("openPrintTag") and the TagFormats id ("nfcvOpenPrintTag"),
+     * since the exact string the firmware echoes back in /nfcwritestatus's "format" field
+     * isn't guaranteed to match either spelling precisely.
+     */
     var isOpenPrintTagFormat = function (formatString) {
         if (!formatString) {
             return false;
@@ -1530,12 +1589,14 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
         return formatString.toLowerCase().indexOf("openprinttag") !== -1;
     };
 
-    // TigerTag is in the same boat as OpenPrintTag: the spec has no database id field (see
-    // TagFormats.py's TigerTag section), so without this a spool written with TigerTag was
-    // readable and correctly parsed, but never findable by scanning the tag again - the
-    // OctoScale reader would report "not assigned to a spool" even though the write
-    // succeeded, because nothing ever taught it the UID -> databaseId mapping. Matched the
-    // same loose way as isOpenPrintTagFormat, against the TagFormats id ("ntagTigerTag").
+    /**
+     * TigerTag is in the same boat as OpenPrintTag: the spec has no database id field (see
+     * TagFormats.py's TigerTag section), so without this a spool written with TigerTag was
+     * readable and correctly parsed, but never findable by scanning the tag again - the
+     * OctoScale reader would report "not assigned to a spool" even though the write
+     * succeeded, because nothing ever taught it the UID -> databaseId mapping. Matched the
+     * same loose way as isOpenPrintTagFormat, against the TagFormats id ("ntagTigerTag").
+     */
     var isTigerTagFormat = function (formatString) {
         if (!formatString) {
             return false;
@@ -1543,12 +1604,14 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
         return formatString.toLowerCase().indexOf("tigertag") !== -1;
     };
 
-    // After a successful OpenPrintTag/TigerTag write, teaches the spool's rfidTagKey from
-    // the tag's UID automatically (see POST /octoscale/teachRfidTagKey) - neither format's
-    // tags carry a database id, so without this the user would have to copy the UID in by
-    // hand. Prefers the UID of the tag actually written (statusData.uid, newer firmware);
-    // falls back to the UID last seen on the reader via /octoscale/nfc otherwise. Never
-    // blocks or delays writeSucceeded - this runs after the write is already reported done.
+    /**
+     * After a successful OpenPrintTag/TigerTag write, teaches the spool's rfidTagKey from
+     * the tag's UID automatically (see POST /octoscale/teachRfidTagKey) - neither format's
+     * tags carry a database id, so without this the user would have to copy the UID in by
+     * hand. Prefers the UID of the tag actually written (statusData.uid, newer firmware);
+     * falls back to the UID last seen on the reader via /octoscale/nfc otherwise. Never
+     * blocks or delays writeSucceeded - this runs after the write is already reported done.
+     */
     self.teachRfidTagKeyIfNeeded = function (statusData) {
         self.teachInResult(null);
         if (
@@ -1587,9 +1650,11 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
         );
     };
 
-    // Re-attempts a teach-in that was blocked by an existing/conflicting rfidTagKey, this
-    // time overriding it. Only meaningful after teachInResult() reports "existingKeyDiffers"
-    // or "collision" - the UI offers this as an explicit "Assign anyway" action.
+    /**
+     * Re-attempts a teach-in that was blocked by an existing/conflicting rfidTagKey, this
+     * time overriding it. Only meaningful after teachInResult() reports "existingKeyDiffers"
+     * or "collision" - the UI offers this as an explicit "Assign anyway" action.
+     */
     self.forceTeachRfidTagKey = function () {
         var uid = self.tagUid();
         if (!uid || self.targetDatabaseId() == null) {
@@ -1620,12 +1685,14 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
         );
     };
 
-    // Writes are async on the firmware: writeOctoScaleTag only starts the write (device
-    // answers 202), the actual result is polled via getOctoScaleWriteStatus until "done".
-    // Everything describing the outcome of one write attempt. Cleared both before a new
-    // attempt and whenever an attempt fails: a failed write used to leave the *previous*
-    // write's "verified", unsupported-fields and teach-in lines on screen underneath the
-    // new error message, which read as if both had happened.
+    /**
+     * Writes are async on the firmware: writeOctoScaleTag only starts the write (device
+     * answers 202), the actual result is polled via getOctoScaleWriteStatus until "done".
+     * Everything describing the outcome of one write attempt. Cleared both before a new
+     * attempt and whenever an attempt fails: a failed write used to leave the *previous*
+     * write's "verified", unsupported-fields and teach-in lines on screen underneath the
+     * new error message, which read as if both had happened.
+     */
     var clearWriteOutcome = function () {
         self.writeSucceeded(false);
         self.writeFormatUsed(null);
@@ -1636,6 +1703,7 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
         self.teachInResult(null);
     };
 
+    /** Writes the spool onto the tag on the reader and polls until it is written and verified. */
     self.writeTag = function () {
         if (self.canWrite() == false) {
             // This used to return silently, which is how a blocked write looked exactly like a

@@ -1,0 +1,160 @@
+# Development Guide
+
+How SpoolManagerExtended is built and how to work on it. Function-level documentation
+generated from the docstrings and JSDoc comments is on the [Code Reference][code-reference]
+page.
+
+## Setup
+
+```bash
+git clone https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended.git
+cd OctoPrint-SpoolManagerExtended
+python -m venv .venv && source .venv/bin/activate
+pip install --no-build-isolation -r requirements-dev.txt   # OctoPrint 2.0.2, the plugin (editable), pytest, pre-commit
+pre-commit install                                         # lint and format hooks, the same ones CI runs
+
+pytest -q octoprint_SpoolManagerExtended/test
+pre-commit run --all-files
+```
+
+After changing `plugin_version` in `setup.py`, install the plugin again
+(`pip install --no-build-isolation -e .`): an editable install keeps the version it was
+installed with, and the settings dialog shows that one.
+
+The plugin needs OctoPrint 2.x: `__plugin_check__` refuses to load on 1.x. OctoPrint is
+deliberately not a package requirement, so pip never upgrades a 1.x install. Runtime
+dependencies: `peewee`, `pillow`, `qrcode`, `reportlab` and `openpyxl` (inventory report),
+`psycopg2-binary` and `pymysql` with `cryptography` (external databases and vendor tag key
+derivation). CI runs the tests on every supported Python version (3.9–3.15) and builds and
+loads the plugin.
+
+## Project layout
+
+| Path | Responsibility |
+| --- | --- |
+| `octoprint_SpoolManagerExtended/__init__.py` | Plugin class: settings, events, print start check, usage booking per connector, legacy migration, hooks. |
+| `api/SpoolManagerAPI.py` | Blueprint routes: spools, selection, OctoScale proxy, tags, QR codes, import and export, database, migration. |
+| `api/Transformer.py` | Spool models to JSON. |
+| `DatabaseManager.py`, `models/` | peewee database (SQLite, PostgreSQL, MySQL), scheme upgrades, backups; tables `spo_<model>`. |
+| `newodometer.py` | Extrusion per tool from the G-code sent to serial printers. |
+| `PrinterUploadAnalysis.py` | Filament figures of files uploaded to or stored on the printer. |
+| `U1RfidManager.py` | Snapmaker U1 RFID channels through Moonraker. |
+| `MqttManager.py`, `mqttcore.py` | Publishing through OctoPrint-MQTT and Home Assistant discovery (shared MQTT core). |
+| `common/` | Settings keys, CSV import and export, inventory report, OctoScale URL/firmware/weight parsing, NFC tag formats and parsers (OpenSpool, OpenPrintTag, TigerTag, vendor tags), SpoolmanDB and TigerTag id services. |
+| `templates/` | Tab, sidebar, settings, MQTT tab, edit dialog, wizard and the other dialogs. |
+| `static/js/SpoolManager.js` | Main view model: table, sidebar, selection, settings, print start check, plugin messages. |
+| `static/js/SpoolManager-*.js` | API client, edit dialog, Add Spool Wizard, OctoScale weighing and tag writer, spool item, selection component, import and database dialogs, shared MQTT tab. |
+| `static/js/common/` | Shared constants, dialogs, color picker and utilities. |
+| `static/js/TableItemHelper.js`, `ComponentFactory.js`, `ResetSettingsUtilV3.js` | Table paging/filtering, small components, the settings reset button. |
+| `octoprint_SpoolManagerExtended/test/` | pytest suite. |
+| `docs/original-readmes/` | Archive of the upstream READMEs (not synced to the wiki). |
+| `3rdPartySoftware/` | Third-party sources, see `THIRD_PARTY_NOTICES.md`. |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph octoprint["OctoPrint"]
+        sent["G-code sent hook"]
+        recv["G-code received hook"]
+        pre["File preprocessor"]
+        events["Events<br/>print, file, connection"]
+    end
+    subgraph devices["Devices"]
+        scale["OctoScale<br/>weight + NFC"]
+        moon["Moonraker<br/>print_stats, U1 RFID"]
+    end
+    sent --> odo["NewFilamentOdometer"]
+    pre --> analysis["PrinterUploadAnalysis"]
+    events --> plugin["Plugin<br/>selected spools, usage booking"]
+    recv --> plugin
+    odo --> plugin
+    analysis --> plugin
+    moon --> plugin
+    plugin --> db[("DatabaseManager<br/>SQLite / PostgreSQL / MySQL")]
+    plugin -->|"custom events"| bus["OctoPrint event bus<br/>(Print Job History Extended)"]
+    plugin --> mqtt["MqttManager<br/>→ OctoPrint-MQTT"]
+    plugin -->|"plugin messages"| ui["Browser<br/>tab, sidebar, dialogs"]
+    ui -->|"REST"| api["Blueprint API"]
+    api --> db
+    api -->|"HTTP proxy"| scale
+```
+
+- **Usage per connector:** serial prints are counted by the odometer from the sent G-code;
+  Klipper's `print_stats.filament_used` is split onto the tools by the sliced shares
+  (`moonraker`, `moonrakerEstimated`); prints from printer storage fall back to the sliced
+  figures (`slicedMetaData`).
+- **OctoScale through the backend:** the device serves plain HTTP without CORS headers, so the
+  browser polls `/octoscale/*` and the plugin calls `/version`, `/weight`, `/tare`,
+  `/nfcprobe`, `/nfcwritespool` and `/nfcwritestatus` on the device. The firmware version is
+  checked against `MINIMUM_FIRMWARE` in `common/OctoScaleFirmware.py`.
+- **Custom events** (`plugin_spoolmanagerextended_*`): `spool_selected`, `spool_deselected`,
+  `spool_added`, `spool_deleted`, `spool_weight_measured`, `spool_weight_updated_after_print`
+  and `print_job_usage_booked`; Print Job History Extended takes the usage from the last one.
+
+## Hooks
+
+| Hook | Used for |
+| --- | --- |
+| `octoprint.comm.protocol.gcode.sent` | extrusion odometer, tool changes |
+| `octoprint.comm.protocol.gcode.received` | SD print progress (`SD printing byte`) for prints from the printer's card |
+| `octoprint.filemanager.preprocessor` | filament figures of uploaded files |
+| `octoprint.events.register_custom_events` | the events listed above |
+| `octoprint.plugin.softwareupdate.check_config` | update check against the GitHub releases |
+
+## REST API
+
+All routes are under `/plugin/SpoolManagerExtended`; database, import, export and settings
+routes need OctoPrint's settings permission.
+
+| Area | Routes |
+| --- | --- |
+| Spools | `GET /loadSpoolsByQuery`, `GET /loadSelectedSpools`, `GET /nextSpoolId`, `PUT /saveSpool`, `DELETE /deleteSpool/<id>`, `GET /spool/<id>`, `GET /spool/byCode/<code>`, `PUT /spool/<id>/measuredWeight` |
+| Selection and printing | `PUT /selectSpool` (`databaseId`, `toolIndex`), `GET /allowedToPrint`, `GET /startPrintConfirmed` |
+| QR codes | `GET /selectSpoolByQRCode/<id>` (optional `tool`), `GET /generateQRCode/<id>`, `GET /generateQRCodeView/<id>` |
+| OctoScale | `/octoscale/testConnection`, `/firmwareStatus`, `/weight`, `/tare`, `/nfc`, `/readTag`, `/writeTag`, `/writeStatus`, `/tagKeyStatus`, `/teachRfidTagKey` |
+| Tags | `GET /spool/<id>/openPrintTagPayload`, `GET /spool/<id>/tigerTagResolution`, `/tigerTagIdsStatus`, `/tigerTagIdsRefresh` |
+| Snapmaker U1 | `/u1Rfid/status`, `/u1Rfid/test`, `/u1Rfid/unknownTags` |
+| SpoolmanDB | `/spoolmanDbVendors`, `/spoolmanDbMaterials`, `/spoolmanDbProducts`, `/spoolmanDbRefresh` |
+| Import and export | `/sampleCSV`, `POST /importCSV`, `/exportSpools/<type>`, `/exportInventoryReport` |
+| Database | `/downloadDatabase`, `/createDatabaseBackup`, `/downloadDatabaseBackup`, `/createImportBackup`, `/exportDatabaseDump`, `/importDatabaseDump`, `/importDatabaseFile`, `/deleteDatabase/<type>`, `/copyDatabase`, `/loadDatabaseMetaData`, `/databaseInfo`, `/upgradeDatabaseScheme`, `/testDatabaseConnection`, `/confirmDatabaseProblemMessage` |
+| Legacy migration | `/migrateFromLegacySpoolManager`, `/legacyDatabasePreview`, `/legacySettingsComparison`, `/applyLegacySettings`, `/dismissLegacyMigration`, `/undoLegacyMigration/<kind>` |
+
+OctoPrint's simple API (`GET /api/plugin/SpoolManagerExtended?action=...`, settings
+permission) answers `getDefaultSettings` for the reset button and `additionalSettingsValues`
+for the settings dialog.
+
+### Plugin messages
+
+The server pushes to the browsers with `send_plugin_message`; `action` names the message:
+`initialData`, `reloadTable`, `extrusionValuesChanged`, `csvImportStatus`,
+`printerFileAnalysisStarted`, `printerFileAnalysisFinished`, `showConnectionProblem` and
+`showPopUp`.
+
+## Translations
+
+UI strings are marked with `_()` in the templates. The plugin ships no catalogs yet;
+`translations/README.txt` has the Babel commands to extract and add them.
+
+## Releases
+
+The version lives in `setup.py` (`plugin_version`). Pushing a tag `vX.Y.Z` that matches it
+runs `release.yaml`, which builds wheel, sdist and the plugin zip and creates a draft
+release; publish it by hand. Tags with `a`, `b`, `rc` or `dev` become pre-releases.
+
+## Documentation and wiki sync
+
+`docs/` is the source of this wiki: every `docs/*.md` file is a wiki page and the filename is
+the page name. The `wiki-sync` workflow copies them to the wiki on every push to the release
+or the development branch that touches the docs, the screenshots or the code, and regenerates
+the [Code Reference][code-reference] from the docstrings. Edits made directly in the wiki are
+overwritten by the next sync; change the file under `docs/` instead, and link another page as
+`Page.md`: the sync turns that into a wiki link. `Home`, `_Sidebar` and `_Footer` live only
+in the wiki; `docs/original-readmes/` is an archive and not synced. Preview the generated
+pages locally with:
+
+```bash
+python .github/scripts/build_wiki.py /tmp/wiki-preview
+```
+
+[code-reference]: https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/wiki/Code-Reference

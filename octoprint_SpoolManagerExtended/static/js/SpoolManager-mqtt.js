@@ -1,4 +1,4 @@
-/*
+/**
  * Shared MQTT settings tab: topic preview, status line and the field adapter.
  * Keep this file identical in SpoolManagerExtended, TempETA and
  * MaintenanceManagerProPlus; only NAMESPACE differs. Pure functions run under
@@ -25,7 +25,12 @@
         "prefix"
     ];
 
-    // Same rules as slugify() in mqttcore.py.
+    /**
+     * Same rules as slugify() in mqttcore.py.
+     *
+     * @param {*} value - Instance name or other text.
+     * @returns {string} Lower case with `_` for everything else; `octoprint` when empty.
+     */
     function slugify(value) {
         var slug = String(value === undefined || value === null ? "" : value)
             .trim()
@@ -35,7 +40,13 @@
         return slug || "octoprint";
     }
 
-    // Same rules as cleanTopic() in mqttcore.py.
+    /**
+     * Same rules as cleanTopic() in mqttcore.py.
+     *
+     * @param {*} value - Topic as entered.
+     * @param {string} fallback - Returned when nothing is left.
+     * @returns {string} Topic without wildcards and outer slashes.
+     */
     function cleanTopic(value, fallback) {
         var topic = String(value === undefined || value === null ? "" : value)
             .replace(/[+#\u0000]/g, "")
@@ -45,11 +56,27 @@
         return topic || fallback;
     }
 
+    /**
+     * The plugin's topic root, with or without the instance name.
+     *
+     * @param {string} base - Base topic.
+     * @param {string} instance - Instance name.
+     * @param {boolean} append - Whether to append the instance name.
+     * @returns {string} Topic.
+     */
     function stateTopic(base, instance, append) {
         return append ? base + "/" + slugify(instance) : base;
     }
 
-    // entries: [{suffix, note}]; suffix "" is the state topic itself.
+    /**
+     * entries: [{suffix, note}]; suffix "" is the state topic itself.
+     *
+     * @param {string} base - Base topic.
+     * @param {string} instance - Instance name.
+     * @param {boolean} append - Whether to append the instance name.
+     * @param {Object[]} entries - Topic suffixes with notes.
+     * @returns {Object[]} `{topic, note}` for the topic preview.
+     */
     function topicList(base, instance, append, entries) {
         var topic = stateTopic(base, instance, append);
         return (entries || []).map(function (entry) {
@@ -60,13 +87,26 @@
         });
     }
 
-    // Same as Identity.device() in mqttcore.py.
+    /**
+     * Same as Identity.device() in mqttcore.py.
+     *
+     * @param {string} product - Plugin name shown in Home Assistant.
+     * @param {string} instance - Instance name.
+     * @returns {string} Device name, e.g. `TempETA (workshop)`.
+     */
     function deviceName(product, instance) {
         return (
             product + " (" + (String(instance || "").trim() || slugify(instance)) + ")"
         );
     }
 
+    /**
+     * Describe how long ago something happened.
+     *
+     * @param {number} seconds - Age in seconds.
+     * @param {Function} t - gettext function.
+     * @returns {string} "just now", "… s ago", "… min ago" or "… h ago"; empty for invalid input.
+     */
     function ageText(seconds, t) {
         if (typeof seconds !== "number" || !isFinite(seconds)) {
             return "";
@@ -83,7 +123,13 @@
         return t("%(n)s h ago").replace("%(n)s", Math.round(seconds / 3600));
     }
 
-    // Three badges: state "ok", "warn" or "off" plus a label and an optional detail.
+    /**
+     * Three badges: state "ok", "warn" or "off" plus a label and an optional detail.
+     *
+     * @param {?Object} status - Status from the plugin API, or null while loading.
+     * @param {Function} t - gettext function.
+     * @returns {Object} Badges `plugin`, `broker` and `ha`, each with `state` and `text`.
+     */
     function statusView(status, t) {
         if (!status) {
             return {
@@ -132,16 +178,20 @@
         return {plugin: plugin, broker: broker, ha: ha};
     }
 
-    /*
+    /**
      * Knockout adapter the shared tab template binds to.
      *
-     * options.settings(): the plugin's settings observables (or null before load)
-     * options.keys: setting name for each of KEYS
-     * options.topics(): [{suffix, note}] of the plugin's topics
-     * options.fetchStatus(): a promise of {status, instancePlaceholder}
-     * options.available(): false disables the whole tab (optional)
-     * options.product: the device name in Home Assistant, before the instance
-     * options.defaults: {base, prefix}; options.interval: {min, max, step}
+     * @param {Object} ko - Knockout.
+     * @param {Object} options - Adapter options.
+     * @param {Function} options.settings - The plugin's settings observables, or null before load.
+     * @param {Object} options.keys - Setting name for each of KEYS.
+     * @param {Function} options.topics - Returns `[{suffix, note}]` of the plugin's topics.
+     * @param {Function} options.fetchStatus - Returns a promise of `{status, instancePlaceholder}`.
+     * @param {Function} [options.available] - Returns false to disable the whole tab.
+     * @param {string} options.product - Device name in Home Assistant, before the instance.
+     * @param {Object} options.defaults - `{base, prefix}`.
+     * @param {Object} options.interval - `{min, max, step}` of the publish interval.
+     * @returns {Object} Computed fields and `refresh()` for the template.
      */
     function createSettings(ko, options) {
         var t =
@@ -221,6 +271,7 @@
             return deviceName(options.product || "", self.instanceShown());
         });
 
+        /** Load the MQTT status and the instance-name placeholder from the plugin. */
         self.refresh = function () {
             if (!options.fetchStatus) {
                 return;

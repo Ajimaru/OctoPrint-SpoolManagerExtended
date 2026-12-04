@@ -1,3 +1,18 @@
+/**
+ * REST client for the SpoolManagerExtended blueprint routes. Calls hand the answer to
+ * `responseHandler`; URL helpers add the API key when the UI uses one.
+ *
+ * Author: Ajimaru, based on work of OllisGit
+ * License: AGPLv3
+ */
+
+/**
+ * Builds the plugin's URLs and calls its blueprint routes.
+ *
+ * @constructor
+ * @param {string} pluginId - Plugin identifier.
+ * @param {string} baseUrl - OctoPrint's base URL.
+ */
 function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     this.pluginId = pluginId;
     this.baseUrl = baseUrl;
@@ -121,6 +136,13 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
+    /**
+     * URL to export all spools.
+     *
+     * @param {string} exportType - Export format.
+     * @param {string} databaseInUse - Database to export from.
+     * @returns {string} URL.
+     */
     this.getExportUrl = function (exportType, databaseInUse) {
         return _addApiKeyIfNecessary(
             "./plugin/" +
@@ -132,6 +154,14 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
+    /**
+     * URL of the inventory report for the table's filter.
+     *
+     * @param {Object} tableQuery - Filter of the table.
+     * @param {string} databaseInUse - Database to report on.
+     * @param {string} reportFormat - `pdf`, `xlsx` or `csv`.
+     * @returns {string} URL.
+     */
     this.getInventoryReportUrl = function (tableQuery, databaseInUse, reportFormat) {
         var params = ["instance=" + encodeURIComponent(databaseInUse)];
         params.push("format=" + encodeURIComponent(reportFormat || "pdf"));
@@ -161,14 +191,22 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
+    /** URL of a sample CSV file with every column. */
     this.getSampleCSVUrl = function () {
         return _addApiKeyIfNecessary("./plugin/" + this.pluginId + "/sampleCSV");
     };
 
+    /** URL to export an SQL dump of the database. */
     this.getDatabaseDumpExportUrl = function () {
         return _addApiKeyIfNecessary("./plugin/" + this.pluginId + "/exportDatabaseDump");
     };
 
+    /**
+     * URL to download a database backup.
+     *
+     * @param {string} backupFileName - Backup file name.
+     * @returns {string} URL.
+     */
     this.getDatabaseBackupDownloadUrl = function (backupFileName) {
         return _addApiKeyIfNecessary(
             "./plugin/" +
@@ -178,6 +216,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
+    /** Creates a backup of the database in use. */
     this.callCreateDatabaseBackup = function (responseHandler) {
         _callApi(
             _buildPluginUrl("createDatabaseBackup"),
@@ -188,9 +227,11 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
-    // Creates a safety backup of the active database before an import (.db/.sql + best-effort .csv),
-    // stored in the plugin data folder. Response: { mandatoryBackupFile, optionalBackupFiles: [...] }.
-    // Download each via getDatabaseBackupDownloadUrl(name).
+    /**
+     * Creates a safety backup of the active database before an import (.db/.sql + best-effort .csv),
+     * stored in the plugin data folder. Response: { mandatoryBackupFile, optionalBackupFiles: [...] }.
+     * Download each via getDatabaseBackupDownloadUrl(name).
+     */
     this.callCreateImportBackup = function (responseHandler) {
         _callApi(
             _buildPluginUrl("createImportBackup"),
@@ -206,6 +247,13 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     };
 
     //////////////////////////////////////////////////////////////////////////////// IMPORT MYSQL DATABASE DUMP
+    /**
+     * Imports an SQL dump.
+     *
+     * @param {File} file - Dump file.
+     * @param {string} importMode - `append` or `replace`.
+     * @param {function(Object)} responseHandler - Gets the answer.
+     */
     this.callImportDatabaseDump = function (file, importMode, responseHandler) {
         var formData = new FormData();
         formData.append("file", file);
@@ -221,6 +269,13 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     };
 
     //////////////////////////////////////////////////////////////////////////////// RESTORE LOCAL .db FILE
+    /**
+     * Restores the local database from a `.db` file.
+     *
+     * @param {File} file - Database file.
+     * @param {string} importMode - `append` or `replace`.
+     * @param {function(Object)} responseHandler - Gets the answer.
+     */
     this.callImportDatabaseFile = function (file, importMode, responseHandler) {
         var formData = new FormData();
         formData.append("file", file);
@@ -240,6 +295,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     };
 
     //////////////////////////////////////////////////////////////////////////////// LOAD AdditionalSettingsValues
+    /** Loads settings values the settings dialog needs from the server. */
     this.callAdditionalSettings = function (responseHandler) {
         var urlToCall =
             this.baseUrl +
@@ -251,6 +307,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         });
     };
     //////////////////////////////////////////////////////////////////////////////// LOAD DatabaseMetaData
+    /** Loads spool counts and scheme versions of the databases. */
     this.loadDatabaseMetaData = function (responseHandler) {
         _callApi(
             _buildPluginUrl("loadDatabaseMetaData"),
@@ -261,6 +318,12 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         );
     };
     //////////////////////////////////////////////////////////////////////////////// TEST DatabaseConnection
+    /**
+     * Tests the connection to an external database.
+     *
+     * @param {Object} databaseSettings - Connection settings.
+     * @param {function(Object)} responseHandler - Gets the answer.
+     */
     this.testDatabaseConnection = function (databaseSettings, responseHandler) {
         var jsonPayload = ko.toJSON(databaseSettings);
 
@@ -274,6 +337,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     };
 
     //////////////////////////////////////////////////////////////////////////////////// UPGRADE Database Scheme
+    /** Upgrades the scheme of the database in use. */
     this.callUpgradeDatabaseScheme = function (payload, responseHandler) {
         _callApi(
             _buildPluginUrl("upgradeDatabaseScheme"),
@@ -285,6 +349,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     };
 
     //////////////////////////////////////////////////////////// MIGRATE from legacy SpoolManager install
+    /** Copies the chosen files of the original SpoolManager. */
     this.callMigrateFromLegacySpoolManager = function (payload, responseHandler) {
         _callApi(
             _buildPluginUrl("migrateFromLegacySpoolManager"),
@@ -296,6 +361,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     };
 
     //////////////////////////////////////////////////////// LEGACY migration: database preview
+    /** Loads a preview of the spools in the original SpoolManager database. */
     this.callLegacyDatabasePreview = function (responseHandler) {
         _callApi(
             _buildPluginUrl("legacyDatabasePreview"),
@@ -307,6 +373,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     };
 
     //////////////////////////////////////////////////////// LEGACY migration: settings comparison
+    /** Loads the settings of both plugins side by side. */
     this.callLegacySettingsComparison = function (responseHandler) {
         _callApi(
             _buildPluginUrl("legacySettingsComparison"),
@@ -318,6 +385,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     };
 
     //////////////////////////////////////////////////////// LEGACY migration: apply selected settings
+    /** Adopts the chosen settings of the original SpoolManager. */
     this.callApplyLegacySettings = function (payload, responseHandler) {
         _callApi(
             _buildPluginUrl("applyLegacySettings"),
@@ -329,6 +397,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     };
 
     //////////////////////////////////////////////////////// LEGACY migration: dismiss the hint
+    /** Hides the migration offer. */
     this.callDismissLegacyMigration = function (responseHandler) {
         _callApi(
             _buildPluginUrl("dismissLegacyMigration"),
@@ -339,8 +408,10 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
-    //////////////////////////////////////////////////////// LEGACY migration: undo
-    // undoKind is "database" or "settings" - each migration is reversible on its own
+    /**
+     * ////////////////////////////////////////////////////// LEGACY migration: undo
+     * undoKind is "database" or "settings" - each migration is reversible on its own
+     */
     this.callUndoLegacyMigration = function (undoKind, responseHandler) {
         _callApi(
             _buildPluginUrl("undoLegacyMigration/" + undoKind),
@@ -352,6 +423,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     };
 
     //////////////////////////////////////////////////////////////////////////////// CONFIRM DatabaseConnectionPoblem
+    /** Confirms the database problem message. */
     this.confirmDatabaseProblemMessage = function (responseHandler) {
         _callApi(
             _buildPluginUrl("confirmDatabaseProblemMessage"),
@@ -363,6 +435,12 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     };
 
     //////////////////////////////////////////////////////////////////////////////// LOAD FILTERED/SORTED PrintJob-Items
+    /**
+     * Loads one page of spools with the catalogs.
+     *
+     * @param {Object} tableQuery - Paging, sorting and filters of the table.
+     * @param {function(Object)} responseHandler - Gets the answer.
+     */
     this.callLoadSpoolsByQuery = function (tableQuery, responseHandler) {
         var query = _buildRequestQuery(tableQuery);
         _callApi(
@@ -375,15 +453,18 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     };
 
     ///////////////////////////////////////////////////////////////////////////////////////////// LOAD SELECTED Spools
+    /** Loads the spools selected for the tools. */
     this.callLoadSelectedSpools = function (responseHandler) {
         _callApi(_buildPluginUrl("loadSelectedSpools"), {method: "GET"}, function (data) {
             responseHandler(data);
         });
     };
 
-    ///////////////////////////////////////////////////////////////////////////////////////////////// LOAD Spool by Id
-    // The response is passed on as well: a 404 (spool deleted) and a failed request both
-    // arrive with an undefined body, and only the status tells them apart.
+    /**
+     * /////////////////////////////////////////////////////////////////////////////////////////////// LOAD Spool by Id
+     * The response is passed on as well: a 404 (spool deleted) and a failed request both
+     * arrive with an undefined body, and only the status tells them apart.
+     */
     this.callLoadSpoolById = function (databaseId, responseHandler) {
         _callApi(
             _buildPluginUrl("spool/" + databaseId),
@@ -395,6 +476,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     };
 
     ///////////////////////////////////////////////////////////////////////////////////////////////// LOAD NEXT Spool-Id
+    /** Loads the database id the next new spool will get. */
     this.callLoadNextSpoolId = function (responseHandler) {
         _callApi(_buildPluginUrl("nextSpoolId"), {method: "GET"}, function (data) {
             responseHandler(data);
@@ -402,6 +484,12 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     };
 
     //////////////////////////////////////////////////////////////////////////////////////////////////// SAVE Spool-Item
+    /**
+     * Saves a spool.
+     *
+     * @param {Object} spoolItem - SpoolItem.
+     * @param {function(Object)} responseHandler - Gets the answer.
+     */
     this.callSaveSpool = function (spoolItem, responseHandler) {
         var jsonPayload = ko.toJSON(spoolItem);
 
@@ -439,9 +527,11 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
-    ////////////////////////////////////////////////////////////////////////////////////////////////// CREATE Spool-Item
-    // Unlike callSaveSpool this answers with the new database id, which the wizard needs to
-    // write an NFC tag right after creating the spool.
+    /**
+     * //////////////////////////////////////////////////////////////////////////////////////////////// CREATE Spool-Item
+     * Unlike callSaveSpool this answers with the new database id, which the wizard needs to
+     * write an NFC tag right after creating the spool.
+     */
     this.callCreateSpool = function (spoolItem, responseHandler) {
         var jsonPayload = ko.toJSON(spoolItem);
 
@@ -488,6 +578,12 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     // without CORS headers, so the browser cannot reach it directly from an HTTPS OctoPrint.
     // Every handler gets (data) where data.success tells whether the device answered.
 
+    /**
+     * Checks an OctoScale address and its firmware.
+     *
+     * @param {string} octoScaleUrl - Address as entered.
+     * @param {function(Object)} responseHandler - Gets the answer.
+     */
     this.testOctoScaleConnection = function (octoScaleUrl, responseHandler) {
         var jsonPayload = JSON.stringify({octoScaleUrl: octoScaleUrl});
 
@@ -510,9 +606,11 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
-    // Reports the cached firmware verdict without touching the device. recheck=true forces
-    // a fresh probe, which is what the "Re-check" button in the settings uses after a
-    // device was powered on or reflashed.
+    /**
+     * Reports the cached firmware verdict without touching the device. recheck=true forces
+     * a fresh probe, which is what the "Re-check" button in the settings uses after a
+     * device was powered on or reflashed.
+     */
     this.getOctoScaleFirmwareStatus = function (recheck, responseHandler) {
         var url = _buildPluginUrl("octoscale/firmwareStatus");
         if (recheck === true) {
@@ -538,6 +636,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
+    /** Reads the current weight from the OctoScale. */
     this.getOctoScaleWeight = function (responseHandler) {
         _callApi(
             _buildPluginUrl("octoscale/weight"),
@@ -558,6 +657,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
+    /** Zeroes the OctoScale. */
     this.tareOctoScale = function (responseHandler) {
         _callApi(
             _buildPluginUrl("octoscale/tare"),
@@ -578,6 +678,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
+    /** Asks whether the tag on the reader carries a known spool key. */
     this.getOctoScaleTagKeyStatus = function (responseHandler) {
         // Returns only a status per key ("missing"/"invalid"/"ok"), never the key itself -
         // the values are admin-restricted and the dialog has no reason to hold them.
@@ -600,6 +701,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
+    /** Asks whether the NFC reader is ready and a tag is present. */
     this.getOctoScaleNfcStatus = function (responseHandler) {
         _callApi(
             _buildPluginUrl("octoscale/nfc"),
@@ -620,12 +722,14 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
-    // No tagFormat parameter anymore: the firmware picks the format from the tag actually
-    // on the reader and reports which one it used via getOctoScaleWriteStatus below. This
-    // call only starts the write (device answers 202) - it does not wait for the result.
-    // `force` overrides the firmware's refusal to overwrite a tag it recognized as a
-    // foreign vendor tag (it answers 409 otherwise). Only ever set after the user
-    // explicitly confirmed - see foreignTagConfirmed in SpoolManager-OctoScale.js.
+    /**
+     * No tagFormat parameter anymore: the firmware picks the format from the tag actually
+     * on the reader and reports which one it used via getOctoScaleWriteStatus below. This
+     * call only starts the write (device answers 202) - it does not wait for the result.
+     * `force` overrides the firmware's refusal to overwrite a tag it recognized as a
+     * foreign vendor tag (it answers 409 otherwise). Only ever set after the user
+     * explicitly confirmed - see foreignTagConfirmed in SpoolManager-OctoScale.js.
+     */
     this.writeOctoScaleTag = function (databaseId, responseHandler, force) {
         var payload = {databaseId: databaseId};
         if (force === true) {
@@ -648,16 +752,18 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
-    // Reads a vendor tag (Bambu, Anycubic, Elegoo, ...) currently on the reader and returns
-    // the spool fields it describes:
-    //   {success, parsed, parserId, parserLabel, fields, uid, rfidTagKey,
-    //    matchedSpoolId, matchedSpoolDisplayName, matchedBy ("tagId" | "uid" | null),
-    //    uidMatchedSpoolId, uidMatchedSpoolDisplayName, match, diagnostics}
-    // An OctoScale extended tag is matched by the spool id written on it first, its UID
-    // second; uidMatchedSpoolId is set only when the two point at different spools.
-    // Nothing is stored - the answer is a suggestion the user confirms in a dialog.
-    // Synchronous from the caller's point of view but slow (the device may need a couple of
-    // seconds), so only ever call this on an explicit user action, never from a poll.
+    /**
+     * Reads a vendor tag (Bambu, Anycubic, Elegoo, ...) currently on the reader and returns
+     * the spool fields it describes:
+     * {success, parsed, parserId, parserLabel, fields, uid, rfidTagKey,
+     * matchedSpoolId, matchedSpoolDisplayName, matchedBy ("tagId" | "uid" | null),
+     * uidMatchedSpoolId, uidMatchedSpoolDisplayName, match, diagnostics}
+     * An OctoScale extended tag is matched by the spool id written on it first, its UID
+     * second; uidMatchedSpoolId is set only when the two point at different spools.
+     * Nothing is stored - the answer is a suggestion the user confirms in a dialog.
+     * Synchronous from the caller's point of view but slow (the device may need a couple of
+     * seconds), so only ever call this on an explicit user action, never from a poll.
+     */
     this.readOctoScaleTag = function (responseHandler) {
         _callApi(
             _buildPluginUrl("octoscale/readTag"),
@@ -675,9 +781,11 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
-    // Polls the result of a write started via writeOctoScaleTag. Returns
-    // {success, pending, done, ok, error, format, bytesWritten, droppedFields, warning}. Stop
-    // polling once done=true - the device self-clears its status after being read once.
+    /**
+     * Polls the result of a write started via writeOctoScaleTag. Returns
+     * {success, pending, done, ok, error, format, bytesWritten, droppedFields, warning}. Stop
+     * polling once done=true - the device self-clears its status after being read once.
+     */
     this.getOctoScaleWriteStatus = function (responseHandler) {
         _callApi(
             _buildPluginUrl("octoscale/writeStatus"),
@@ -698,13 +806,15 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
-    // Teaches a spool the rfidTagKey derived from a tag's UID - used to auto-resolve
-    // OpenPrintTag tags after a write, since that format stores no database id on the tag
-    // itself (see TagFormats.TAG_FORMAT_NFCV_OPENPRINTTAG). Never overwrites an existing,
-    // different key or a key already claimed by another spool unless force=true; check
-    // responseData.taught/.reason ("noUid"/"unchanged"/"existingKeyDiffers"/"collision"/
-    // "taught") rather than only responseData.success, which is true even when nothing was
-    // written (an expected outcome, not a request failure).
+    /**
+     * Teaches a spool the rfidTagKey derived from a tag's UID - used to auto-resolve
+     * OpenPrintTag tags after a write, since that format stores no database id on the tag
+     * itself (see TagFormats.TAG_FORMAT_NFCV_OPENPRINTTAG). Never overwrites an existing,
+     * different key or a key already claimed by another spool unless force=true; check
+     * responseData.taught/.reason ("noUid"/"unchanged"/"existingKeyDiffers"/"collision"/
+     * "taught") rather than only responseData.success, which is true even when nothing was
+     * written (an expected outcome, not a request failure).
+     */
     this.teachOctoScaleRfidTagKey = function (databaseId, uid, force, responseHandler) {
         var payload = {databaseId: databaseId, uid: uid, force: force === true};
 
@@ -728,6 +838,12 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     };
 
     ////////////////////////////////////////////////////////////////////////////////////////////////// DELETE Spool-Item
+    /**
+     * Deletes a spool.
+     *
+     * @param {number} databaseId - Spool id.
+     * @param {function(Object)} responseHandler - Gets the answer.
+     */
     this.callDeleteSpool = function (databaseId, responseHandler) {
         _callApi(
             _buildPluginUrl("deleteSpool/" + databaseId),
@@ -739,6 +855,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     };
 
     ////////////////////////////////////////////////////////////////////////////////////////////////// SELECT Spool-Item
+    /** Loads a spool into a tool, or removes it. */
     this.callSelectSpool = function (
         toolIndex,
         databaseId,
@@ -765,6 +882,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// ALLOWED TO PRINT
+    /** Runs the print start checks for the selected job. */
     this.allowedToPrint = function (responseHandler) {
         _callApi(_buildPluginUrl("allowedToPrint"), {method: "GET"}, function (data) {
             responseHandler(data);
@@ -772,6 +890,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// START PRINT CONFIRMED
+    /** Tells the server the print start was confirmed. */
     this.startPrintConfirmed = function (responseHandler) {
         _callApi(
             _buildPluginUrl("startPrintConfirmed"),
@@ -783,6 +902,13 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     };
 
     //////////////////////////////////////////////////////////////////////////////////////////////////// DELETE Database
+    /**
+     * Deletes a database.
+     *
+     * @param {string} databaseType - `local` or `external`.
+     * @param {Object} databaseSettings - Connection settings.
+     * @param {function(Object)} responseHandler - Gets the answer.
+     */
     this.callDeleteDatabase = function (databaseType, databaseSettings, responseHandler) {
         var jsonPayload = ko.toJSON(databaseSettings);
         _callApi(
@@ -795,6 +921,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     };
 
     //////////////////////////////////////////////////////////////////////////////////////////////////// Copy Database
+    /** Copies the local database into the external one. */
     this.callCopyDatabase = function (databaseSettings, responseHandler) {
         var jsonPayload = ko.toJSON(databaseSettings);
         _callApi(
@@ -807,17 +934,19 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     };
 
     ////////////////////////////////////////////////////////////////////////////////////////////////// DOWNLOAD Database
+    /** URL to download the local database file. */
     this.getDownloadDatabaseUrl = function (exportType) {
         return _addApiKeyIfNecessary("./plugin/" + this.pluginId + "/downloadDatabase");
     };
 
+    /** Loads the SpoolmanDB vendors. */
     this.getSpoolmanDbVendors = function (responseHandler) {
         _callSpoolmanDb("spoolmanDbVendors", responseHandler);
     };
 
     ////////////////////////////////////////////////////////////////////////////////// U1 RFID
 
-    // Detection-chain status of the Snapmaker U1 RFID reader (settings display).
+    /** Detection-chain status of the Snapmaker U1 RFID reader (settings display). */
     this.getU1RfidStatus = function (responseHandler) {
         _callApi(
             _buildPluginUrl("u1Rfid/status"),
@@ -831,7 +960,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
-    // "Test connection" button - re-runs the chain and lists all channels.
+    /** "Test connection" button - re-runs the chain and lists all channels. */
     this.testU1RfidConnection = function (responseHandler) {
         _callApi(
             _buildPluginUrl("u1Rfid/test"),
@@ -845,7 +974,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
-    // Last unknown tag UIDs per channel, for the "adopt UID" button in the edit dialog.
+    /** Last unknown tag UIDs per channel, for the "adopt UID" button in the edit dialog. */
     this.getU1RfidUnknownTags = function (responseHandler) {
         _callApi(
             _buildPluginUrl("u1Rfid/unknownTags"),
@@ -859,6 +988,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
+    /** Loads the SpoolmanDB materials of a vendor. */
     this.getSpoolmanDbMaterials = function (vendor, responseHandler) {
         _callSpoolmanDb(
             "spoolmanDbMaterials?" + _buildRequestQuery({vendor: vendor}),
@@ -866,6 +996,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
+    /** Loads the SpoolmanDB products of a vendor and material. */
     this.getSpoolmanDbProducts = function (vendor, material, responseHandler) {
         _callSpoolmanDb(
             "spoolmanDbProducts?" +
@@ -874,6 +1005,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
+    /** Downloads the SpoolmanDB data again. */
     this.refreshSpoolmanDb = function (responseHandler) {
         _callApi(
             _buildPluginUrl("spoolmanDbRefresh"),
@@ -888,6 +1020,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
+    /** Loads the state of the cached TigerTag id tables. */
     this.getTigerTagIdsStatus = function (responseHandler) {
         _callApi(
             _buildPluginUrl("tigerTagIdsStatus"),
@@ -901,6 +1034,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
+    /** Downloads the TigerTag id tables again. */
     this.refreshTigerTagIds = function (responseHandler) {
         _callApi(
             _buildPluginUrl("tigerTagIdsRefresh"),
@@ -914,6 +1048,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
+    /** Loads how a spool maps onto TigerTag ids. */
     this.getTigerTagResolution = function (databaseId, responseHandler) {
         _callApi(
             _buildPluginUrl("spool/" + databaseId + "/tigerTagResolution"),

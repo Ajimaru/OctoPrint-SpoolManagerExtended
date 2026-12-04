@@ -1,7 +1,19 @@
-// Static factory methods adopted from mdziekon/OctoPrint-SpoolManager PR #11 (GH-10):
-// the component creators are stateless, so they live on SpoolManagerExtendedComponentFactory itself and the
-// constructor only delegates (prevents needless instantiation & coupling). The method
-// bodies are our own (extended color palette, translucent swatch, datetimepicker stub).
+/**
+ * Factory of the date, color and note editor components used by the spool dialogs.
+ *
+ * Author: Ajimaru, based on work of OllisGit
+ * License: AGPLv3
+ */
+
+/**
+ * Static factory methods adopted from mdziekon/OctoPrint-SpoolManager PR #11 (GH-10):
+ * the component creators are stateless, so they live on SpoolManagerExtendedComponentFactory itself and the
+ * constructor only delegates (prevents needless instantiation & coupling). The method
+ * bodies are our own (extended color palette, translucent swatch, datetimepicker stub).
+ *
+ * @constructor
+ * @param {string} pluginId - Plugin identifier.
+ */
 function SpoolManagerExtendedComponentFactory(pluginId) {
     this.pluginId = pluginId;
 
@@ -10,10 +22,12 @@ function SpoolManagerExtendedComponentFactory(pluginId) {
     this.createNoteEditor = SpoolManagerExtendedComponentFactory.createNoteEditor;
 }
 
-////////////////////////////////////////////////////////////////////////////////////////////////// DATETIME - PICKER
-// jQuery datetimepicker removal authored by @mdziekon, adopted via mdziekon/OctoPrint-SpoolManager PR #21.
-// The dialog uses native date/datetime-local inputs; this only provides the observables
-// the edit dialog binds against.
+/**
+ * //////////////////////////////////////////////////////////////////////////////////////////////// DATETIME - PICKER
+ * jQuery datetimepicker removal authored by @mdziekon, adopted via mdziekon/OctoPrint-SpoolManager PR #21.
+ * The dialog uses native date/datetime-local inputs; this only provides the observables
+ * the edit dialog binds against.
+ */
 SpoolManagerExtendedComponentFactory.createDateTimePicker = function (
     elementId,
     showTimePicker
@@ -26,14 +40,16 @@ SpoolManagerExtendedComponentFactory.createDateTimePicker = function (
     return componentViewModel;
 };
 
-///////////////////////////////////////////////////////////////////////////////////// COLOR - PICKER
-// Thin adapter over SPOOLMANAGER_COLOR_PICKER (see common/colorPicker.js), which replaced the
-// unmaintained pick-a-color widget. The component itself takes a container element, but the
-// callers here still identify their picker by id, so the lookup stays in one place.
-//
-// The returned model is the same one the widget version returned - consumers only ever used
-// componentViewModel.selectedColor, and that observable now carries "#rrggbb" consistently
-// (pick-a-color stored the hex without the "#", hence the prefixing this used to do).
+/**
+ * /////////////////////////////////////////////////////////////////////////////////// COLOR - PICKER
+ * Thin adapter over SPOOLMANAGER_COLOR_PICKER (see common/colorPicker.js), which replaced the
+ * unmaintained pick-a-color widget. The component itself takes a container element, but the
+ * callers here still identify their picker by id, so the lookup stays in one place.
+ *
+ * The returned model is the same one the widget version returned - consumers only ever used
+ * componentViewModel.selectedColor, and that observable now carries "#rrggbb" consistently
+ * (pick-a-color stored the hex without the "#", hence the prefixing this used to do).
+ */
 SpoolManagerExtendedComponentFactory.createColorPicker = function (
     elementId,
     initialColor
@@ -85,8 +101,10 @@ var _addGetHtmlHelper = function (noteEditor) {
     };
 };
 
-// Adopted from mdziekon/OctoPrint-SpoolManager PR #11 (GH-10): returns the raw Quill instance
-// (plus a getHtml helper) instead of a wrapper, so callers can use the full Quill API.
+/**
+ * Adopted from mdziekon/OctoPrint-SpoolManager PR #11 (GH-10): returns the raw Quill instance
+ * (plus a getHtml helper) instead of a wrapper, so callers can use the full Quill API.
+ */
 SpoolManagerExtendedComponentFactory.createNoteEditor = function (elementId) {
     var elementSelector = "#" + elementId;
     var noteEditor = new Quill(elementSelector, {

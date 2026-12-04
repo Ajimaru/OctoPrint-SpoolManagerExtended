@@ -1,3 +1,15 @@
+/**
+ * Dialog that follows an import: progress, backups made and messages.
+ *
+ * Author: Ajimaru, based on work of OllisGit
+ * License: AGPLv3
+ */
+
+/**
+ * Status dialog of the CSV and database import.
+ *
+ * @constructor
+ */
 function SpoolManagerExtendedImportDialog() {
     const self = this;
 
@@ -16,17 +28,32 @@ function SpoolManagerExtendedImportDialog() {
     this.shouldTableReload = false;
     /////////////////////////////////////////////////////////////////////////////////////////////////// INIT
 
+    /**
+     * Keeps the API client for later calls.
+     *
+     * @param {Object} apiClient - SpoolManagerExtendedAPIClient.
+     */
     this.init = function (apiClient) {
         self.apiClient = apiClient;
 
         self.importSpoolItemDialog = $("#spmx-dialog_spoolManager_csvImportStatus");
     };
 
+    /**
+     * Whether init() has run.
+     *
+     * @returns {boolean} True once initialized.
+     */
     this.isInitialized = function () {
         return self.apiClient != null;
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// SHOW DIALOG
+    /**
+     * Opens the dialog while the import runs.
+     *
+     * @param {function(boolean)} closeDialogHandler - Called on close; true when the table should reload.
+     */
     this.showDialog = function (closeDialogHandler) {
         self.closeDialogHandler = closeDialogHandler;
 
@@ -57,6 +84,11 @@ function SpoolManagerExtendedImportDialog() {
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// UPDATE TEXT
+    /**
+     * Shows a status update pushed by the server (`csvImportStatus`).
+     *
+     * @param {Object} importData - Status, line number, backup paths and messages.
+     */
     this.updateText = function (importData) {
         if (!importData.importStatus) {
             return;
@@ -89,6 +121,7 @@ function SpoolManagerExtendedImportDialog() {
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// CLOSE
+    /** Closes the dialog and calls the close handler. */
     this.closeDialog = function () {
         self.importSpoolItemDialog.modal("hide");
 

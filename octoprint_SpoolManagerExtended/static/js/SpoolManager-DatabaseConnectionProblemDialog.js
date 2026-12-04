@@ -1,3 +1,15 @@
+/**
+ * Dialog shown when the database cannot be reached or read.
+ *
+ * Author: Ajimaru, based on work of OllisGit
+ * License: AGPLv3
+ */
+
+/**
+ * Explains a database connection problem reported by the server.
+ *
+ * @constructor
+ */
 function SpoolManagerExtendedDatabaseConnectionProblemDialog() {
     var self = this;
 
@@ -13,17 +25,33 @@ function SpoolManagerExtendedDatabaseConnectionProblemDialog() {
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// INIT
 
+    /**
+     * Keeps the API client for later calls.
+     *
+     * @param {Object} apiClient - SpoolManagerExtendedAPIClient.
+     */
     self.init = function (apiClient) {
         self.apiClient = apiClient;
 
         self.problemDialog = $("#spmx-dialog_spoolManager_databaseConnectionProblem");
     };
 
+    /**
+     * Whether init() has run.
+     *
+     * @returns {boolean} True once initialized.
+     */
     self.isInitialized = function () {
         return self.apiClient != null;
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// SHOW DIALOG
+    /**
+     * Opens the dialog unless it is shown already.
+     *
+     * @param {Object} problemResponseData - Problem description from the server.
+     * @param {Function} closeDialogHandler - Called on close.
+     */
     self.showDialog = function (problemResponseData, closeDialogHandler) {
         if (this.isVisible == true) {
             return; // already visible
@@ -54,6 +82,7 @@ function SpoolManagerExtendedDatabaseConnectionProblemDialog() {
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// CLOSE
+    /** Confirms the message and closes the dialog. */
     self.closeDialog = function () {
         self.apiClient.confirmDatabaseProblemMessage(function (response) {
             // nothing special to do
