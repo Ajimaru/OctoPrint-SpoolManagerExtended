@@ -74,7 +74,10 @@ jobs:
               lines = whl.read(meta).decode("utf-8").splitlines()
           version = next(line.split(":", 1)[1].strip() for line in lines if line.startswith("Version:"))
 
-          # v0.1.0-rc1 and 0.1.0rc1 name the same version.
+          # OctoPrint's update check ignores a tag from its first "-" on, so such a
+          # pre-release would read as the final version.
+          if "-" in tag:
+              fail(f"tag {tag} contains '-': write pre-releases without it, e.g. v1.2.0rc1")
           try:
               tag_version = Version(tag[1:] if tag[0] in "vV" else tag)
           except InvalidVersion:
