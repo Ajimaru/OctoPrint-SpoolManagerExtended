@@ -38,28 +38,44 @@ const OCTOSCALE_TOLERATED_CONSECUTIVE_FAILURES = 3;
 // The texts state what the device observed, not why: the firmware reports that the zero
 // point deviates, and deliberately does not name a cause (a load left on the scale, drift,
 // a knocked sensor all look alike from there). Do not tighten these into an explanation.
+// Getters: gettext only exists once OctoPrint has started, after this script ran.
 const OCTOSCALE_ZERO_STATE_WARNINGS = {
-    unverified:
-        "Zero point not verified - the scale had no stored zero point to compare against at startup.",
-    suspect:
-        "Zero point may be off - at startup the scale read a different zero point than the stored one. It was kept, not re-tared.",
-    unstable:
-        "Zero point not verified - the reading at startup was too unsteady to check it."
+    get unverified() {
+        return gettext(
+            "Zero point not verified - the scale had no stored zero point to compare against at startup."
+        );
+    },
+    get suspect() {
+        return gettext(
+            "Zero point may be off - at startup the scale read a different zero point than the stored one. It was kept, not re-tared."
+        );
+    },
+    get unstable() {
+        return gettext(
+            "Zero point not verified - the reading at startup was too unsteady to check it."
+        );
+    }
 };
 
 // Shown wherever a firmware that is too old blocks something. The required version is
 // filled in from the backend answer rather than hardcoded, so raising the minimum stays a
 // one-line change in common/OctoScaleFirmware.py.
-const OCTOSCALE_FIRMWARE_TOO_OLD_REASON =
-    "The OctoScale firmware is too old for this plugin. Update the device firmware, then" +
-    " re-check it in the SpoolManager settings.";
+function octoscaleFirmwareTooOldReason() {
+    return gettext(
+        "The OctoScale firmware is too old for this plugin. Update the device firmware, then" +
+            " re-check it in the SpoolManager settings."
+    );
+}
 
 // Shown when no version could be read at all. States the situation and its consequence
 // without demanding anything: nothing is blocked here, and the most common cause is a
 // device that is simply switched off.
-const OCTOSCALE_FIRMWARE_UNVERIFIED_REASON =
-    "OctoScale firmware not verified - the device did not answer. Weighing and NFC may not" +
-    " work until it is reachable.";
+function octoscaleFirmwareUnverifiedReason() {
+    return gettext(
+        "OctoScale firmware not verified - the device did not answer. Weighing and NFC may not" +
+            " work until it is reachable."
+    );
+}
 
 /**
  * Adds firmwareTooOld() to a viewmodel that has an apiClient, plus a refresh function to
@@ -99,7 +115,7 @@ function octoScaleAttachFirmwareVerdict(self) {
         if (self.firmwareUnverified() !== true) {
             return null;
         }
-        return OCTOSCALE_FIRMWARE_UNVERIFIED_REASON;
+        return octoscaleFirmwareUnverifiedReason();
     });
 
     self.firmwareTooOldReason = ko.pureComputed(function () {
@@ -109,15 +125,14 @@ function octoScaleAttachFirmwareVerdict(self) {
         var have = self.firmwareVersion();
         var need = self.firmwareRequiredVersion();
         if (have && need) {
-            return (
-                "OctoScale firmware " +
-                have +
-                " is too old - " +
-                need +
-                " or newer is required. Update the device firmware."
+            return _.sprintf(
+                gettext(
+                    "OctoScale firmware %(have)s is too old - %(need)s or newer is required. Update the device firmware."
+                ),
+                {have: have, need: need}
             );
         }
-        return OCTOSCALE_FIRMWARE_TOO_OLD_REASON;
+        return octoscaleFirmwareTooOldReason();
     });
 
     /**
@@ -236,7 +251,7 @@ function SpoolManagerOctoScaleWeighing(apiClient, pluginSettings) {
             self.errorMessage(
                 responseData && responseData.error
                     ? responseData.error
-                    : "Could not read the weight."
+                    : gettext("Could not read the weight.")
             );
         });
     };
@@ -303,7 +318,7 @@ function SpoolManagerOctoScaleWeighing(apiClient, pluginSettings) {
                 self.errorMessage(
                     responseData && responseData.error
                         ? responseData.error
-                        : "Could not tare the scale."
+                        : gettext("Could not tare the scale.")
                 );
             } else {
                 self.errorMessage(null);
@@ -318,9 +333,20 @@ function SpoolManagerOctoScaleWeighing(apiClient, pluginSettings) {
 // Date fields (firstUse/lastUse/purchasedOn) are handled separately (see epoch-day
 // conversion in tagValueDiff) since SpoolItem stores them as formatted strings, not the
 // epoch-day ints the tag/firmware use.
+// Labels are getters: gettext only exists once OctoPrint has started, after this script ran.
 var OCTOSCALE_TAG_DIFF_FIELDS = [
-    {key: "material", label: "Material"},
-    {key: "vendor", label: "Vendor"},
+    {
+        key: "material",
+        get label() {
+            return gettext("Material");
+        }
+    },
+    {
+        key: "vendor",
+        get label() {
+            return gettext("Vendor");
+        }
+    },
     // Hex colours are the same colour whatever the case: the firmware echoes "#FD7412"
     // where the spool holds "#fd7412", which would otherwise show up as a change on every
     // single write of an unmodified spool.
@@ -353,61 +379,170 @@ var OCTOSCALE_TAG_DIFF_FIELDS = [
     // everywhere else the two mean the same thing and may be treated alike.
     {
         key: "color",
-        label: "Color",
+        get label() {
+            return gettext("Color");
+        },
         caseInsensitive: true,
         readTagValue: function (tagValues) {
             return tagValues.colorFull != null ? tagValues.colorFull : tagValues.color;
         }
     },
-    {key: "colorName", label: "Color name"},
-    {key: "diameter", label: "Diameter", unit: "mm"},
-    {key: "diameterTolerance", label: "Diameter tolerance", unit: "mm"},
-    {key: "density", label: "Density", unit: "g/cm³"},
-    {key: "totalWeight", label: "Total weight", unit: "g"},
-    {key: "spoolWeight", label: "Spool weight", unit: "g"},
-    {key: "usedWeight", label: "Used weight", unit: "g"},
-    {key: "temperature", label: "Nozzle temperature", unit: "°C"},
-    {key: "minTemperature", label: "Min nozzle temperature", unit: "°C"},
-    {key: "maxTemperature", label: "Max nozzle temperature", unit: "°C"},
-    {key: "bedTemperature", label: "Bed temperature", unit: "°C"},
-    {key: "minBedTemperature", label: "Min bed temperature", unit: "°C"},
-    {key: "maxBedTemperature", label: "Max bed temperature", unit: "°C"},
-    {key: "enclosureTemperature", label: "Enclosure temperature", unit: "°C"},
+    {
+        key: "colorName",
+        get label() {
+            return gettext("Color name");
+        }
+    },
+    {
+        key: "diameter",
+        get label() {
+            return gettext("Diameter");
+        },
+        unit: "mm"
+    },
+    {
+        key: "diameterTolerance",
+        get label() {
+            return gettext("Diameter tolerance");
+        },
+        unit: "mm"
+    },
+    {
+        key: "density",
+        get label() {
+            return gettext("Density");
+        },
+        unit: "g/cm³"
+    },
+    {
+        key: "totalWeight",
+        get label() {
+            return gettext("Total weight");
+        },
+        unit: "g"
+    },
+    {
+        key: "spoolWeight",
+        get label() {
+            return gettext("Spool weight");
+        },
+        unit: "g"
+    },
+    {
+        key: "usedWeight",
+        get label() {
+            return gettext("Used weight");
+        },
+        unit: "g"
+    },
+    {
+        key: "temperature",
+        get label() {
+            return gettext("Nozzle temperature");
+        },
+        unit: "°C"
+    },
+    {
+        key: "minTemperature",
+        get label() {
+            return gettext("Min nozzle temperature");
+        },
+        unit: "°C"
+    },
+    {
+        key: "maxTemperature",
+        get label() {
+            return gettext("Max nozzle temperature");
+        },
+        unit: "°C"
+    },
+    {
+        key: "bedTemperature",
+        get label() {
+            return gettext("Bed temperature");
+        },
+        unit: "°C"
+    },
+    {
+        key: "minBedTemperature",
+        get label() {
+            return gettext("Min bed temperature");
+        },
+        unit: "°C"
+    },
+    {
+        key: "maxBedTemperature",
+        get label() {
+            return gettext("Max bed temperature");
+        },
+        unit: "°C"
+    },
+    {
+        key: "enclosureTemperature",
+        get label() {
+            return gettext("Enclosure temperature");
+        },
+        unit: "°C"
+    },
     // The firmware has no "not set" sentinel for these three - 0 means "no offset", same
     // as an unconfigured spool (see TagFormats.py's _buildFullSpoolPayload). So the tag
     // reports 0 where the spool has nothing set, and without zeroIsUnset every spool
     // without offsets diffed as "0 °C -> (not set)" three times.
     {
         key: "offsetTemperature",
-        label: "Nozzle temperature offset",
+        get label() {
+            return gettext("Nozzle temperature offset");
+        },
         unit: "°C",
         zeroIsUnset: true
     },
     {
         key: "offsetBedTemperature",
-        label: "Bed temperature offset",
+        get label() {
+            return gettext("Bed temperature offset");
+        },
         unit: "°C",
         zeroIsUnset: true
     },
     {
         key: "offsetEnclosureTemperature",
-        label: "Enclosure temperature offset",
+        get label() {
+            return gettext("Enclosure temperature offset");
+        },
         unit: "°C",
         zeroIsUnset: true
     },
-    {key: "dryingTemperature", label: "Drying temperature", unit: "°C"},
+    {
+        key: "dryingTemperature",
+        get label() {
+            return gettext("Drying temperature");
+        },
+        unit: "°C"
+    },
     // The tag carries minutes, SpoolManager stores hours - so the tag value has to be
     // divided before it can be compared with, or shown next to, the spool's own value.
     // Without this a spool set to 8 h would diff against its own tag as "480 h -> 8 h".
     // True for both formats that carry the field: OpenPrintTag (spec key 58) and our own
     // Extended format (Classic v5 / NTAG v3 / NFC-V v4), which stores minutes for exactly
     // this reason - it keeps the firmware free of any unit conversion.
-    {key: "dryingTime", label: "Drying time", unit: "h", tagValueDivisor: 60},
+    {
+        key: "dryingTime",
+        get label() {
+            return gettext("Drying time");
+        },
+        unit: "h",
+        tagValueDivisor: 60
+    },
     // No unit: TD is a dimensionless opacity number (0.1-100), not a length. No divisor
     // either: the Extended format stores td*100 on the tag, but that encoding ends at the
     // byte boundary - /nfcprobe echoes the plain float (confirmed against the firmware),
     // so there is nothing to undo here.
-    {key: "td", label: "Transmission distance (TD)"},
+    {
+        key: "td",
+        get label() {
+            return gettext("Transmission distance (TD)");
+        }
+    },
     // Compared with what a write puts on the tag, not with the displayed value. Every write
     // saves first, and DatabaseManager.saveSpool() stores totalWeight - usedWeight with a
     // missing usedWeight counted as 0; the spool data the dialog loads (Transformer) leaves
@@ -415,7 +550,9 @@ var OCTOSCALE_TAG_DIFF_FIELDS = [
     // against the 1000 g it had just written itself.
     {
         key: "remainingWeight",
-        label: "Remaining weight",
+        get label() {
+            return gettext("Remaining weight");
+        },
         unit: "g",
         readSpoolValue: function (spoolItem) {
             var total = parseFloat(spoolItem.totalWeight());
@@ -426,16 +563,59 @@ var OCTOSCALE_TAG_DIFF_FIELDS = [
             return total - (isNaN(used) ? 0 : used);
         }
     },
-    {key: "totalLength", label: "Total length", unit: "mm"},
-    {key: "usedLength", label: "Used length", unit: "mm"},
-    {key: "code", label: "Code"},
-    {key: "batchNumber", label: "Batch number"},
-    {key: "purchasedFrom", label: "Purchased from"},
-    {key: "finish", label: "Finish"},
+    {
+        key: "totalLength",
+        get label() {
+            return gettext("Total length");
+        },
+        unit: "mm"
+    },
+    {
+        key: "usedLength",
+        get label() {
+            return gettext("Used length");
+        },
+        unit: "mm"
+    },
+    {
+        key: "code",
+        get label() {
+            return gettext("Code");
+        }
+    },
+    {
+        key: "batchNumber",
+        get label() {
+            return gettext("Batch number");
+        }
+    },
+    {
+        key: "purchasedFrom",
+        get label() {
+            return gettext("Purchased from");
+        }
+    },
+    {
+        key: "finish",
+        get label() {
+            return gettext("Finish");
+        }
+    },
     // shortenedOnTag: some formats keep only the start of the name (TigerTag: 28 bytes),
     // see readTagCompareRows.
-    {key: "displayName", label: "Display name", shortenedOnTag: true},
-    {key: "cost", label: "Cost"}
+    {
+        key: "displayName",
+        get label() {
+            return gettext("Display name");
+        },
+        shortenedOnTag: true
+    },
+    {
+        key: "cost",
+        get label() {
+            return gettext("Cost");
+        }
+    }
 ];
 
 // firstUse/lastUse/purchasedOn are compared separately: the tag carries epoch-day ints,
@@ -445,19 +625,25 @@ var OCTOSCALE_TAG_DIFF_DATE_FIELDS = [
         key: "firstUse",
         // Optional companion field carrying the time of day (see octoScaleTagDateText).
         minuteOfDayKey: "firstUseMinuteOfDay",
-        label: "First use",
+        get label() {
+            return gettext("First use");
+        },
         format: SPOOLMANAGER_CONSTANTS.DATES.PARSE_FORMATS.DATETIME
     },
     {
         key: "lastUse",
         minuteOfDayKey: "lastUseMinuteOfDay",
-        label: "Last use",
+        get label() {
+            return gettext("Last use");
+        },
         format: SPOOLMANAGER_CONSTANTS.DATES.PARSE_FORMATS.DATETIME
     },
     {
         key: "purchasedOn",
         minuteOfDayKey: "purchasedOnMinuteOfDay",
-        label: "Purchased on",
+        get label() {
+            return gettext("Purchased on");
+        },
         format: SPOOLMANAGER_CONSTANTS.DATES.PARSE_FORMATS.DATE
     }
 ];
@@ -585,7 +771,7 @@ function octoScaleValuesDiffer(tagValue, currentValue, caseInsensitive) {
  */
 function octoScaleFormatDiffValue(value, unit) {
     if (octoScaleIsEmptyDiffValue(value)) {
-        return "(not set)";
+        return gettext("(not set)");
     }
     // Drop floating-point noise from computed values (e.g. total - used weight).
     if (typeof value === "number" && isFinite(value)) {
@@ -725,13 +911,15 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
         var names = fields.map(function (field) {
             return field.value ? field.label + " (" + field.value + ")" : field.label;
         });
-        return (
-            "This spool cannot be written as TigerTag: " +
-            names.join(", ") +
-            (fields.length === 1
-                ? " does not match a TigerTag entry."
-                : " do not match a TigerTag entry.") +
-            " The write will fail on the device."
+        return _.sprintf(
+            fields.length === 1
+                ? gettext(
+                      "This spool cannot be written as TigerTag: %(fields)s does not match a TigerTag entry. The write will fail on the device."
+                  )
+                : gettext(
+                      "This spool cannot be written as TigerTag: %(fields)s do not match a TigerTag entry. The write will fail on the device."
+                  ),
+            {fields: names.join(", ")}
         );
     });
 
@@ -885,7 +1073,7 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
         if (self.isConfirmedForeignTag() !== true) {
             return chip;
         }
-        return chip ? chip + " · Vendor tag" : "Vendor tag";
+        return chip ? chip + " · " + gettext("Vendor tag") : gettext("Vendor tag");
     });
 
     // The firmware names the fields as they appear in the write payload
@@ -932,16 +1120,20 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
             // Name the actual formats. The generic text below guesses at "Bambu, Creality",
             // which is wrong here - the firmware verified this payload's magic and told us
             // exactly what it is.
-            return (
+            return gettext(
                 "This tag holds a TigerTag or OpenPrintTag payload - filament data written" +
-                " for other tools to read, with no SpoolManager spool id on it. Writing" +
-                " would replace that data irreversibly."
+                    " for other tools to read, with no SpoolManager spool id on it. Writing" +
+                    " would replace that data irreversibly."
             );
         }
         if (self.isConfirmedForeignTag()) {
-            return "This tag holds data in a format OctoScale does not recognize - most likely a manufacturer tag (Bambu, Creality, ...). Writing would destroy it irreversibly.";
+            return gettext(
+                "This tag holds data in a format OctoScale does not recognize - most likely a manufacturer tag (Bambu, Creality, ...). Writing would destroy it irreversibly."
+            );
         }
-        return "This tag may be a manufacturer tag (Bambu, Creality, ...) rather than a blank one. Writing would destroy it irreversibly.";
+        return gettext(
+            "This tag may be a manufacturer tag (Bambu, Creality, ...) rather than a blank one. Writing would destroy it irreversibly."
+        );
     });
 
     // True once a tag on the reader is confirmed to already belong to the spool being
@@ -1016,8 +1208,8 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
             }
             diffs.push({
                 label: field.label,
-                oldValueText: tagValueText || "(not set)",
-                newValueText: currentValueText || "(not set)"
+                oldValueText: tagValueText || gettext("(not set)"),
+                newValueText: currentValueText || gettext("(not set)")
             });
         });
 
@@ -1034,36 +1226,40 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
                 ? self.tagSpoolDisplayName()
                 : self.ownWriteSpoolDisplayName();
         if (displayName) {
-            return (
-                "This tag already belongs to '" +
-                displayName +
-                "' (id " +
-                existingId +
-                ")."
+            return _.sprintf(
+                gettext("This tag already belongs to '%(spool)s' (id %(id)s)."),
+                {
+                    spool: displayName,
+                    id: existingId
+                }
             );
         }
         if (self.tagSpoolId() == null) {
             // only reachable through ownWriteSpoolId: the spool exists, it just has no name
-            return "This tag already belongs to spool id " + existingId + ".";
+            return _.sprintf(gettext("This tag already belongs to spool id %(id)s."), {
+                id: existingId
+            });
         }
         if (self.spoolIdIsUnverifiable()) {
             // Deliberately not phrased as a fact about the tag's owner. The number was read out
             // of the tag area that carries no format marker, so it is not established that
             // OctoScale ever wrote it - and it points at no spool here either. Stating "this tag
             // carries spool id N" would present a guess as a finding.
-            return (
-                "This tag holds the number " +
-                existingId +
-                " in an area that carries no format marker, so it cannot be confirmed as a" +
-                " SpoolManager tag id - and no spool with that id exists in this database." +
-                " Overwriting is safe unless you recognise the tag as belonging to something" +
-                " else."
+            return _.sprintf(
+                gettext(
+                    "This tag holds the number %(id)s in an area that carries no format marker, so it cannot be confirmed as a" +
+                        " SpoolManager tag id - and no spool with that id exists in this database." +
+                        " Overwriting is safe unless you recognise the tag as belonging to something" +
+                        " else."
+                ),
+                {id: existingId}
             );
         }
-        return (
-            "This tag already carries spool id " +
-            existingId +
-            ", which is not in this database."
+        return _.sprintf(
+            gettext(
+                "This tag already carries spool id %(id)s, which is not in this database."
+            ),
+            {id: existingId}
         );
     });
 
@@ -1098,15 +1294,17 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
             return self.firmwareTooOldReason();
         }
         if (self.targetDatabaseId() == null) {
-            return "Save the spool first - it needs a database id before a tag can be written.";
+            return gettext(
+                "Save the spool first - it needs a database id before a tag can be written."
+            );
         }
         if (self.tagPresent() != true) {
-            return "No tag on the reader.";
+            return gettext("No tag on the reader.");
         }
         if (self.isBlockedByTigerTagResolution()) {
-            return (
+            return gettext(
                 "This spool's vendor or material cannot be resolved to TigerTag ids, so the" +
-                " firmware would refuse the write."
+                    " firmware would refuse the write."
             );
         }
         if (
@@ -1114,9 +1312,9 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
             self.vendorTagWriteEnabled() != true &&
             self.hasUnverifiableLegacyId() != true
         ) {
-            return (
+            return gettext(
                 "Writing over a suspected manufacturer tag is disabled in the SpoolManager" +
-                " settings."
+                    " settings."
             );
         }
         return null;
@@ -1257,7 +1455,7 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
             self.errorMessage(
                 responseData && responseData.error
                     ? responseData.error
-                    : "Could not read the NFC status."
+                    : gettext("Could not read the NFC status.")
             );
         });
     };
@@ -1462,14 +1660,14 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
                 self.readTagError(
                     responseData && responseData.error
                         ? responseData.error
-                        : "Could not read the tag."
+                        : gettext("Could not read the tag.")
                 );
                 return;
             }
             self.readTagResult(responseData);
             if (responseData.parsed !== true) {
                 self.readTagError(
-                    responseData.error || "This tag's format was not recognized."
+                    responseData.error || gettext("This tag's format was not recognized.")
                 );
             }
         });
@@ -1553,7 +1751,7 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
                         : null;
                 rows.push({
                     key: "density",
-                    label: "Density (from material)",
+                    label: gettext("Density (from material)"),
                     tagValueText: octoScaleFormatDiffValue(suggestedDensity, "g/cm³"),
                     dbValueText: octoScaleFormatDiffValue(currentDensity, "g/cm³"),
                     differs: octoScaleValuesDiffer(
@@ -1643,7 +1841,7 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
                         reason: "error",
                         error:
                             (responseData && responseData.error) ||
-                            "Could not teach in the tag UID."
+                            gettext("Could not teach in the tag UID.")
                     });
                 }
             }
@@ -1678,7 +1876,7 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
                         reason: "error",
                         error:
                             (responseData && responseData.error) ||
-                            "Could not teach in the tag UID."
+                            gettext("Could not teach in the tag UID.")
                     });
                 }
             }
@@ -1713,7 +1911,9 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
             if (self.isWriting() != true) {
                 self.errorMessage(
                     self.blockedWriteReason() ||
-                        "Cannot write this tag right now - a confirmation is still pending."
+                        gettext(
+                            "Cannot write this tag right now - a confirmation is still pending."
+                        )
                 );
             }
             return;
@@ -1734,7 +1934,7 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
                     self.errorMessage(
                         responseData && responseData.error
                             ? responseData.error
-                            : "Could not write the tag."
+                            : gettext("Could not write the tag.")
                     );
                     // The firmware refused rather than failed. "foreign tag" is its own
                     // safeguard against destroying a vendor tag - surfacing the confirm button
@@ -1759,7 +1959,7 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
                         self.isWriting(false);
                         clearWriteOutcome();
                         self.errorMessage(
-                            "OctoScale did not report a write result in time."
+                            gettext("OctoScale did not report a write result in time.")
                         );
                         return;
                     }
@@ -1796,15 +1996,19 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
                             self.teachRfidTagKeyIfNeeded(statusData);
                         } else {
                             clearWriteOutcome();
-                            var message = statusData.error || "Could not write the tag.";
+                            var message =
+                                statusData.error || gettext("Could not write the tag.");
                             // failureReason is only present when the firmware made a
                             // capacity decision (currently OpenPrintTag only) - point the
                             // user at the two ways out instead of leaving them with just
                             // the raw byte counts from the firmware's error string.
                             if (statusData.failureReason === "tagTooSmall") {
                                 message +=
-                                    " Choose a different tag format (Extended uses less" +
-                                    " space) or a larger NFC-V tag.";
+                                    " " +
+                                    gettext(
+                                        "Choose a different tag format (Extended uses less" +
+                                            " space) or a larger NFC-V tag."
+                                    );
                             }
                             self.errorMessage(message);
                         }

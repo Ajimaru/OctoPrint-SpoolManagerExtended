@@ -156,31 +156,31 @@ function SpoolManagerExtendedEditSpoolDialog() {
     self.invalidNumberFields = ko.observableArray([]);
     // human readable labels for the Save-blocked hint, keyed by the field key used in the template
     self.numberFieldLabels = {
-        density: "Density",
-        diameter: "Diameter",
-        diameterTolerance: "Diameter tolerance",
-        flowRateCompensation: "Flow rate compensation",
-        temperature: "Tool temperature",
-        minTemperature: "Tool temperature (min)",
-        maxTemperature: "Tool temperature (max)",
-        bedTemperature: "Bed temperature",
-        minBedTemperature: "Bed temperature (min)",
-        maxBedTemperature: "Bed temperature (max)",
-        enclosureTemperature: "Enclosure temperature",
-        dryingTemperature: "Drying temperature",
-        dryingTime: "Drying time",
-        td: "Transmission distance",
-        offsetTemperature: "Offset tool temperature",
-        offsetBedTemperature: "Offset bed temperature",
-        offsetEnclosureTemperature: "Offset enclosure temperature",
-        cost: "Cost",
-        totalWeight: "Filament amount (initial)",
-        spoolWeight: "Empty spool weight",
-        usedWeight: "Filament amount (used)",
-        totalLength: "Filament length (initial)",
-        usedLength: "Filament length (used)",
-        totalCombinedWeight: "Combined weight (initial)",
-        remainingCombinedWeight: "Combined weight (remaining)"
+        density: gettext("Density"),
+        diameter: gettext("Diameter"),
+        diameterTolerance: gettext("Diameter tolerance"),
+        flowRateCompensation: gettext("Flow rate compensation"),
+        temperature: gettext("Tool temperature"),
+        minTemperature: gettext("Tool temperature (min)"),
+        maxTemperature: gettext("Tool temperature (max)"),
+        bedTemperature: gettext("Bed temperature"),
+        minBedTemperature: gettext("Bed temperature (min)"),
+        maxBedTemperature: gettext("Bed temperature (max)"),
+        enclosureTemperature: gettext("Enclosure temperature"),
+        dryingTemperature: gettext("Drying temperature"),
+        dryingTime: gettext("Drying time"),
+        td: gettext("Transmission distance"),
+        offsetTemperature: gettext("Offset tool temperature"),
+        offsetBedTemperature: gettext("Offset bed temperature"),
+        offsetEnclosureTemperature: gettext("Offset enclosure temperature"),
+        cost: gettext("Cost"),
+        totalWeight: gettext("Filament amount (initial)"),
+        spoolWeight: gettext("Empty spool weight"),
+        usedWeight: gettext("Filament amount (used)"),
+        totalLength: gettext("Filament length (initial)"),
+        usedLength: gettext("Filament length (used)"),
+        totalCombinedWeight: gettext("Combined weight (initial)"),
+        remainingCombinedWeight: gettext("Combined weight (remaining)")
     };
 
     ///////////////////////////////////////////////////////////////////////////////////////////////////////// CONSTANTS
@@ -514,21 +514,24 @@ function SpoolManagerExtendedEditSpoolDialog() {
     // (firstUse/lastUse/combined weights are intentionally omitted: the template-copy flow resets
     // them, so they can never carry copied data at the point the warning is shown.)
     this._simpleModeHiddenFields = [
-        {field: "flowRateCompensation", label: "Flow rate compensation"},
-        {field: "temperature", label: "Tool temperature"},
-        {field: "bedTemperature", label: "Bed temperature"},
-        {field: "enclosureTemperature", label: "Enclosure temperature"},
-        {field: "dryingTemperature", label: "Drying temperature"},
-        {field: "dryingTime", label: "Drying time"},
-        {field: "td", label: "Transmission distance"},
-        {field: "offsetTemperature", label: "Tool temperature offset"},
-        {field: "offsetBedTemperature", label: "Bed temperature offset"},
-        {field: "offsetEnclosureTemperature", label: "Enclosure temperature offset"},
-        {field: "code", label: "Serial number"},
-        {field: "batchNumber", label: "Batch number"},
-        {field: "purchasedOnKO", label: "Purchased on"},
-        {field: "purchasedFrom", label: "Purchased from"},
-        {field: "cost", label: "Cost"}
+        {field: "flowRateCompensation", label: gettext("Flow rate compensation")},
+        {field: "temperature", label: gettext("Tool temperature")},
+        {field: "bedTemperature", label: gettext("Bed temperature")},
+        {field: "enclosureTemperature", label: gettext("Enclosure temperature")},
+        {field: "dryingTemperature", label: gettext("Drying temperature")},
+        {field: "dryingTime", label: gettext("Drying time")},
+        {field: "td", label: gettext("Transmission distance")},
+        {field: "offsetTemperature", label: gettext("Tool temperature offset")},
+        {field: "offsetBedTemperature", label: gettext("Bed temperature offset")},
+        {
+            field: "offsetEnclosureTemperature",
+            label: gettext("Enclosure temperature offset")
+        },
+        {field: "code", label: gettext("Serial number")},
+        {field: "batchNumber", label: gettext("Batch number")},
+        {field: "purchasedOnKO", label: gettext("Purchased on")},
+        {field: "purchasedFrom", label: gettext("Purchased from")},
+        {field: "cost", label: gettext("Cost")}
     ];
 
     // observableArray of labels for hidden fields that currently hold data (drives the warning list)
@@ -682,9 +685,13 @@ function SpoolManagerExtendedEditSpoolDialog() {
         }
         var spoolWeight = self._numberOrNull(self.spoolItemForEditing.spoolWeight);
         if (spoolWeight == null || spoolWeight <= 0) {
-            return "Enter the empty spool weight to use a reading as the remaining amount.";
+            return gettext(
+                "Enter the empty spool weight to use a reading as the remaining amount."
+            );
         }
-        return "Enter the initial filament amount to use a reading as the remaining amount.";
+        return gettext(
+            "Enter the initial filament amount to use a reading as the remaining amount."
+        );
     });
 
     // Shows the arithmetic before the user commits to it, in grams.
@@ -700,15 +707,16 @@ function SpoolManagerExtendedEditSpoolDialog() {
         var totalWeight = self._numberOrNull(self.spoolItemForEditing.totalWeight);
         var remaining = Math.max(0, Math.min(grams - spoolWeight, totalWeight));
         var used = totalWeight - remaining;
-        return (
-            roundWithPrecision(grams, 1) +
-            " g - " +
-            roundWithPrecision(spoolWeight, 1) +
-            " g empty = " +
-            roundWithPrecision(remaining, 1) +
-            " g left (" +
-            roundWithPrecision(used, 1) +
-            " g used)"
+        return _.sprintf(
+            gettext(
+                "%(gross)s g - %(empty)s g empty = %(left)s g left (%(used)s g used)"
+            ),
+            {
+                gross: roundWithPrecision(grams, 1),
+                empty: roundWithPrecision(spoolWeight, 1),
+                left: roundWithPrecision(remaining, 1),
+                used: roundWithPrecision(used, 1)
+            }
         );
     });
 
@@ -852,7 +860,10 @@ function SpoolManagerExtendedEditSpoolDialog() {
                             channel: entry.channel,
                             uid: entry.uid,
                             rfidTagKey: entry.rfidTagKey,
-                            label: "Channel " + entry.channel + ": " + entry.uid
+                            label: _.sprintf(gettext("Channel %(channel)s: %(uid)s"), {
+                                channel: entry.channel,
+                                uid: entry.uid
+                            })
                         });
                     }
                 }
@@ -1464,13 +1475,15 @@ function SpoolManagerExtendedEditSpoolDialog() {
             var unsavedChanges = self._getUnsavedChanges();
             if (unsavedChanges.length > 0) {
                 SPOOLMANAGER_DIALOGS.confirm({
-                    title: "Unsaved changes",
+                    title: gettext("Unsaved changes"),
                     message:
                         self._buildUnsavedChangesMessage(unsavedChanges) +
-                        "<p>Only saved values are written to the tag.</p>",
-                    question: "Save the spool now and then write the tag?",
-                    cancel: "Cancel",
-                    proceed: "Save and write",
+                        "<p>" +
+                        gettext("Only saved values are written to the tag.") +
+                        "</p>",
+                    question: gettext("Save the spool now and then write the tag?"),
+                    cancel: gettext("Cancel"),
+                    proceed: gettext("Save and write"),
                     proceedClass: "primary"
                 }).then(function (confirmed) {
                     if (confirmed != true) {
@@ -1495,11 +1508,11 @@ function SpoolManagerExtendedEditSpoolDialog() {
             ) {
                 overwriteConfirmDialogUid = writer.tagUid();
                 overwriteConfirmDialog = showConfirmationDialog({
-                    title: "Overwrite this tag?",
+                    title: gettext("Overwrite this tag?"),
                     message: writer.overwriteWarningText(),
-                    question: "Overwrite it with this spool's data anyway?",
-                    cancel: "Cancel",
-                    proceed: "Overwrite anyway",
+                    question: gettext("Overwrite it with this spool's data anyway?"),
+                    cancel: gettext("Cancel"),
+                    proceed: gettext("Overwrite anyway"),
                     proceedClass: "warning",
                     onproceed: function () {
                         writer.confirmOverwrite();
@@ -1538,10 +1551,11 @@ function SpoolManagerExtendedEditSpoolDialog() {
                     // The setting is a hard "never" - no "Overwrite anyway" escape hatch
                     // here, just an explanation of why the button did nothing.
                     overwriteConfirmDialog = showConfirmationDialog({
-                        title: "Cannot write this tag",
+                        title: gettext("Cannot write this tag"),
                         message: writer.foreignTagWarningText(),
-                        question:
-                            "Writing over vendor tags is disabled in the SpoolManager settings.",
+                        question: gettext(
+                            "Writing over vendor tags is disabled in the SpoolManager settings."
+                        ),
                         cancel: "OK",
                         proceed: [],
                         onclose: function () {
@@ -1553,11 +1567,11 @@ function SpoolManagerExtendedEditSpoolDialog() {
                     return;
                 }
                 overwriteConfirmDialog = showConfirmationDialog({
-                    title: "Overwrite this tag?",
+                    title: gettext("Overwrite this tag?"),
                     message: writer.foreignTagWarningText(),
-                    question: "Overwrite it with this spool's data anyway?",
-                    cancel: "Cancel",
-                    proceed: "Overwrite anyway",
+                    question: gettext("Overwrite it with this spool's data anyway?"),
+                    cancel: gettext("Cancel"),
+                    proceed: gettext("Overwrite anyway"),
                     proceedClass: "danger",
                     onproceed: function () {
                         writer.confirmForeignTagOverwrite();
@@ -2332,9 +2346,10 @@ function SpoolManagerExtendedEditSpoolDialog() {
 
             if (response != null && response.status === 404) {
                 SPOOLMANAGER_DIALOGS.notify({
-                    title: "Spool no longer exists",
-                    message:
-                        "This spool was deleted in the meantime. The list is refreshed.",
+                    title: gettext("Spool no longer exists"),
+                    message: gettext(
+                        "This spool was deleted in the meantime. The list is refreshed."
+                    ),
                     type: "info"
                 });
                 closeDialogHandler(true);
@@ -2346,9 +2361,10 @@ function SpoolManagerExtendedEditSpoolDialog() {
                 // Better stale values than no dialog at all - but say so, the user opened
                 // it expecting the current state.
                 SPOOLMANAGER_DIALOGS.notify({
-                    title: "Could not load the latest spool values",
-                    message:
-                        "The dialog shows the values from the list, which may be out of date.",
+                    title: gettext("Could not load the latest spool values"),
+                    message: gettext(
+                        "The dialog shows the values from the list, which may be out of date."
+                    ),
                     type: "error"
                 });
                 self._showDialogWithSpoolItem(
@@ -2701,16 +2717,16 @@ function SpoolManagerExtendedEditSpoolDialog() {
     // exist instead of maintaining a second copy of the same strings; listed here are only
     // the fields that table has no reason to carry (a tag stores no labels or note).
     self._dirtyFieldLabels = {
-        isTemplate: "Template",
-        isActive: "Active",
-        materialCharacteristic: "Material characteristic",
-        rfidTagKey: "RFID tag key",
-        firstUseKO: "First use",
-        lastUseKO: "Last use",
-        purchasedOnKO: "Purchased on",
-        costUnit: "Cost unit",
-        labels: "Labels",
-        noteText: "Note"
+        isTemplate: gettext("Template"),
+        isActive: gettext("Active"),
+        materialCharacteristic: gettext("Material characteristic"),
+        rfidTagKey: gettext("RFID tag key"),
+        firstUseKO: gettext("First use"),
+        lastUseKO: gettext("Last use"),
+        purchasedOnKO: gettext("Purchased on"),
+        costUnit: gettext("Cost unit"),
+        labels: gettext("Labels"),
+        noteText: gettext("Note")
     };
 
     self._dirtyFieldLabel = function (key) {
@@ -2815,11 +2831,13 @@ function SpoolManagerExtendedEditSpoolDialog() {
         var shownChanges = changes.slice(0, 12);
         if (changes.length > shownChanges.length) {
             shownChanges.push(
-                "... and " + (changes.length - shownChanges.length) + " more"
+                _.sprintf(gettext("... and %(count)s more"), {
+                    count: changes.length - shownChanges.length
+                })
             );
         }
         return (
-            "This spool has changes that have not been saved yet:" +
+            gettext("This spool has changes that have not been saved yet:") +
             SPOOLMANAGER_DIALOGS.buildHtmlList(
                 shownChanges.map(function (change) {
                     return SPOOLMANAGER_DIALOGS.escapeHtml(change);
@@ -2851,11 +2869,11 @@ function SpoolManagerExtendedEditSpoolDialog() {
             return true;
         }
         SPOOLMANAGER_DIALOGS.choose({
-            title: "Unsaved changes",
+            title: gettext("Unsaved changes"),
             message: self._buildUnsavedChangesMessage(changes),
-            question: "Close the dialog and discard these changes?",
-            cancel: "Keep editing",
-            proceed: ["Save and close", "Discard changes"],
+            question: gettext("Close the dialog and discard these changes?"),
+            cancel: gettext("Keep editing"),
+            proceed: [gettext("Save and close"), gettext("Discard changes")],
             proceedClass: "primary"
         }).then(function (buttonIndex) {
             if (buttonIndex === 0) {
@@ -2876,20 +2894,20 @@ function SpoolManagerExtendedEditSpoolDialog() {
     // Fields worth naming in the conflict dialog. Weights first: a scale writing back a
     // measurement is the common source of a concurrent change.
     self._conflictRelevantFields = [
-        {key: "remainingWeight", label: "Remaining weight", numeric: true},
-        {key: "usedWeight", label: "Used weight", numeric: true},
-        {key: "totalWeight", label: "Total weight", numeric: true},
-        {key: "spoolWeight", label: "Empty spool weight", numeric: true},
-        {key: "displayName", label: "Display name"},
-        {key: "colorName", label: "Color"},
-        {key: "material", label: "Material"},
+        {key: "remainingWeight", label: gettext("Remaining weight"), numeric: true},
+        {key: "usedWeight", label: gettext("Used weight"), numeric: true},
+        {key: "totalWeight", label: gettext("Total weight"), numeric: true},
+        {key: "spoolWeight", label: gettext("Empty spool weight"), numeric: true},
+        {key: "displayName", label: gettext("Display name")},
+        {key: "colorName", label: gettext("Color")},
+        {key: "material", label: gettext("Material")},
         // The RFID teach-in (rfidTagKey POST handler) saves the spool server-side as soon
         // as a new tag UID is read - a write that can happen while this dialog is still
         // open (e.g. "write tag" reads the tag back for verification), bumping the version
         // without the form knowing. That is exactly the case that produced a conflict
         // dialog with no visible reason: the version had moved, but the only field that
         // actually changed (rfidTagKey) was not in this list, so the diff came up empty.
-        {key: "rfidTagKey", label: "RFID tag key"}
+        {key: "rfidTagKey", label: gettext("RFID tag key")}
     ];
 
     // Compares what the dialog holds against the server's current state and returns the
@@ -2943,13 +2961,13 @@ function SpoolManagerExtendedEditSpoolDialog() {
     // Same comparison as a human readable list ("Remaining weight: 612.4 (server) vs. 0.0 (yours)").
     self._describeConflictChanges = function (currentSpool) {
         return self._collectServerDifferences(currentSpool).map(function (change) {
-            return (
-                change.label +
-                ": " +
-                (change.serverText || "-") +
-                " (server) vs. " +
-                (change.myText || "-") +
-                " (yours)"
+            return _.sprintf(
+                gettext("%(field)s: %(server)s (server) vs. %(mine)s (yours)"),
+                {
+                    field: change.label,
+                    server: change.serverText || "-",
+                    mine: change.myText || "-"
+                }
             );
         });
     };
@@ -3028,8 +3046,8 @@ function SpoolManagerExtendedEditSpoolDialog() {
                 // Nothing to reload into. Saving runs into the existing "deleted" conflict
                 // handling, which offers to close the dialog.
                 SPOOLMANAGER_DIALOGS.notify({
-                    title: "Spool no longer exists",
-                    message: "This spool was deleted while the dialog was open.",
+                    title: gettext("Spool no longer exists"),
+                    message: gettext("This spool was deleted while the dialog was open."),
                     type: "error"
                 });
                 done();
@@ -3058,9 +3076,9 @@ function SpoolManagerExtendedEditSpoolDialog() {
             if (unsavedChanges.length === 0) {
                 self._applyServerSpool(serverSpool);
                 SPOOLMANAGER_DIALOGS.notify({
-                    title: "Spool was changed elsewhere",
+                    title: gettext("Spool was changed elsewhere"),
                     message:
-                        "The dialog now shows the current values." +
+                        gettext("The dialog now shows the current values.") +
                         (changes.length > 0
                             ? SPOOLMANAGER_DIALOGS.buildHtmlList(
                                   changes.map(function (change) {
@@ -3081,28 +3099,38 @@ function SpoolManagerExtendedEditSpoolDialog() {
             }
 
             SPOOLMANAGER_DIALOGS.confirm({
-                title: "Spool was changed elsewhere",
+                title: gettext("Spool was changed elsewhere"),
                 message:
-                    "<p>This spool was saved elsewhere after the dialog was opened (for" +
-                    " example by a scale).</p>" +
+                    "<p>" +
+                    gettext(
+                        "This spool was saved elsewhere after the dialog was opened (for" +
+                            " example by a scale)."
+                    ) +
+                    "</p>" +
                     (changes.length > 0
                         ? SPOOLMANAGER_DIALOGS.buildHtmlList(
                               changes.map(function (change) {
                                   return SPOOLMANAGER_DIALOGS.escapeHtml(
-                                      change.label +
-                                          ": " +
-                                          (change.serverText || "-") +
-                                          " (current) vs. " +
-                                          (change.myText || "-") +
-                                          " (in this dialog)"
+                                      _.sprintf(
+                                          gettext(
+                                              "%(field)s: %(current)s (current) vs. %(mine)s (in this dialog)"
+                                          ),
+                                          {
+                                              field: change.label,
+                                              current: change.serverText || "-",
+                                              mine: change.myText || "-"
+                                          }
+                                      )
                                   );
                               })
                           )
                         : "") +
                     self._buildUnsavedChangesMessage(unsavedChanges),
-                question: "Load the current values and discard your unsaved changes?",
-                cancel: "Keep my changes",
-                proceed: "Load current values",
+                question: gettext(
+                    "Load the current values and discard your unsaved changes?"
+                ),
+                cancel: gettext("Keep my changes"),
+                proceed: gettext("Load current values"),
                 proceedClass: "primary"
             }).then(function (confirmed) {
                 if (confirmed === true) {
@@ -3134,14 +3162,15 @@ function SpoolManagerExtendedEditSpoolDialog() {
         if (conflict.type === "deleted") {
             // nothing left to save into - the only sane outcome is to close and refresh
             showConfirmationDialog({
-                title: "Spool no longer exists",
+                title: gettext("Spool no longer exists"),
                 message:
                     conflict.message ||
-                    "This spool was deleted while you were editing it.",
-                question:
-                    "Your changes cannot be saved. Close the dialog and refresh the list?",
-                cancel: "Keep dialog open",
-                proceed: "Close and refresh",
+                    gettext("This spool was deleted while you were editing it."),
+                question: gettext(
+                    "Your changes cannot be saved. Close the dialog and refresh the list?"
+                ),
+                cancel: gettext("Keep dialog open"),
+                proceed: gettext("Close and refresh"),
                 proceedClass: "primary",
                 onproceed: function () {
                     self.spoolItemForEditing.isSpoolVisible(false);
@@ -3157,17 +3186,19 @@ function SpoolManagerExtendedEditSpoolDialog() {
         var changes = self._describeConflictChanges(currentSpool);
         var message =
             conflict.message ||
-            "This spool was modified elsewhere while you were editing it.";
+            gettext("This spool was modified elsewhere while you were editing it.");
         if (changes.length > 0) {
-            message += "\n\nDifferences:\n- " + changes.join("\n- ");
+            message += "\n\n" + gettext("Differences:") + "\n- " + changes.join("\n- ");
         }
 
         showConfirmationDialog({
-            title: "Spool was modified elsewhere",
+            title: gettext("Spool was modified elsewhere"),
             message: message,
-            question: "Your changes have NOT been saved yet. What should happen?",
-            cancel: "Keep editing",
-            proceed: ["Discard mine, reload", "Overwrite with mine"],
+            question: gettext(
+                "Your changes have NOT been saved yet. What should happen?"
+            ),
+            cancel: gettext("Keep editing"),
+            proceed: [gettext("Discard mine, reload"), gettext("Overwrite with mine")],
             proceedClass: "primary",
             onproceed: function (buttonIndex) {
                 if (buttonIndex === 0) {
@@ -3208,8 +3239,8 @@ function SpoolManagerExtendedEditSpoolDialog() {
         var displayName = self.spoolItemForEditing.displayName();
         if (!displayName || displayName.trim().length === 0) {
             SPOOLMANAGER_DIALOGS.notify({
-                title: "Missing display name",
-                message: "Please enter a display name before saving the spool.",
+                title: gettext("Missing display name"),
+                message: gettext("Please enter a display name before saving the spool."),
                 type: "error"
             });
             return;
@@ -3223,24 +3254,24 @@ function SpoolManagerExtendedEditSpoolDialog() {
         if (!self.spoolItemForEditing.isTemplate()) {
             if (!self.isMaterialPresent()) {
                 SPOOLMANAGER_DIALOGS.notify({
-                    title: "Missing material",
-                    message: "Please enter a material before saving the spool.",
+                    title: gettext("Missing material"),
+                    message: gettext("Please enter a material before saving the spool."),
                     type: "error"
                 });
                 return;
             }
             if (!self.isVendorPresent()) {
                 SPOOLMANAGER_DIALOGS.notify({
-                    title: "Missing vendor",
-                    message: "Please enter a vendor before saving the spool.",
+                    title: gettext("Missing vendor"),
+                    message: gettext("Please enter a vendor before saving the spool."),
                     type: "error"
                 });
                 return;
             }
             if (!self.isDiameterPresent()) {
                 SPOOLMANAGER_DIALOGS.notify({
-                    title: "Missing diameter",
-                    message: "Please enter a diameter before saving the spool.",
+                    title: gettext("Missing diameter"),
+                    message: gettext("Please enter a diameter before saving the spool."),
                     type: "error"
                 });
                 return;
@@ -3272,7 +3303,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
                     // server rejected the save - keep the dialog open and tell the user why
                     var message = serverError
                         ? SPOOLMANAGER_DIALOGS.escapeHtml(serverError)
-                        : "Spool could not be saved.";
+                        : gettext("Spool could not be saved.");
                     if (validationErrors && validationErrors.length > 0) {
                         var escapedErrors = validationErrors.map(
                             function (validationError) {
@@ -3317,10 +3348,11 @@ function SpoolManagerExtendedEditSpoolDialog() {
                     // spool that is currently printed from was updated - warn
                     console.log(self.spoolItemForEditing.selectedForTool());
                     SPOOLMANAGER_DIALOGS.notify({
-                        title: "Changes not applied to the running print",
-                        message:
+                        title: gettext("Changes not applied to the running print"),
+                        message: gettext(
                             "A print is running, so the changes are not applied automatically. " +
-                            "Re-select the spool manually to apply them.",
+                                "Re-select the spool manually to apply them."
+                        ),
                         type: "info",
                         autoclose: false
                     });
@@ -3353,16 +3385,24 @@ function SpoolManagerExtendedEditSpoolDialog() {
         var spoolLabel =
             spoolName != null && spoolName != ""
                 ? "'" + SPOOLMANAGER_DIALOGS.escapeHtml(spoolName) + "'"
-                : "This spool";
+                : null;
 
         SPOOLMANAGER_DIALOGS.confirmDanger({
-            title: "Delete spool",
+            title: gettext("Delete spool"),
             message:
-                spoolLabel +
-                " will be permanently removed from the database. This cannot be undone.",
-            question: "Do you really want to delete this spool?",
-            cancel: "Keep spool",
-            proceed: "Delete"
+                spoolLabel != null
+                    ? _.sprintf(
+                          gettext(
+                              "%(spool)s will be permanently removed from the database. This cannot be undone."
+                          ),
+                          {spool: spoolLabel}
+                      )
+                    : gettext(
+                          "This spool will be permanently removed from the database. This cannot be undone."
+                      ),
+            question: gettext("Do you really want to delete this spool?"),
+            cancel: gettext("Keep spool"),
+            proceed: gettext("Delete")
         }).then(function (confirmed) {
             if (confirmed != true) {
                 return;

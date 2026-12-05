@@ -6,19 +6,19 @@
     <!-- Filter / Sorting -->
     <div data-bind="visible: pluginNotWorking()==true">
         <div class="row-fluid">
-            <font color="red"><b>Plugin not working, because of Database issues. Check Plugin-Settings!</b></font>
+            <font color="red"><b>{{ _("Plugin not working, because of Database issues. Check Plugin-Settings!") }}</b></font>
         </div>
     </div>
     <div data-bind="visible: schemeUpgradeNeeded()==true">
         <div class="row-fluid">
-            <font color="orange"><b>The database scheme is outdated. Open Plugin Settings → Spool Manager Extended → Storage and press 'Upgrade database scheme'!</b></font>
+            <font color="orange"><b>{{ _("The database scheme is outdated. Open Plugin Settings → Spool Manager Extended → Storage and press 'Upgrade database scheme'!") }}</b></font>
         </div>
     </div>
     <!-- Unlike the scheme banner this does not disable anything: the plugin works fine,
          the legacy data is an offer, not a blocker. -->
     <div data-bind="visible: legacyMigrationPending()==true">
         <div class="row-fluid">
-            <font color="orange"><b>Data from a previous SpoolManager installation was found. Open Plugin Settings → Spool Manager Extended to migrate it.</b></font>
+            <font color="orange"><b>{{ _("Data from a previous SpoolManager installation was found. Open Plugin Settings → Spool Manager Extended to migrate it.") }}</b></font>
             <a href="#"
                data-bind="click: dismissLegacyMigrationAction"
                title="{{ _('The migration stays available in the plugin settings') }}"><small>{{ _("Don't show again") }}</small></a>
@@ -27,7 +27,7 @@
     <div data-bind="visible: pluginNotWorking()==false">
         <div class="row-fluid">
             <div class="span3">
-                Show/Total: <b><span data-bind="text: spoolItemTableHelper.items().length"></span> /
+                {{ _("Show/Total:") }} <b><span data-bind="text: spoolItemTableHelper.items().length"></span> /
                 <span data-bind="text: spoolItemTableHelper.totalItemCount"></span></b>
             <br />
             <div style="margin-top: 4px;
@@ -35,7 +35,7 @@
                         align-items: center;
                         gap: 8px;
                         flex-wrap: wrap">
-                <span style="white-space: nowrap;">per Page:</span>
+                <span style="white-space: nowrap;">{{ _("per Page:") }}</span>
                 <select class="input-mini text-right"
                         style="margin-bottom: 0;
                                flex: 0 0 auto"
@@ -57,7 +57,7 @@
                                   line-height: 20px;
                                   font-size: 14px"
                            data-bind="value: spoolItemTableHelper.filterTextQuery, valueUpdate: 'input'"
-                           placeholder="Filter...">
+                           placeholder="{{ _('Filter...') }}">
                     <span class="search-clear"
                           style="position: absolute;
                                  top: 50%;
@@ -74,11 +74,11 @@
                     <button class="btn"
                             data-bind="click: function(){ generateInventoryReport('pdf'); },
                                            enable: schemeUpgradeNeeded() == false"
-                            title="Download inventory report (PDF)"><i class="fas fa-file-pdf"></i> Inventory Report</button>
+                            title="{{ _('Download inventory report (PDF)') }}"><i class="fas fa-file-pdf"></i> {{ _("Inventory Report") }}</button>
                     <button class="btn dropdown-toggle"
                             data-toggle="dropdown"
                             data-bind="enable: schemeUpgradeNeeded() == false"
-                            title="Choose report format">
+                            title="{{ _('Choose report format') }}">
                         <b class="caret"></b>
                     </button>
                     <ul class="dropdown-menu">
@@ -94,18 +94,17 @@
                     <button class="btn"
                             data-bind="click: addNewSpoolViaWizard,
                                            enable: schemeUpgradeNeeded() == false,
-                                           attr: { title: schemeUpgradeNeeded() ? 'Upgrade the database scheme first (Plugin Settings -> Storage)' : 'Add new Spool via Wizard' }"><i class="fas fa-magic"></i> Add Spool Wizard</button>
+                                           attr: { title: schemeUpgradeNeeded() ? 'Upgrade the database scheme first (Plugin Settings -> Storage)' : 'Add new Spool via Wizard' }"><i class="fas fa-magic"></i> {{ _("Add Spool Wizard") }}</button>
                     <button class="btn dropdown-toggle"
                             data-toggle="dropdown"
                             data-bind="enable: schemeUpgradeNeeded() == false"
-                            title="More ways to add a spool">
+                            title="{{ _('More ways to add a spool') }}">
                         <b class="caret"></b>
                     </button>
                     <ul class="dropdown-menu">
+                        <li><a href="#" data-bind="click: addNewSpoolViaWizard"><i class="fas fa-magic"></i> {{ _("Add Spool Wizard") }}</a></li>
                         <li><a href="#"
-                               data-bind="click: addNewSpoolViaWizard"><i class="fas fa-magic"></i> Add Spool Wizard</a></li>
-                        <li><a href="#"
-                               data-bind="click: addNewSpool"><i class="fa fa-plus"></i> Add Spool</a></li>
+                               data-bind="click: addNewSpool"><i class="fa fa-plus"></i> {{ _("Add Spool") }}</a></li>
                     </ul>
                 </div>
             </div>
@@ -115,46 +114,46 @@
             <!-- TODO Export CSV -->
             <div class="pull-right">
                 <small>
-                    Sort by:
+                    {{ _("Sort by:") }}
                     <a href="#"
-                       data-bind="click: function() { spoolItemTableHelper.changeSortOrder('displayName'); }">Name <span data-bind="text: spoolItemTableHelper.sortOrderLabel('displayName')"></span></a> |
+                       data-bind="click: function() { spoolItemTableHelper.changeSortOrder('displayName'); }">{{ _("Name") }} <span data-bind="text: spoolItemTableHelper.sortOrderLabel('displayName')"></span></a> |
                     <a href="#"
                        data-bind="click: function() { spoolItemTableHelper.changeSortOrder('databaseId'); }">ID <span data-bind="text: spoolItemTableHelper.sortOrderLabel('databaseId')"></span></a> |
                     <a href="#"
-                       data-bind="click: function() { spoolItemTableHelper.changeSortOrder('lastUse'); }">Last use <span data-bind="text: spoolItemTableHelper.sortOrderLabel('lastUse')"></span></a> |
+                       data-bind="click: function() { spoolItemTableHelper.changeSortOrder('lastUse'); }">{{ _("Last use") }} <span data-bind="text: spoolItemTableHelper.sortOrderLabel('lastUse')"></span></a> |
                     <a href="#"
-                       data-bind="click: function() { spoolItemTableHelper.changeSortOrder('firstUse'); }">First use <span data-bind="text: spoolItemTableHelper.sortOrderLabel('firstUse')"></span></a> |
+                       data-bind="click: function() { spoolItemTableHelper.changeSortOrder('firstUse'); }">{{ _("First use") }} <span data-bind="text: spoolItemTableHelper.sortOrderLabel('firstUse')"></span></a> |
                     <a href="#"
-                       data-bind="click: function() { spoolItemTableHelper.changeSortOrder('remaining'); }">Remaining <span data-bind="text: spoolItemTableHelper.sortOrderLabel('remaining')"></span></a> |
+                       data-bind="click: function() { spoolItemTableHelper.changeSortOrder('remaining'); }">{{ _("Remaining") }} <span data-bind="text: spoolItemTableHelper.sortOrderLabel('remaining')"></span></a> |
                     <a href="#"
-                       data-bind="click: function() { spoolItemTableHelper.changeSortOrder('material'); }">Material <span data-bind="text: spoolItemTableHelper.sortOrderLabel('material')"></span></a>
+                       data-bind="click: function() { spoolItemTableHelper.changeSortOrder('material'); }">{{ _("Material") }} <span data-bind="text: spoolItemTableHelper.sortOrderLabel('material')"></span></a>
                 </small>
             </div>
             <div class="pull-right" style="clear: both;">
                 <small>
-                    Show spools:
+                    {{ _("Show spools:") }}
                     {#                        <a href="#" data-bind="click: function() { spoolItemTableHelper.changeFilter('all'); }"><i class="icon-ok" data-bind="style: {visibility: spoolItemTableHelper.isFilterSelected('all') ? 'visible' : 'hidden'}"></i> all</a> |#}
                     <a href="#"
                        data-bind="click: function() { spoolItemTableHelper.toggleFilter('hideEmptySpools'); }"><i class="icon-ok"
-                                                                                                                  data-bind="style: {visibility: spoolItemTableHelper.isFilterSelected('hideEmptySpools') ? 'visible' : 'hidden'}"></i>hide empty</a> |
+                                                                                                                  data-bind="style: {visibility: spoolItemTableHelper.isFilterSelected('hideEmptySpools') ? 'visible' : 'hidden'}"></i>{{ _("hide empty") }}</a> |
                     <a href="#"
                        data-bind="click: function() { spoolItemTableHelper.toggleFilter('hideInactiveSpools'); }"><i class="icon-ok"
-                                                                                                                     data-bind="style: {visibility: spoolItemTableHelper.isFilterSelected('hideInactiveSpools') ? 'visible' : 'hidden'}"></i> hide inactive</a> |
+                                                                                                                     data-bind="style: {visibility: spoolItemTableHelper.isFilterSelected('hideInactiveSpools') ? 'visible' : 'hidden'}"></i> {{ _("hide inactive") }}</a> |
                     <a href="#"
                        data-bind="click: function() { spoolItemTableHelper.toggleFilter('noTemplates'); }"><i class="icon-ok"
-                                                                                                              data-bind="style: {visibility: spoolItemTableHelper.isFilterSelected('noTemplates') ? 'visible' : 'hidden'}"></i> no templates</a> |
+                                                                                                              data-bind="style: {visibility: spoolItemTableHelper.isFilterSelected('noTemplates') ? 'visible' : 'hidden'}"></i> {{ _("no templates") }}</a> |
                     <a href="#"
                        data-bind="click: function() { spoolItemTableHelper.toggleFilter('onlyTemplates'); }"><i class="icon-ok"
-                                                                                                                data-bind="style: {visibility: spoolItemTableHelper.isFilterSelected('onlyTemplates') ? 'visible' : 'hidden'}"></i> only templates</a>
+                                                                                                                data-bind="style: {visibility: spoolItemTableHelper.isFilterSelected('onlyTemplates') ? 'visible' : 'hidden'}"></i> {{ _("only templates") }}</a>
                 </small>
             </div>
 
             <div class="pull-right" style="clear: both;">
                 <small>
-                    Filter:
+                    {{ _("Filter:") }}
                     {# Material - Filter #}
                     <span class="dropdown tabdrop">
-                        <a href="#" data-toggle="dropdown" class="dropdown-toggle">Material (<span data-bind="text: spoolItemTableHelper.buildFilterLabel('material')"></span>)
+                        <a href="#" data-toggle="dropdown" class="dropdown-toggle">{{ _("Material") }} (<span data-bind="text: SPOOLMANAGER_UTILS.filterCounterText(spoolItemTableHelper.buildFilterLabel('material'))"></span>)
                             <b class="caret"></b></a>
                         <ul class="dropdown-menu keep-open pre-scrollable"
                             style="padding-left:10px">
@@ -162,7 +161,7 @@
                                 <div class="checkbox">
                                     <label>
                                         <input type="checkbox"
-                                               data-bind="checked:spoolItemTableHelper.showAllMaterialsForFilter"><i>select/deselect all</i>
+                                               data-bind="checked:spoolItemTableHelper.showAllMaterialsForFilter"><i>{{ _("select/deselect all") }}</i>
                                     </label>
                                 </div>
                             </li>
@@ -181,7 +180,7 @@
                     </span>
                     {# Vendor - Filter #}
                     <span class="dropdown tabdrop">
-                        |  <a href="#" data-toggle="dropdown" class="dropdown-toggle">Vendor (<span data-bind="text: spoolItemTableHelper.buildFilterLabel('vendor')"></span>)
+                        |  <a href="#" data-toggle="dropdown" class="dropdown-toggle">{{ _("Vendor") }} (<span data-bind="text: SPOOLMANAGER_UTILS.filterCounterText(spoolItemTableHelper.buildFilterLabel('vendor'))"></span>)
                         <b class="caret"></b></a>
                     <ul class="dropdown-menu keep-open pre-scrollable"
                         style="padding-left:10px">
@@ -189,7 +188,7 @@
                             <div class="checkbox">
                                 <label>
                                     <input type="checkbox"
-                                           data-bind="checked:spoolItemTableHelper.showAllVendorsForFilter"><i>select/deselect all</i>
+                                           data-bind="checked:spoolItemTableHelper.showAllVendorsForFilter"><i>{{ _("select/deselect all") }}</i>
                                 </label>
                             </div>
                         </li>
@@ -208,7 +207,7 @@
                 </span>
                 {# Color - Filter #}
                 <span class="dropdown tabdrop">
-                    |  <a href="#" data-toggle="dropdown" class="dropdown-toggle">Color (<span data-bind="text: spoolItemTableHelper.buildFilterLabel('color')"></span>)
+                    |  <a href="#" data-toggle="dropdown" class="dropdown-toggle">{{ _("Color") }} (<span data-bind="text: SPOOLMANAGER_UTILS.filterCounterText(spoolItemTableHelper.buildFilterLabel('color'))"></span>)
                     <b class="caret"></b></a>
 
                 <ul class="dropdown-menu keep-open pre-scrollable"
@@ -217,7 +216,7 @@
                         <div class="checkbox">
                             <label>
                                 <input type="checkbox"
-                                       data-bind="checked:spoolItemTableHelper.showAllColorsForFilter"><i>select/deselect all</i>
+                                       data-bind="checked:spoolItemTableHelper.showAllColorsForFilter"><i>{{ _("select/deselect all") }}</i>
                             </label>
                         </div>
                     </li>
@@ -241,8 +240,8 @@
     <div class="pull-right" style="clear: both;">
         <a href="#"
            data-bind="click: spoolItemTableHelper.reloadItems"
-           title="Force refresh"><span class="icon-refresh"></span> Reload</a>
-        <span data-bind="text: '(' + spoolItemTableHelper.databaseItemCount() + ' Spools in Database)'"
+           title="{{ _('Force refresh') }}"><span class="icon-refresh"></span> {{ _("Reload") }}</a>
+        <span data-bind="text: SPOOLMANAGER_UTILS.databaseCountText(spoolItemTableHelper.databaseItemCount())"
               style="margin-left: 8px"></span>
     </div>
 
@@ -265,7 +264,7 @@
     </a>
     <ul class="dropdown-menu">
         <li>
-            <div style="margin-left: 10px;">Attribute visibility</div>
+            <div style="margin-left: 10px;">{{ _("Attribute visibility") }}</div>
             <div class="row">
                 <div class="span3" style="margin-bottom:-10px">
                     <div class="control-group">
@@ -273,7 +272,7 @@
                             <label class="checkbox" style="margin-left:10px">
                                 <input type="checkbox"
                                        data-bind="checked: tableAttributeVisibility.databaseId">
-                                Database ID
+                                {{ _("Database ID") }}
                             </label>
                         </div>
                     </div>
@@ -286,7 +285,7 @@
                             <label class="checkbox" style="margin-left:10px">
                                 <input type="checkbox"
                                        data-bind="checked: tableAttributeVisibility.displayName">
-                                Name
+                                {{ _("Name") }}
                             </label>
                         </div>
                     </div>
@@ -299,7 +298,7 @@
                             <label class="checkbox" style="margin-left:10px">
                                 <input type="checkbox"
                                        data-bind="checked: tableAttributeVisibility.material">
-                                Material
+                                {{ _("Material") }}
                             </label>
                         </div>
                     </div>
@@ -312,7 +311,7 @@
                             <label class="checkbox" style="margin-left:10px">
                                 <input type="checkbox"
                                        data-bind="checked: tableAttributeVisibility.lastFirstUse">
-                                Last/First use
+                                {{ _("Last/First use") }}
                             </label>
                         </div>
                     </div>
@@ -325,7 +324,7 @@
                             <label class="checkbox" style="margin-left:10px">
                                 <input type="checkbox"
                                        data-bind="checked: tableAttributeVisibility.weight">
-                                Remaining
+                                {{ _("Remaining") }}
                             </label>
                         </div>
                     </div>
@@ -338,7 +337,7 @@
                             <label class="checkbox" style="margin-left:10px">
                                 <input type="checkbox"
                                        data-bind="checked: tableAttributeVisibility.used">
-                                Used
+                                {{ _("Used") }}
                             </label>
                         </div>
                     </div>
@@ -351,7 +350,7 @@
                             <label class="checkbox" style="margin-left:10px">
                                 <input type="checkbox"
                                        data-bind="checked: tableAttributeVisibility.note">
-                                Note
+                                {{ _("Note") }}
                             </label>
                         </div>
                     </div>
@@ -366,7 +365,7 @@
 <div class="text-center"
      style="padding: 12px"
      data-bind="visible: spoolItemTableHelper.isLoading">
-    <i class="fa fa-spinner fa-spin"></i> Loading spools...
+    <i class="fa fa-spinner fa-spin"></i> {{ _("Loading spools...") }}
 </div>
 <table class="table table-striped table-hover table-condensed table-hover"
        style="clear: both">
@@ -375,19 +374,19 @@
             <th style="width: 5%"
                 data-bind="visible: tableAttributeVisibility.databaseId">ID</th>
             <th style="width: 23%"
-                data-bind="visible: tableAttributeVisibility.displayName">Name</th>
+                data-bind="visible: tableAttributeVisibility.displayName">{{ _("Name") }}</th>
             <th style="width: 15%"
-                data-bind="visible: tableAttributeVisibility.material">Material</th>
+                data-bind="visible: tableAttributeVisibility.material">{{ _("Material") }}</th>
             <th style="width: 12%"
-                data-bind="visible: tableAttributeVisibility.lastFirstUse">Last / First use</th>
+                data-bind="visible: tableAttributeVisibility.lastFirstUse">{{ _("Last / First use") }}</th>
             <th style="text-align: center;
                        width: 15%"
-                data-bind="visible: tableAttributeVisibility.weight">Remaining</th>
+                data-bind="visible: tableAttributeVisibility.weight">{{ _("Remaining") }}</th>
             <th style="text-align: center;
                        width: 15%"
-                data-bind="visible: tableAttributeVisibility.used">Used</th>
+                data-bind="visible: tableAttributeVisibility.used">{{ _("Used") }}</th>
             <th style="width: 15%"
-                data-bind="visible: tableAttributeVisibility.note">Note</th>
+                data-bind="visible: tableAttributeVisibility.note">{{ _("Note") }}</th>
             <!-- TODO remove action column                <th style="width: 9%"></th>
     -->
         </tr>
@@ -419,24 +418,24 @@
             </td>
             <td data-bind="visible: $root.tableAttributeVisibility.weight"
                 style="text-align: right">
-                <span data-bind="text: $root.formatWeightForDisplay(totalWeight()), attr: {title: $root.buildTooltipForSpoolItem($data, 'Total weight: ', 'totalWeight')}"></span>{# weight came from an RFID tag's nominal value, not a scale - see LABEL_WEIGHT_ESTIMATED #}<i class="fas fa-exclamation-triangle"
-                                                                                                                                                                                                                                                                                 style="margin-left: 4px;
-                                                                                                                                                                                                                                                                                        opacity: 0.7"
-                                                                                                                                                                                                                                                                                 title="Weight estimated from the RFID tag, not measured on a scale"
-                                                                                                                                                                                                                                                                                 data-bind="visible: $root.isWeightEstimated($data)"></i>
+                <span data-bind="text: $root.formatWeightForDisplay(totalWeight()), attr: {title: $root.buildTooltipForSpoolItem($data, '{{ _('Total weight:')|esq }} ', 'totalWeight')}"></span>{# weight came from an RFID tag's nominal value, not a scale - see LABEL_WEIGHT_ESTIMATED #}<i class="fas fa-exclamation-triangle"
+                                                                                                                                                                                                                                                                                                style="margin-left: 4px;
+                                                                                                                                                                                                                                                                                                       opacity: 0.7"
+                                                                                                                                                                                                                                                                                                title="{{ _('Weight estimated from the RFID tag, not measured on a scale') }}"
+                                                                                                                                                                                                                                                                                                data-bind="visible: $root.isWeightEstimated($data)"></i>
                 <br />
-                <span data-bind="text: $root.formatWeightForDisplay(remainingWeight()), attr: {title: $root.buildTooltipForSpoolItem($data, 'Remaining weight: ', 'remainingWeight')}"></span>
+                <span data-bind="text: $root.formatWeightForDisplay(remainingWeight()), attr: {title: $root.buildTooltipForSpoolItem($data, '{{ _('Remaining weight:')|esq }} ', 'remainingWeight')}"></span>
                 <br>
-                <span data-bind="text: $root.formatLengthForDisplay(remainingLength()), attr: {title: $root.buildTooltipForSpoolItem($data, 'Remaining length: ', 'remainingLength')}"></span>
+                <span data-bind="text: $root.formatLengthForDisplay(remainingLength()), attr: {title: $root.buildTooltipForSpoolItem($data, '{{ _('Remaining length:')|esq }} ', 'remainingLength')}"></span>
                 <br>
             </td>
             <td data-bind="visible: $root.tableAttributeVisibility.used"
                 style="text-align: right">
-                <span data-bind="text: usedPercentage, attr: {title: $root.buildTooltipForSpoolItem($data, 'Used: ', 'usedPercentage')}"></span>%
+                <span data-bind="text: usedPercentage, attr: {title: $root.buildTooltipForSpoolItem($data, '{{ _('Used:')|esq }} ', 'usedPercentage')}"></span>%
                 <br>
-                <span data-bind="text: $root.formatWeightForDisplay(usedWeight()), attr: {title: $root.buildTooltipForSpoolItem($data, 'Used weight: ', 'usedWeight')}"></span>
+                <span data-bind="text: $root.formatWeightForDisplay(usedWeight()), attr: {title: $root.buildTooltipForSpoolItem($data, '{{ _('Used weight:')|esq }} ', 'usedWeight')}"></span>
                 <br />
-                <span data-bind="text: $root.formatLengthForDisplay(usedLength()), attr: {title: $root.buildTooltipForSpoolItem($data, 'Used length: ', 'usedLength')}"></span>
+                <span data-bind="text: $root.formatLengthForDisplay(usedLength()), attr: {title: $root.buildTooltipForSpoolItem($data, '{{ _('Used length:')|esq }} ', 'usedLength')}"></span>
             </td>
             <td data-bind="visible: $root.tableAttributeVisibility.note">
                 <span class="spool-note-html"

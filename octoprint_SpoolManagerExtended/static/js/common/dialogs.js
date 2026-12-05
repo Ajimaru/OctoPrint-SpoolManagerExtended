@@ -90,8 +90,8 @@ SPOOLMANAGER_DIALOGS = {
                 title: options.title,
                 message: options.message,
                 question: options.question,
-                cancel: options.cancel != null ? options.cancel : "Cancel",
-                proceed: options.proceed != null ? options.proceed : "Proceed",
+                cancel: options.cancel != null ? options.cancel : gettext("Cancel"),
+                proceed: options.proceed != null ? options.proceed : gettext("Proceed"),
                 proceedClass:
                     options.proceedClass != null ? options.proceedClass : "primary",
                 onproceed: function (buttonIndex) {

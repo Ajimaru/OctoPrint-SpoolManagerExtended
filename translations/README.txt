@@ -1,28 +1,24 @@
-Your plugin's translations will reside here. The provided setup.py supports a
-couple of additional commands to make managing your translations easier:
+Your plugin's translations reside here. They are managed with pybabel (Babel)
+directly; run the commands from the repository root.
 
-babel_extract
-    Extracts any translateable messages (marked with Jinja's `_("...")` or
-    JavaScript's `gettext("...")`) and creates the initial `messages.pot` file.
-babel_refresh
-    Reruns extraction and updates the `messages.pot` file.
-babel_new --locale=<locale>
-    Creates a new translation folder for locale `<locale>`.
-babel_compile
-    Compiles the translations into `mo` files, ready to be used within
-    OctoPrint.
-babel_pack --locale=<locale> [ --author=<author> ]
-    Packs the translation for locale `<locale>` up as an installable
-    language pack that can be manually installed by your plugin's users. This is
-    interesting for languages you can not guarantee to keep up to date yourself
-    with each new release of your plugin and have to depend on contributors for.
+Extract translatable strings into the template (messages.pot):
+    pybabel extract -F babel.cfg -o translations/messages.pot \
+        --msgid-bugs-address=i18n@octoprint.org \
+        --copyright-holder="The OctoPrint Project" .
 
-If you want to bundle translations with your plugin, create a new folder
-`octoprint_SpoolManagerExtended/translations`. When that folder exists,
-an additional command becomes available:
+Create a new locale catalog (e.g. de):
+    pybabel init -i translations/messages.pot -d translations -l de
 
-babel_bundle --locale=<locale>
-    Moves the translation for locale `<locale>` to octoprint_SpoolManagerExtended/translations,
-    effectively bundling it with your plugin. This is interesting for languages
-    you can guarantee to keep up to date yourself with each new release of your
-    plugin.
+Update an existing catalog after the template changed:
+    pybabel update -i translations/messages.pot -d translations -l de
+
+Compile catalogs into the .mo files OctoPrint loads at runtime:
+    pybabel compile -d translations -l de
+
+To bundle a translation with the plugin, copy the catalog and the compiled
+file to octoprint_SpoolManagerExtended/translations/<locale>/LC_MESSAGES/. Templates use
+the .mo; OctoPrint reads the JavaScript strings from the .po, so both are
+needed:
+    mkdir -p octoprint_SpoolManagerExtended/translations/de/LC_MESSAGES
+    cp translations/de/LC_MESSAGES/messages.{po,mo} \
+       octoprint_SpoolManagerExtended/translations/de/LC_MESSAGES/

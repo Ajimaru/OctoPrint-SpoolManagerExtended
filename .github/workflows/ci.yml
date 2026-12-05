@@ -240,3 +240,53 @@ jobs:
                       assert os.path.isfile(path), f"asset missing from the wheel: {name}"
           print("loaded", plugin.__name__, getattr(plugin, "__plugin_version__", "?"))
           PY
+
+  translations:
+    name: Translations
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      # babel.cfg may load OctoPrint's Jinja extensions; OctoPrint also brings Babel.
+      - name: Install OctoPrint
+        run: python -m pip install "OctoPrint>=2,<3"
+
+      - name: Check catalogs against the sources
+        run: |
+          pybabel -q extract -F babel.cfg -o "$RUNNER_TEMP/messages.pot" .
+          python - <<'PY'
+          import glob
+          import os
+          import sys
+
+          from babel.messages.pofile import read_po
+
+          def msgids(path):
+              with open(path, "rb") as f:
+                  return {
+                      (m.context, m.id if isinstance(m.id, str) else m.id[0])
+                      for m in read_po(f)
+                      if m.id
+                  }
+
+          fresh = msgids(os.path.join(os.environ["RUNNER_TEMP"], "messages.pot"))
+          problems = []
+          if msgids("translations/messages.pot") != fresh:
+              problems.append("translations/messages.pot is out of date")
+          for po in sorted(glob.glob("translations/*/LC_MESSAGES/messages.po")):
+              if fresh - msgids(po):
+                  problems.append(f"{po} is missing messages")
+          if problems:
+              print("\n".join(problems))
+              print("Fix: see translations/README.txt (pybabel extract, update, compile).")
+              sys.exit(1)
+          print(f"{len(fresh)} messages, catalogs in sync")
+          PY
+
+      - name: Compile catalogs
+        if: hashFiles('translations/*/LC_MESSAGES/messages.po') != ''
+        run: pybabel compile -d translations --statistics

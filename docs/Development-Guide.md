@@ -49,6 +49,7 @@ loads the plugin.
 | `octoprint_SpoolManagerExtended/test/` | pytest suite. |
 | `docs/original-readmes/` | Archive of the upstream READMEs (not synced to the wiki). |
 | `3rdPartySoftware/` | Third-party sources, see `THIRD_PARTY_NOTICES.md`. |
+| `translations/`     | Babel catalogs (see `translations/README.txt`).    |
 
 ## Architecture
 
@@ -133,8 +134,26 @@ The server pushes to the browsers with `send_plugin_message`; `action` names the
 
 ## Translations
 
-UI strings are marked with `_()` in the templates. The plugin ships no catalogs yet;
-`translations/README.txt` has the Babel commands to extract and add them.
+English and German are included; the interface follows OctoPrint's language setting.
+
+- Templates mark text with `{{ _("…") }}`, the JavaScript with `gettext()`. Sentences with
+  values use placeholders, `_.sprintf(gettext("… %(name)s …"), {name: …})`, never concatenated
+  pieces. In templates a literal `%` is written `%%`.
+- `gettext` only exists once OctoPrint has started: call it inside functions or getters, never
+  while a script loads.
+- The MQTT module receives gettext as `t()`; `babel.cfg` extracts it as a keyword and sets an
+  empty `jsx =` because of the `/>/` regex in `common/dialogs.js`.
+- Stays English: messages the server sends (popups, validation errors, tag format labels), CSV
+  column names, the inventory report and the MQTT and Home Assistant names.
+- Strings OctoPrint itself translates (Save, Cancel, …) take OctoPrint's German wording. All
+  catalogs are merged at runtime, so a different translation would also change OctoPrint's own
+  interface.
+- The catalogs are `translations/messages.pot` and
+  `translations/<locale>/LC_MESSAGES/messages.po` with its compiled `.mo`. Both files are copied
+  to `octoprint_SpoolManagerExtended/translations/`: templates read the `.mo`, the JavaScript
+  strings come from the `.po`. `translations/README.txt` has the pybabel commands.
+- The Translations job of the CI workflow fails when `messages.pot` or a catalog no longer
+  matches the sources.
 
 ## Releases
 

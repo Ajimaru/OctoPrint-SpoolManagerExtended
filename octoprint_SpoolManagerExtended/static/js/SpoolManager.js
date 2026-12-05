@@ -285,7 +285,9 @@ $(function () {
                     "" +
                     requestParameters;
             }
-            var title = "QR-Code for " + spoolDisplayName;
+            var title = _.sprintf(gettext("QR code for %(spool)s"), {
+                spool: spoolDisplayName
+            });
             return {
                 src: source,
                 href: source,
@@ -531,7 +533,7 @@ $(function () {
                         self.octoScaleTestResultMessage(
                             responseData && responseData.error
                                 ? responseData.error
-                                : "Connection failed."
+                                : gettext("Connection failed.")
                         );
                         // An address that does not answer tells us nothing about its
                         // firmware, so the verdict goes back to "unknown" rather than
@@ -606,7 +608,9 @@ $(function () {
                 // The case this whole status line exists for: a typo otherwise looks exactly
                 // like an empty field, because both end in a parser that stays silent.
                 return gettext(
-                    "The stored key does not match the expected checksum - probably a typo. This format stays switched off."
+                    gettext(
+                        "The stored key does not match the expected checksum - probably a typo. This format stays switched off."
+                    )
                 );
             }
             return gettext("No key stored - this format stays switched off.");
@@ -706,14 +710,16 @@ $(function () {
          */
         self.deleteDatabaseAction = function (databaseType) {
             SPOOLMANAGER_DIALOGS.confirmDanger({
-                title: "Delete all spool data",
-                message:
-                    "All SpoolManager data in the " +
-                    SPOOLMANAGER_DIALOGS.escapeHtml(databaseType) +
-                    " database will be deleted. This cannot be undone.",
-                question: "Do you really want to delete all data?",
-                cancel: "Keep data",
-                proceed: "Delete everything"
+                title: gettext("Delete all spool data"),
+                message: _.sprintf(
+                    gettext(
+                        "All SpoolManager data in the %(database)s database will be deleted. This cannot be undone."
+                    ),
+                    {database: SPOOLMANAGER_DIALOGS.escapeHtml(databaseType)}
+                ),
+                question: gettext("Do you really want to delete all data?"),
+                cancel: gettext("Keep data"),
+                proceed: gettext("Delete everything")
             }).then(function (confirmed) {
                 if (confirmed != true) {
                     return;
@@ -735,13 +741,14 @@ $(function () {
         /** Copies all spools from the internal into the external database after asking; replaces its data. */
         self.copySpools = function () {
             SPOOLMANAGER_DIALOGS.confirmDanger({
-                title: "Copy data from internal database",
-                message:
+                title: gettext("Copy data from internal database"),
+                message: gettext(
                     "All SpoolManager data is copied from the internal database. " +
-                    "This replaces all existing data in the current database.",
-                question: "Do you really want to copy and replace?",
-                cancel: "Cancel",
-                proceed: "Copy and replace"
+                        "This replaces all existing data in the current database."
+                ),
+                question: gettext("Do you really want to copy and replace?"),
+                cancel: gettext("Cancel"),
+                proceed: gettext("Copy and replace")
             }).then(function (confirmed) {
                 if (confirmed != true) {
                     return;
@@ -831,9 +838,12 @@ $(function () {
                         return response.text().then(function (text) {
                             throw new Error(
                                 text ||
-                                    "Backup download failed (HTTP " +
-                                        response.status +
-                                        ")"
+                                    _.sprintf(
+                                        gettext(
+                                            "Backup download failed (HTTP %(status)s)"
+                                        ),
+                                        {status: response.status}
+                                    )
                             );
                         });
                     }
@@ -842,7 +852,9 @@ $(function () {
                 .then(function (blob) {
                     if (blob == null || blob.size == 0) {
                         throw new Error(
-                            "Backup download failed (empty file), operation aborted."
+                            gettext(
+                                "Backup download failed (empty file), operation aborted."
+                            )
                         );
                     }
                     var link = document.createElement("a");
@@ -865,7 +877,7 @@ $(function () {
         self.runPreImportBackupThenImport = function (onReady, onError) {
             self.apiClient.callCreateImportBackup(function (success, data) {
                 if (success != true) {
-                    var msg = "Backup before import failed.";
+                    var msg = gettext("Backup before import failed.");
                     if (
                         data != null &&
                         data.responseText != null &&
@@ -882,7 +894,7 @@ $(function () {
                         ? data["optionalBackupFiles"]
                         : [];
                 if (mandatoryFile == null || mandatoryFile == "") {
-                    onError("No backup was created, import aborted.");
+                    onError(gettext("No backup was created, import aborted."));
                     return;
                 }
 
@@ -938,19 +950,23 @@ $(function () {
         self.upgradeDatabaseSchemeAction = function () {
             var isExternal = self.pluginSettings.useExternal() == true;
             var confirmMessage = isExternal
-                ? "A SQL dump backup is downloaded first. " +
-                  "If the backup download fails, the upgrade is aborted."
-                : "A copy of the database file is downloaded first. " +
-                  "If the backup download fails, the upgrade is aborted.";
+                ? gettext(
+                      "A SQL dump backup is downloaded first. " +
+                          "If the backup download fails, the upgrade is aborted."
+                  )
+                : gettext(
+                      "A copy of the database file is downloaded first. " +
+                          "If the backup download fails, the upgrade is aborted."
+                  );
 
             SPOOLMANAGER_DIALOGS.confirm({
                 title: isExternal
-                    ? "Upgrade external database scheme"
-                    : "Upgrade local database scheme",
+                    ? gettext("Upgrade external database scheme")
+                    : gettext("Upgrade local database scheme"),
                 message: confirmMessage,
-                question: "Upgrade the database scheme now?",
-                cancel: "Cancel",
-                proceed: "Upgrade"
+                question: gettext("Upgrade the database scheme now?"),
+                cancel: gettext("Cancel"),
+                proceed: gettext("Upgrade")
             }).then(function (confirmed) {
                 if (confirmed != true) {
                     return;
@@ -970,23 +986,32 @@ $(function () {
                 var result = responseData != null ? responseData["result"] : null;
                 if (result != null && result["success"] == true) {
                     self.schemeUpgradeResultText(
-                        "Database scheme upgraded to version " +
-                            result["toVersion"] +
-                            ". The backup was downloaded."
+                        _.sprintf(
+                            gettext(
+                                "Database scheme upgraded to version %(version)s. The backup was downloaded."
+                            ),
+                            {version: result["toVersion"]}
+                        )
                     );
                     if (responseData["metadata"] != null) {
                         self.handleDatabaseMetaDataResponse(responseData);
                     }
                     // a full reload makes sure all cached viewmodels (sidebar, dialogs) pick up the repaired database
                     SPOOLMANAGER_DIALOGS.confirm({
-                        title: "Database scheme upgraded",
-                        message:
-                            "The database scheme was upgraded to version " +
-                            SPOOLMANAGER_DIALOGS.escapeHtml(result["toVersion"]) +
-                            ".",
-                        question: "A page reload is recommended. Reload now?",
-                        cancel: "Later",
-                        proceed: "Reload now"
+                        title: gettext("Database scheme upgraded"),
+                        message: _.sprintf(
+                            gettext(
+                                "The database scheme was upgraded to version %(version)s."
+                            ),
+                            {
+                                version: SPOOLMANAGER_DIALOGS.escapeHtml(
+                                    result["toVersion"]
+                                )
+                            }
+                        ),
+                        question: gettext("A page reload is recommended. Reload now?"),
+                        cancel: gettext("Later"),
+                        proceed: gettext("Reload now")
                     }).then(function (reloadConfirmed) {
                         if (reloadConfirmed == true) {
                             location.reload();
@@ -997,7 +1022,9 @@ $(function () {
                     var errorMessage =
                         result != null && result["errorMessage"] != null
                             ? result["errorMessage"]
-                            : "Scheme upgrade failed. See octoprint.log for details.";
+                            : gettext(
+                                  "Scheme upgrade failed. See octoprint.log for details."
+                              );
                     self.showExternalDatabaseErrorMessage(true);
                     self.externalDatabaseErrorMessage(errorMessage);
                 }
@@ -1026,7 +1053,9 @@ $(function () {
                     if (backupFileName == null) {
                         handleDownloadError(
                             new Error(
-                                "Could not create the database backup, upgrade aborted."
+                                gettext(
+                                    "Could not create the database backup, upgrade aborted."
+                                )
                             )
                         );
                         return;
@@ -1193,7 +1222,9 @@ $(function () {
                 if (responseData == null) {
                     self.showExternalDatabaseErrorMessage(true);
                     self.externalDatabaseErrorMessage(
-                        "Could not read the previous installation. See octoprint.log for details."
+                        gettext(
+                            "Could not read the previous installation. See octoprint.log for details."
+                        )
                     );
                     return;
                 }
@@ -1254,14 +1285,15 @@ $(function () {
                     // the new install already owns a database with spools - ask first
                     if (result != null && result["conflict"] == true) {
                         SPOOLMANAGER_DIALOGS.confirmDanger({
-                            title: "Replace existing database?",
-                            message:
+                            title: gettext("Replace existing database?"),
+                            message: gettext(
                                 "This installation already has its own database with " +
-                                "spools in it. Migrating replaces it with the database " +
-                                "from the previous SpoolManager install.",
-                            question: "Replace the existing database?",
-                            cancel: "Cancel",
-                            proceed: "Replace"
+                                    "spools in it. Migrating replaces it with the database " +
+                                    "from the previous SpoolManager install."
+                            ),
+                            question: gettext("Replace the existing database?"),
+                            cancel: gettext("Cancel"),
+                            proceed: gettext("Replace")
                         }).then(function (overwriteConfirmed) {
                             if (overwriteConfirmed != true) {
                                 return;
@@ -1272,14 +1304,19 @@ $(function () {
                     }
 
                     if (result != null && result["success"] == true) {
-                        var resultText =
-                            "Migration finished: " +
-                            result["copiedFiles"] +
-                            " file(s) copied. The previous installation was left unchanged.";
+                        var resultText = _.sprintf(
+                            gettext(
+                                "Migration finished: %(count)s file(s) copied. The previous installation was left unchanged."
+                            ),
+                            {count: result["copiedFiles"]}
+                        );
                         if (result["schemeUpgradeNeeded"] == true) {
                             resultText +=
-                                " The migrated database uses an older scheme - please " +
-                                "run the database scheme upgrade above.";
+                                " " +
+                                gettext(
+                                    "The migrated database uses an older scheme - please " +
+                                        "run the database scheme upgrade above."
+                                );
                         }
                         self.legacyMigrationResultText(resultText);
                         self.legacyDatabaseUndoAvailable(true);
@@ -1287,11 +1324,13 @@ $(function () {
 
                         // a full reload makes sure sidebar/dialogs pick up the migrated database
                         SPOOLMANAGER_DIALOGS.confirm({
-                            title: "Migration finished",
+                            title: gettext("Migration finished"),
                             message: SPOOLMANAGER_DIALOGS.escapeHtml(resultText),
-                            question: "A page reload is recommended. Reload now?",
-                            cancel: "Later",
-                            proceed: "Reload now"
+                            question: gettext(
+                                "A page reload is recommended. Reload now?"
+                            ),
+                            cancel: gettext("Later"),
+                            proceed: gettext("Reload now")
                         }).then(function (reloadConfirmed) {
                             if (reloadConfirmed == true) {
                                 location.reload();
@@ -1303,7 +1342,7 @@ $(function () {
                     var errorMessage =
                         result != null && result["errorMessage"] != null
                             ? result["errorMessage"]
-                            : "Migration failed. See octoprint.log for details.";
+                            : gettext("Migration failed. See octoprint.log for details.");
                     self.showExternalDatabaseErrorMessage(true);
                     self.externalDatabaseErrorMessage(errorMessage);
                 }
@@ -1321,7 +1360,9 @@ $(function () {
                 if (responseData == null) {
                     self.showExternalDatabaseErrorMessage(true);
                     self.externalDatabaseErrorMessage(
-                        "Could not read the previous settings. See octoprint.log for details."
+                        gettext(
+                            "Could not read the previous settings. See octoprint.log for details."
+                        )
                     );
                     return;
                 }
@@ -1371,19 +1412,20 @@ $(function () {
                 var result = responseData != null ? responseData["result"] : null;
 
                 if (result != null && result["success"] == true) {
-                    var resultText =
-                        result["appliedCount"] +
-                        " setting(s) migrated from SpoolManager.";
+                    var resultText = _.sprintf(
+                        gettext("%(count)s setting(s) migrated from SpoolManager."),
+                        {count: result["appliedCount"]}
+                    );
                     self.legacyMigrationResultText(resultText);
                     self.legacySettingsUndoAvailable(true);
                     self.legacyMigrationPending(false);
 
                     SPOOLMANAGER_DIALOGS.confirm({
-                        title: "Settings migrated",
+                        title: gettext("Settings migrated"),
                         message: SPOOLMANAGER_DIALOGS.escapeHtml(resultText),
-                        question: "A page reload is recommended. Reload now?",
-                        cancel: "Later",
-                        proceed: "Reload now"
+                        question: gettext("A page reload is recommended. Reload now?"),
+                        cancel: gettext("Later"),
+                        proceed: gettext("Reload now")
                     }).then(function (reloadConfirmed) {
                         if (reloadConfirmed == true) {
                             location.reload();
@@ -1395,7 +1437,9 @@ $(function () {
                 var errorMessage =
                     result != null && result["errorMessage"] != null
                         ? result["errorMessage"]
-                        : "Could not migrate the settings. See octoprint.log for details.";
+                        : gettext(
+                              "Could not migrate the settings. See octoprint.log for details."
+                          );
                 self.showExternalDatabaseErrorMessage(true);
                 self.externalDatabaseErrorMessage(errorMessage);
             });
@@ -1410,10 +1454,12 @@ $(function () {
         self.undoLegacyDatabaseAction = function () {
             self._undoLegacyMigration(
                 "database",
-                "Undo database migration",
-                "Files replaced by the database migration are put back. Files copied " +
-                    "into empty slots stay, and the previous installation is untouched " +
-                    "either way."
+                gettext("Undo database migration"),
+                gettext(
+                    "Files replaced by the database migration are put back. Files copied " +
+                        "into empty slots stay, and the previous installation is untouched " +
+                        "either way."
+                )
             );
         };
 
@@ -1421,9 +1467,11 @@ $(function () {
         self.undoLegacySettingsAction = function () {
             self._undoLegacyMigration(
                 "settings",
-                "Undo settings migration",
-                "Settings the migration overwrote are restored to their previous values. " +
-                    "Settings that had no value of their own before are removed again."
+                gettext("Undo settings migration"),
+                gettext(
+                    "Settings the migration overwrote are restored to their previous values. " +
+                        "Settings that had no value of their own before are removed again."
+                )
             );
         };
 
@@ -1431,9 +1479,9 @@ $(function () {
             SPOOLMANAGER_DIALOGS.confirmDanger({
                 title: title,
                 message: message,
-                question: "Undo it now?",
-                cancel: "Cancel",
-                proceed: "Undo"
+                question: gettext("Undo it now?"),
+                cancel: gettext("Cancel"),
+                proceed: gettext("Undo")
             }).then(function (confirmed) {
                 if (confirmed != true) {
                     return;
@@ -1445,12 +1493,15 @@ $(function () {
                     var result = responseData != null ? responseData["result"] : null;
 
                     if (result != null && result["success"] == true) {
-                        var resultText =
-                            "Undo finished: " +
-                            result["restoredFiles"] +
-                            " file(s) and " +
-                            result["restoredSettings"] +
-                            " setting(s) restored.";
+                        var resultText = _.sprintf(
+                            gettext(
+                                "Undo finished: %(files)s file(s) and %(settings)s setting(s) restored."
+                            ),
+                            {
+                                files: result["restoredFiles"],
+                                settings: result["restoredSettings"]
+                            }
+                        );
                         self.legacyMigrationResultText(resultText);
                         if (undoKind === "database") {
                             self.legacyDatabaseUndoAvailable(false);
@@ -1467,11 +1518,13 @@ $(function () {
                         }
 
                         SPOOLMANAGER_DIALOGS.confirm({
-                            title: "Undo finished",
+                            title: gettext("Undo finished"),
                             message: SPOOLMANAGER_DIALOGS.escapeHtml(resultText),
-                            question: "A page reload is recommended. Reload now?",
-                            cancel: "Later",
-                            proceed: "Reload now"
+                            question: gettext(
+                                "A page reload is recommended. Reload now?"
+                            ),
+                            cancel: gettext("Later"),
+                            proceed: gettext("Reload now")
                         }).then(function (reloadConfirmed) {
                             if (reloadConfirmed == true) {
                                 location.reload();
@@ -1483,7 +1536,7 @@ $(function () {
                     var errorMessage =
                         result != null && result["errorMessage"] != null
                             ? result["errorMessage"]
-                            : "Undo failed. See octoprint.log for details.";
+                            : gettext("Undo failed. See octoprint.log for details.");
                     self.showExternalDatabaseErrorMessage(true);
                     self.externalDatabaseErrorMessage(errorMessage);
                 });
@@ -1579,22 +1632,29 @@ $(function () {
                             self.handleDatabaseMetaDataResponse(data);
                             self.showInternalSuccessMessage(false);
                             self.dbRestoreResultText(
-                                "Database file restore successful: " +
-                                    data.importedSpoolCount +
-                                    " spool(s) (" +
-                                    self.dbRestoreMode() +
-                                    ")."
+                                _.sprintf(
+                                    gettext(
+                                        "Database file restore successful: %(count)s spool(s) (%(mode)s)."
+                                    ),
+                                    {
+                                        count: data.importedSpoolCount,
+                                        mode: self.dbRestoreMode()
+                                    }
+                                )
                             );
                             self.spoolItemTableHelper.reloadItems();
                             // a replace swaps the whole db file - a reload makes cached viewmodels pick it up
                             if (self.dbRestoreMode() == "replace") {
                                 SPOOLMANAGER_DIALOGS.confirm({
-                                    title: "Database file restored",
-                                    message:
-                                        "The database file was restored successfully.",
-                                    question: "A page reload is recommended. Reload now?",
-                                    cancel: "Later",
-                                    proceed: "Reload now"
+                                    title: gettext("Database file restored"),
+                                    message: gettext(
+                                        "The database file was restored successfully."
+                                    ),
+                                    question: gettext(
+                                        "A page reload is recommended. Reload now?"
+                                    ),
+                                    cancel: gettext("Later"),
+                                    proceed: gettext("Reload now")
                                 }).then(function (reloadConfirmed) {
                                     if (reloadConfirmed == true) {
                                         location.reload();
@@ -1602,7 +1662,7 @@ $(function () {
                                 });
                             }
                         } else {
-                            var errorMessage = "Database file restore failed.";
+                            var errorMessage = gettext("Database file restore failed.");
                             if (data != null && data.errorMessage != null) {
                                 errorMessage = data.errorMessage;
                             } else if (
@@ -1624,7 +1684,11 @@ $(function () {
                 self.dbRestoreInProgress(false);
                 self.showLocalBusyIndicator(false);
                 self.showInternalDatabaseErrorMessage(true);
-                self.internalDatabaseErrorMessage("Restore aborted - " + errorMessage);
+                self.internalDatabaseErrorMessage(
+                    _.sprintf(gettext("Restore aborted - %(error)s"), {
+                        error: errorMessage
+                    })
+                );
             });
         };
 
@@ -1659,15 +1723,19 @@ $(function () {
                             // show a dedicated import result instead of the generic connection message
                             self.showExternalSuccessMessage(false);
                             self.sqlImportResultText(
-                                "Database dump import successful: " +
-                                    responseData.importedSpoolCount +
-                                    " spools imported (" +
-                                    self.sqlImportMode() +
-                                    ")."
+                                _.sprintf(
+                                    gettext(
+                                        "Database dump import successful: %(count)s spools imported (%(mode)s)."
+                                    ),
+                                    {
+                                        count: responseData.importedSpoolCount,
+                                        mode: self.sqlImportMode()
+                                    }
+                                )
                             );
                             self.spoolItemTableHelper.reloadItems();
                         } else {
-                            var errorMessage = "Database dump import failed.";
+                            var errorMessage = gettext("Database dump import failed.");
                             if (
                                 responseData != null &&
                                 responseData.errorMessage != null
@@ -1691,7 +1759,11 @@ $(function () {
                 self.sqlImportInProgress(false);
                 self.showExternalBusyIndicator(false);
                 self.showExternalDatabaseErrorMessage(true);
-                self.externalDatabaseErrorMessage("Import aborted - " + errorMessage);
+                self.externalDatabaseErrorMessage(
+                    _.sprintf(gettext("Import aborted - %(error)s"), {
+                        error: errorMessage
+                    })
+                );
             });
         };
 
@@ -1840,7 +1912,7 @@ $(function () {
                 self.u1RfidTesting(false);
                 if (response == null) {
                     self.u1RfidTestOk(false);
-                    self.u1RfidTestMessage("No response from the server.");
+                    self.u1RfidTestMessage(gettext("No response from the server."));
                     return;
                 }
                 self.u1RfidTestOk(response.ok === true);
@@ -1915,17 +1987,20 @@ $(function () {
             }
             var dbName = self.databaseInUse().toLowerCase();
             return SPOOLMANAGER_DIALOGS.confirmDanger({
-                title: "REPLACE import",
-                message:
-                    "All " +
-                    self.activeDatabaseSpoolCount() +
-                    " spool(s) in the " +
-                    SPOOLMANAGER_DIALOGS.escapeHtml(dbName) +
-                    " database will be DELETED and replaced " +
-                    "with the contents of the uploaded file. A backup is created and downloaded first.",
-                question: "Do you really want to replace all spools?",
-                cancel: "Cancel import",
-                proceed: "Replace all spools"
+                title: gettext("REPLACE import"),
+                message: _.sprintf(
+                    gettext(
+                        "All %(count)s spool(s) in the %(database)s database will be DELETED and replaced " +
+                            "with the contents of the uploaded file. A backup is created and downloaded first."
+                    ),
+                    {
+                        count: self.activeDatabaseSpoolCount(),
+                        database: SPOOLMANAGER_DIALOGS.escapeHtml(dbName)
+                    }
+                ),
+                question: gettext("Do you really want to replace all spools?"),
+                cancel: gettext("Cancel import"),
+                proceed: gettext("Replace all spools")
             });
         };
 
@@ -1958,11 +2033,19 @@ $(function () {
                 function (errorMessage) {
                     self.csvImportInProgress(false);
                     self.showExternalDatabaseErrorMessage(true);
-                    self.externalDatabaseErrorMessage("Import aborted - " + errorMessage);
+                    self.externalDatabaseErrorMessage(
+                        _.sprintf(gettext("Import aborted - %(error)s"), {
+                            error: errorMessage
+                        })
+                    );
                     self.showInternalDatabaseErrorMessage(
                         self.pluginSettings.useExternal() != true
                     );
-                    self.internalDatabaseErrorMessage("Import aborted - " + errorMessage);
+                    self.internalDatabaseErrorMessage(
+                        _.sprintf(gettext("Import aborted - %(error)s"), {
+                            error: errorMessage
+                        })
+                    );
                 }
             );
         };
@@ -2004,7 +2087,7 @@ $(function () {
                 "/plugin/" +
                 PLUGIN_ID +
                 "/selectSpoolByQRCode/qrPreviewId";
-            var title = "This link is used for the QR-Code";
+            var title = gettext("This link is used for the QR-Code");
             return {
                 href: source,
                 title: title
@@ -2081,7 +2164,7 @@ $(function () {
                     }
                 } else {
                     if (filament.requiredLength > 0) {
-                        result += " (no spool selected)";
+                        result += " " + gettext("(no spool selected)");
                     }
                 }
 
@@ -2099,16 +2182,38 @@ $(function () {
                             item.nodeValue === " ko foreach: [] "
                         ) {
                             item.nodeValue = " ko foreach: [] ";
+                            // labels go into knockout string literals inside an HTML attribute
+                            var koText = function (text) {
+                                return String(text)
+                                    .replace(/\\/g, "\\\\")
+                                    .replace(/'/g, "\\'")
+                                    .replace(/&/g, "&amp;")
+                                    .replace(/</g, "&lt;")
+                                    .replace(/>/g, "&gt;")
+                                    .replace(/"/g, "&quot;");
+                            };
                             var element =
-                                "<!-- ko if: spoolsWithWeight().length < 1 -->  <span><strong>Required Filament unknown</strong></span><br/> <!-- /ko -->";
+                                "<!-- ko if: spoolsWithWeight().length < 1 -->  <span><strong>" +
+                                SPOOLMANAGER_DIALOGS.escapeHtml(
+                                    gettext("Required filament unknown")
+                                ) +
+                                "</strong></span><br/> <!-- /ko -->";
                             element +=
-                                "<!-- ko foreach: spoolsWithWeight --> <span data-bind=\"text: 'Tool ' + toolIndex + ': ', attr: {title: 'Filament usage for Spool ' + spoolName}\"></span><strong data-bind=\"html: $root.formatSpoolsWithWeight($data)\"></strong><br> <!-- /ko -->";
+                                "<!-- ko foreach: spoolsWithWeight --> <span data-bind=\"text: '" +
+                                koText(gettext("Tool")) +
+                                " ' + toolIndex + ': ', attr: {title: '" +
+                                koText(gettext("Filament usage for spool")) +
+                                ' \' + spoolName}"></span><strong data-bind="html: $root.formatSpoolsWithWeight($data)"></strong><br> <!-- /ko -->';
 
                             element +=
                                 '<div data-bind="visible: settings.settings.plugins.SpoolManagerExtended.extrusionDebuggingEnabled">';
                             element += "<!-- ko foreach: extrusionValues -->";
                             element +=
-                                '<div>Extruded Tool <span data-bind="text: $index"></span>: <strong data-bind="text: $data.toFixed(2)"></strong></div>';
+                                "<div>" +
+                                SPOOLMANAGER_DIALOGS.escapeHtml(
+                                    gettext("Extruded tool")
+                                ) +
+                                ' <span data-bind="text: $index"></span>: <strong data-bind="text: $data.toFixed(2)"></strong></div>';
                             element += "<!-- /ko -->";
 
                             element += "</div>";
@@ -2482,37 +2587,48 @@ $(function () {
                 // Cancel do what it says: nothing.
                 var changeDescription;
                 if (spoolItem == null) {
-                    var removedName =
+                    changeDescription =
                         currentSpoolItem != null
-                            ? "'" + currentSpoolItem.displayName() + "'"
-                            : "The spool";
-                    changeDescription =
-                        removedName + " will be removed from tool " + toolIndex;
+                            ? _.sprintf(
+                                  gettext(
+                                      "'%(spool)s' will be removed from tool %(tool)s"
+                                  ),
+                                  {spool: currentSpoolItem.displayName(), tool: toolIndex}
+                              )
+                            : _.sprintf(
+                                  gettext("The spool will be removed from tool %(tool)s"),
+                                  {tool: toolIndex}
+                              );
                 } else if (currentSpoolItem == null) {
-                    changeDescription =
-                        "'" +
-                        spoolItem.displayName() +
-                        "' will be loaded into tool " +
-                        toolIndex;
+                    changeDescription = _.sprintf(
+                        gettext("'%(spool)s' will be loaded into tool %(tool)s"),
+                        {spool: spoolItem.displayName(), tool: toolIndex}
+                    );
                 } else {
-                    changeDescription =
-                        "Tool " +
-                        toolIndex +
-                        " will be changed from '" +
-                        currentSpoolItem.displayName() +
-                        "' to '" +
-                        spoolItem.displayName() +
-                        "'";
+                    changeDescription = _.sprintf(
+                        gettext(
+                            "Tool %(tool)s will be changed from '%(old)s' to '%(new)s'"
+                        ),
+                        {
+                            tool: toolIndex,
+                            old: currentSpoolItem.displayName(),
+                            new: spoolItem.displayName()
+                        }
+                    );
                 }
                 showConfirmationDialog({
-                    title: "Change spool while printing?",
-                    message:
-                        changeDescription +
-                        " while a print is running. The filament used so far still has to be booked to a spool.",
-                    question:
-                        "The spool will be changed either way - where should the usage of the print so far be booked?",
-                    cancel: "Don't change spool",
-                    proceed: ["Book to previous", "Book to new"],
+                    title: gettext("Change spool while printing?"),
+                    message: _.sprintf(
+                        gettext(
+                            "%(change)s while a print is running. The filament used so far still has to be booked to a spool."
+                        ),
+                        {change: changeDescription}
+                    ),
+                    question: gettext(
+                        "The spool will be changed either way - where should the usage of the print so far be booked?"
+                    ),
+                    cancel: gettext("Don't change spool"),
+                    proceed: [gettext("Book to previous"), gettext("Book to new")],
                     proceedClass: "primary",
                     onproceed: function (buttonIndex) {
                         // index 0 = previous spool (the old confirm()'s "OK"), 1 = new spool
@@ -2533,21 +2649,24 @@ $(function () {
                 // QR scan). Ask for a plain confirmation. No usage question: it is one and the
                 // same spool, so the print so far is booked to it regardless.
                 showConfirmationDialog({
-                    title: "Move spool while printing?",
-                    message:
-                        "'" +
-                        spoolItem.displayName() +
-                        "' is currently loaded in tool " +
-                        toolAlreadyHoldingSpool +
-                        ". A print is running.",
-                    question:
-                        "Move it from tool " +
-                        toolAlreadyHoldingSpool +
-                        " to tool " +
-                        toolIndex +
-                        "?",
-                    cancel: "Don't move spool",
-                    proceed: "Move to tool " + toolIndex,
+                    title: gettext("Move spool while printing?"),
+                    message: _.sprintf(
+                        gettext(
+                            "'%(spool)s' is currently loaded in tool %(tool)s. A print is running."
+                        ),
+                        {spool: spoolItem.displayName(), tool: toolAlreadyHoldingSpool}
+                    ),
+                    question: _.sprintf(
+                        gettext("Move it from tool %(from)s to tool %(to)s?"),
+                        {
+                            from: toolAlreadyHoldingSpool,
+                            to: toolIndex
+                        }
+                    ),
+                    cancel: gettext("Don't move spool"),
+                    proceed: _.sprintf(gettext("Move to tool %(tool)s"), {
+                        tool: toolIndex
+                    }),
                     proceedClass: "primary",
                     onproceed: function () {
                         self._doSelectSpoolForSidebar(toolIndex, spoolItem, true);
@@ -2584,7 +2703,9 @@ $(function () {
                         self.showPopUp(
                             "error",
                             "Spool selection failed",
-                            "The spool selection could not be saved. Please reload the page and try again.",
+                            gettext(
+                                "The spool selection could not be saved. Please reload the page and try again."
+                            ),
                             false
                         );
                         self.loadCurrentSelectedSpoolsData();
@@ -2628,9 +2749,10 @@ $(function () {
         self.editSpoolFromSidebar = function (toolIndex, spoolItem) {
             if (spoolItem == null) {
                 SPOOLMANAGER_DIALOGS.notify({
-                    title: "No spool selected",
-                    message:
-                        "There is no spool selected for this tool, so there is nothing to edit.",
+                    title: gettext("No spool selected"),
+                    message: gettext(
+                        "There is no spool selected for this tool, so there is nothing to edit."
+                    ),
                     type: "error"
                 });
             }
@@ -2684,10 +2806,11 @@ $(function () {
         // Shared hint for the two entry points that are blocked by an outdated database scheme.
         self._notifySchemeUpgradeNeeded = function () {
             SPOOLMANAGER_DIALOGS.notify({
-                title: "Database scheme is outdated",
-                message:
+                title: gettext("Database scheme is outdated"),
+                message: gettext(
                     "Saving would fail. Open Plugin Settings &rarr; Spool Manager Extended &rarr; Storage " +
-                    "and press 'Upgrade database scheme' first.",
+                        "and press 'Upgrade database scheme' first."
+                ),
                 type: "error"
             });
         };
@@ -2729,29 +2852,44 @@ $(function () {
                     ? data.selectedSpool
                     : null;
             var canAssign = selectedSpool != null && !!data.rfidTagKey;
-            var message =
-                "Channel " +
-                data.channel +
-                " reported tag <strong>" +
-                data.uid +
-                "</strong>" +
-                (tagDescription ? " (" + tagDescription + ")" : "") +
-                ", which is not assigned to any spool yet.";
+            var message = _.sprintf(
+                gettext(
+                    "Channel %(channel)s reported tag <strong>%(uid)s</strong>%(description)s, which is not assigned to any spool yet."
+                ),
+                {
+                    channel: data.channel,
+                    uid: data.uid,
+                    description: tagDescription ? " (" + tagDescription + ")" : ""
+                }
+            );
             if (canAssign) {
                 message +=
-                    " Tool " +
-                    data.channel +
-                    " has <strong>" +
-                    SPOOLMANAGER_DIALOGS.escapeHtml(selectedSpool.displayName) +
-                    "</strong> selected.";
+                    " " +
+                    _.sprintf(
+                        gettext("Tool %(tool)s has <strong>%(spool)s</strong> selected."),
+                        {
+                            tool: data.channel,
+                            spool: SPOOLMANAGER_DIALOGS.escapeHtml(
+                                selectedSpool.displayName
+                            )
+                        }
+                    );
                 if (
                     selectedSpool.rfidTagKey &&
                     selectedSpool.rfidTagKey !== data.rfidTagKey
                 ) {
                     message +=
-                        " Assigning replaces its current tag key <strong>" +
-                        SPOOLMANAGER_DIALOGS.escapeHtml(selectedSpool.rfidTagKey) +
-                        "</strong>.";
+                        " " +
+                        _.sprintf(
+                            gettext(
+                                "Assigning replaces its current tag key <strong>%(key)s</strong>."
+                            ),
+                            {
+                                key: SPOOLMANAGER_DIALOGS.escapeHtml(
+                                    selectedSpool.rfidTagKey
+                                )
+                            }
+                        );
                 }
             }
 
@@ -2766,12 +2904,10 @@ $(function () {
             if (canAssign) {
                 buttons.push({
                     // PNotify sets button labels with .text(), so the name needs no escaping
-                    text:
-                        "Assign to '" +
-                        (selectedSpool.displayName || "Spool") +
-                        "' (tool " +
-                        data.channel +
-                        ")",
+                    text: _.sprintf(gettext("Assign to '%(spool)s' (tool %(tool)s)"), {
+                        spool: selectedSpool.displayName || gettext("Spool"),
+                        tool: data.channel
+                    }),
                     addClass: "btn-small btn-primary",
                     onClick: function () {
                         if (self.schemeUpgradeNeeded() == true) {
@@ -2782,7 +2918,10 @@ $(function () {
                             channel: data.channel,
                             uid: data.uid,
                             rfidTagKey: data.rfidTagKey,
-                            label: "Channel " + data.channel + ": " + data.uid
+                            label: _.sprintf(gettext("Channel %(channel)s: %(uid)s"), {
+                                channel: data.channel,
+                                uid: data.uid
+                            })
                         });
                     }
                 });
@@ -2791,7 +2930,7 @@ $(function () {
                 {
                     // both "New Spool" buttons create a spool - before, the second one
                     // read "Open Spool Edit" and looked like it would edit an existing one
-                    text: "New Spool (Wizard)",
+                    text: gettext("New Spool (Wizard)"),
                     addClass: "btn-small" + (canAssign ? "" : " btn-primary"),
                     onClick: function () {
                         if (self.schemeUpgradeNeeded() == true) {
@@ -2802,7 +2941,7 @@ $(function () {
                     }
                 },
                 {
-                    text: "New Spool (Form)",
+                    text: gettext("New Spool (Form)"),
                     addClass: "btn-small",
                     onClick: function () {
                         if (self.schemeUpgradeNeeded() == true) {
@@ -2818,7 +2957,7 @@ $(function () {
                     }
                 },
                 {
-                    text: "Cancel",
+                    text: gettext("Cancel"),
                     addClass: "btn-small",
                     onClick: function () {
                         // nothing to do - the UID stays available in the settings
@@ -2829,7 +2968,7 @@ $(function () {
 
             SPOOLMANAGER_DIALOGS.notifyWithActions({
                 type: "notice",
-                title: "Unknown RFID tag",
+                title: gettext("Unknown RFID tag"),
                 message: message,
                 // one popup per UID: several channels reporting in quick succession must
                 // not stack notifications
@@ -2864,7 +3003,7 @@ $(function () {
             if (data == null) {
                 return;
             }
-            var spoolName = data.spoolName || "Spool";
+            var spoolName = data.spoolName || gettext("Spool");
             // A tag is matched on a key derived from its UID (for a 4-byte UID only its last
             // 4 hex characters), so two spools can end up sharing a key - see
             // common/RfidKeyCollision.py. This path selects a spool without anyone
@@ -2874,23 +3013,24 @@ $(function () {
             var matchCaveat = "";
             if (data.match != null && data.match.ambiguous === true) {
                 matchCaveat =
-                    " More than one spool carries this tag key, so this may not be the" +
-                    " right one - check before printing.";
+                    " " +
+                    gettext(
+                        "More than one spool carries this tag key, so this may not be the" +
+                            " right one - check before printing."
+                    );
             }
             if (data.status === "selected") {
                 self.showPopUp(
                     data.match != null && data.match.ambiguous === true
                         ? "warning"
                         : "success",
-                    "Spool selected",
-                    "'" +
-                        spoolName +
-                        "' was loaded into tool " +
-                        data.toolIndex +
-                        " (U1 channel " +
-                        data.channel +
-                        ")." +
-                        matchCaveat,
+                    gettext("Spool selected"),
+                    _.sprintf(
+                        gettext(
+                            "'%(spool)s' was loaded into tool %(tool)s (U1 channel %(channel)s)."
+                        ),
+                        {spool: spoolName, tool: data.toolIndex, channel: data.channel}
+                    ) + matchCaveat,
                     // An ambiguous match is worth reading before it disappears.
                     !(data.match != null && data.match.ambiguous === true)
                 );
@@ -2899,10 +3039,13 @@ $(function () {
             if (data.status === "printing") {
                 self.showPopUp(
                     "warning",
-                    "Spool not selected",
-                    "A print is currently running, so '" +
-                        spoolName +
-                        "' was not selected. The running job's usage tracking stays untouched.",
+                    gettext("Spool not selected"),
+                    _.sprintf(
+                        gettext(
+                            "A print is currently running, so '%(spool)s' was not selected. The running job's usage tracking stays untouched."
+                        ),
+                        {spool: spoolName}
+                    ),
                     false
                 );
                 return;
@@ -2910,10 +3053,13 @@ $(function () {
             if (data.status === "notfound") {
                 self.showPopUp(
                     "error",
-                    "Spool not found",
-                    "The spool assigned to tag " +
-                        data.uid +
-                        " no longer exists in the database.",
+                    gettext("Spool not found"),
+                    _.sprintf(
+                        gettext(
+                            "The spool assigned to tag %(uid)s no longer exists in the database."
+                        ),
+                        {uid: data.uid}
+                    ),
                     false
                 );
             }
@@ -3137,26 +3283,35 @@ $(function () {
                         // an unsliced project file carries no filament figures and never
                         // will, so pointing at the sliced sibling beats "wait for it"
                         var slicedHint = responseData.slicedJobFilePath
-                            ? "Select '" +
-                              $("<div>").text(responseData.slicedJobFilePath).html() +
-                              "' instead."
-                            : "Slice the file first, then select the sliced version.";
+                            ? _.sprintf(gettext("Select '%(file)s' instead."), {
+                                  file: $("<div>")
+                                      .text(responseData.slicedJobFilePath)
+                                      .html()
+                              })
+                            : gettext(
+                                  "Slice the file first, then select the sliced version."
+                              );
                         warning =
-                            "<strong>ATTENTION:</strong> Needed filament could not be calculated " +
-                            "- this file is not sliced (it is a project file, not a print job). " +
+                            gettext(
+                                "<strong>ATTENTION:</strong> Needed filament could not be calculated " +
+                                    "- this file is not sliced (it is a project file, not a print job)."
+                            ) +
+                            " " +
                             slicedHint +
                             "<br><br>";
                     } else {
-                        warning =
+                        warning = gettext(
                             "<strong>ATTENTION:</strong> Needed filament could not be calculated " +
-                            "(missing metadata - wait for the uploaded file to be processed).<br><br>";
+                                "(missing metadata - wait for the uploaded file to be processed).<br><br>"
+                        );
                     }
-                    warning2 = " (maybe)";
+                    warning2 = " " + gettext("(maybe)");
                 }
                 if (responseData.attributesMissing) {
-                    warning =
+                    warning = gettext(
                         "<strong>ATTENTION:</strong> Needed filament could not be calculated " +
-                        "(missing spool-fields - edit your spool).<br><br>";
+                            "(missing spool-fields - edit your spool).<br><br>"
+                    );
                 }
 
                 // `withToolPrefix` defaults to true so the existing "<tool>: '<spool>'" callers
@@ -3188,7 +3343,11 @@ $(function () {
                     var itemList = [];
                     for (let item of result.noSpoolSelected) {
                         itemList.push(
-                            SPOOLMANAGER_DIALOGS.escapeHtml("Tool " + item.toolIndex)
+                            SPOOLMANAGER_DIALOGS.escapeHtml(
+                                _.sprintf(gettext("Tool %(tool)s"), {
+                                    tool: item.toolIndex
+                                })
+                            )
                         );
                     }
                     var message;
@@ -3196,22 +3355,28 @@ $(function () {
                     if (itemList.length === 1) {
                         message =
                             warning +
-                            "There is no spool selected for " +
-                            itemList[0] +
-                            " despite it being used" +
-                            warning2 +
-                            " by this print.";
-                        question =
-                            "Do you want to start the print without a selected spool?";
+                            _.sprintf(
+                                gettext(
+                                    "There is no spool selected for %(tool)s despite it being used%(maybe)s by this print."
+                                ),
+                                {tool: itemList[0], maybe: warning2}
+                            );
+                        question = gettext(
+                            "Do you want to start the print without a selected spool?"
+                        );
                     } else {
                         message =
                             warning +
-                            "There are no spools selected for the following tools despite them being used" +
-                            warning2 +
-                            " by this print:" +
+                            _.sprintf(
+                                gettext(
+                                    "There are no spools selected for the following tools despite them being used%(maybe)s by this print:"
+                                ),
+                                {maybe: warning2}
+                            ) +
                             SPOOLMANAGER_DIALOGS.buildHtmlList(itemList);
-                        question =
-                            "Do you want to start the print without selected spools?";
+                        question = gettext(
+                            "Do you want to start the print without selected spools?"
+                        );
                     }
 
                     // A slicer may map a single-colour job to a tool the spool is not selected
@@ -3225,21 +3390,27 @@ $(function () {
                         var unusedItem = spoolsOnUnusedTools[0];
                         message =
                             message +
-                            "<br><br>Note: " +
-                            buildSpoolLabel(unusedItem, false) +
-                            " is selected for Tool " +
-                            SPOOLMANAGER_DIALOGS.escapeHtml(unusedItem.toolIndex) +
-                            ", which this print does not use. If that spool is loaded in " +
-                            itemList[0] +
-                            ", select it there in the sidebar.";
+                            "<br><br>" +
+                            _.sprintf(
+                                gettext(
+                                    "Note: %(spool)s is selected for tool %(tool)s, which this print does not use. If that spool is loaded in %(usedTool)s, select it there in the sidebar."
+                                ),
+                                {
+                                    spool: buildSpoolLabel(unusedItem, false),
+                                    tool: SPOOLMANAGER_DIALOGS.escapeHtml(
+                                        unusedItem.toolIndex
+                                    ),
+                                    usedTool: itemList[0]
+                                }
+                            );
                     }
 
                     return SPOOLMANAGER_DIALOGS.confirm({
-                        title: "No spool selected",
+                        title: gettext("No spool selected"),
                         message: message,
                         question: question,
-                        cancel: "Don't start print",
-                        proceed: "Start anyway"
+                        cancel: gettext("Don't start print"),
+                        proceed: gettext("Start anyway")
                     });
                 };
 
@@ -3255,25 +3426,29 @@ $(function () {
                     if (itemList.length === 1) {
                         message =
                             warning +
-                            "The selected spool for tool " +
-                            itemList[0] +
-                            " does not have enough remaining filament" +
-                            warning2 +
-                            ".";
+                            _.sprintf(
+                                gettext(
+                                    "The selected spool for tool %(spool)s does not have enough remaining filament%(maybe)s."
+                                ),
+                                {spool: itemList[0], maybe: warning2}
+                            );
                     } else {
                         message =
                             warning +
-                            "The following selected spools do not have enough remaining filament" +
-                            warning2 +
-                            ":" +
+                            _.sprintf(
+                                gettext(
+                                    "The following selected spools do not have enough remaining filament%(maybe)s:"
+                                ),
+                                {maybe: warning2}
+                            ) +
                             SPOOLMANAGER_DIALOGS.buildHtmlList(itemList);
                     }
                     return SPOOLMANAGER_DIALOGS.confirm({
-                        title: "Not enough filament",
+                        title: gettext("Not enough filament"),
                         message: message,
-                        question: "Do you want to start the print anyway?",
-                        cancel: "Don't start print",
-                        proceed: "Start anyway"
+                        question: gettext("Do you want to start the print anyway?"),
+                        cancel: gettext("Don't start print"),
+                        proceed: gettext("Start anyway")
                     });
                 };
 
@@ -3286,15 +3461,25 @@ $(function () {
                     for (let item of result.reminderSpoolSelection) {
                         var offsets = [];
                         if (responseData.toolOffsetEnabled && item.toolOffset != null)
-                            offsets.push("Tool Offset: " + item.toolOffset + "\u00B0");
+                            offsets.push(
+                                _.sprintf(gettext("Tool offset: %(value)s°"), {
+                                    value: item.toolOffset
+                                })
+                            );
                         if (responseData.bedOffsetEnabled && item.bedOffset != null)
-                            offsets.push("Bed Offset: " + item.bedOffset + "\u00B0");
+                            offsets.push(
+                                _.sprintf(gettext("Bed offset: %(value)s°"), {
+                                    value: item.bedOffset
+                                })
+                            );
                         if (
                             responseData.enclosureOffsetEnabled &&
                             item.enclosureOffset != null
                         )
                             offsets.push(
-                                "Enclosure Offset: " + item.enclosureOffset + "\u00B0"
+                                _.sprintf(gettext("Enclosure offset: %(value)s°"), {
+                                    value: item.enclosureOffset
+                                })
                             );
 
                         var toolMessage = buildSpoolLabel(item);
@@ -3308,13 +3493,15 @@ $(function () {
                         itemList.push(toolMessage);
                     }
                     return SPOOLMANAGER_DIALOGS.confirm({
-                        title: "Confirm spool selection",
+                        title: gettext("Confirm spool selection"),
                         message:
-                            "The print will use the following spools:" +
+                            gettext("The print will use the following spools:") +
                             SPOOLMANAGER_DIALOGS.buildHtmlList(itemList),
-                        question: "Do you want to start the print with these spools?",
-                        cancel: "Don't start print",
-                        proceed: "Start print"
+                        question: gettext(
+                            "Do you want to start the print with these spools?"
+                        ),
+                        cancel: gettext("Don't start print"),
+                        proceed: gettext("Start print")
                     });
                 };
 
@@ -3376,7 +3563,9 @@ $(function () {
                 ) {
                     showConfirmationDialog({
                         message: gettext(
-                            "This will start a new print job. Please check that the print bed is clear."
+                            gettext(
+                                "This will start a new print job. Please check that the print bed is clear."
+                            )
                         ),
                         question: gettext("Do you want to start the print job now?"),
                         cancel: gettext("No"),
@@ -3725,29 +3914,36 @@ $(function () {
             var spoolName =
                 spoolData != null && spoolData["displayName"]
                     ? spoolData["displayName"]
-                    : "Spool";
+                    : gettext("Spool");
             if (status == "printing") {
                 // autoclose off: the user needs to understand nothing was selected
                 self.showPopUp(
                     "warning",
-                    "Spool not selected",
-                    "A print is currently running, so '" +
-                        spoolName +
-                        "' was not selected. Stop the print and scan again.",
+                    gettext("Spool not selected"),
+                    _.sprintf(
+                        gettext(
+                            "A print is currently running, so '%(spool)s' was not selected. Stop the print and scan again."
+                        ),
+                        {spool: spoolName}
+                    ),
                     false
                 );
             } else if (status == "notfound") {
                 self.showPopUp(
                     "error",
-                    "Spool not found",
-                    "The scanned spool no longer exists in the database. It may have been deleted.",
+                    gettext("Spool not found"),
+                    gettext(
+                        "The scanned spool no longer exists in the database. It may have been deleted."
+                    ),
                     false
                 );
             } else {
                 self.showPopUp(
                     "success",
-                    "Spool selected",
-                    "'" + spoolName + "' is now selected for printing.",
+                    gettext("Spool selected"),
+                    _.sprintf(gettext("'%(spool)s' is now selected for printing."), {
+                        spool: spoolName
+                    }),
                     true
                 );
             }
