@@ -18,3 +18,4 @@
 
 - [ ] DB schema changed: scheme version bumped, migration added, existing databases keep working
 - [ ] Tested with the affected connection (serial, Moonraker, …)
+- [ ] New UI strings translated (de)

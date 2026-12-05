@@ -442,7 +442,7 @@
                                 data-bind="click: toggleWeighing, enable: octoScaleWeighing.canWeigh">
                             <i class="fas"
                                data-bind="css: octoScaleWeighing.isActive() ? 'fa-stop' : 'fa-play'"></i>
-                            <span data-bind="text: octoScaleWeighing.isActive() ? '{{ _('Stop reading') }}' : '{{ _('Read weight') }}'"></span>
+                            <span data-bind="text: octoScaleWeighing.isActive() ? '{{ _('Stop reading')|esq }}' : '{{ _('Read weight')|esq }}'"></span>
                         </button>
                         <button type="button"
                                 class="btn btn-small"
@@ -552,7 +552,7 @@
                             <input type="number"
                                    step="1"
                                    class="input-mini text-right"
-                                   placeholder="max"
+                                   placeholder="{{ _('max') }}"
                                    data-bind="value: spoolItemForCreation.maxTemperature">
                             <span class="add-on">°C</span>
                         </div>
@@ -584,7 +584,7 @@
                             <input type="number"
                                    step="1"
                                    class="input-mini text-right"
-                                   placeholder="max"
+                                   placeholder="{{ _('max') }}"
                                    data-bind="value: spoolItemForCreation.maxBedTemperature">
                             <span class="add-on">°C</span>
                         </div>
@@ -611,14 +611,14 @@
                                    step="1"
                                    min="0"
                                    class="input-mini text-right"
-                                   placeholder="temp"
+                                   placeholder="{{ _('temp') }}"
                                    data-bind="value: spoolItemForCreation.dryingTemperature">
                             <span class="add-on">°C</span>
                             <input type="number"
                                    step="1"
                                    min="0"
                                    class="input-mini text-right"
-                                   placeholder="hours"
+                                   placeholder="{{ _('hours') }}"
                                    data-bind="value: spoolItemForCreation.dryingTime">
                             <span class="add-on">h</span>
                         </div>

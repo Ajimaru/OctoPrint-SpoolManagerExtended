@@ -31,6 +31,26 @@ SPOOLMANAGER_UTILS = {
      * duplicated _evalFilterLabel() in SpoolManagerExtendedSpoolSelectionTableComp and SpoolManagerExtendedTableItemHelper
      * (adopted from mdziekon PR #23, adapted to the SPOOLMANAGER_UTILS object convention).
      */
+    /**
+     * Display text of a filter counter: the translated "all" or the number.
+     *
+     * @param {string|number} counter - Result of buildFilterSelectionsCounter().
+     * @returns {string|number} Text for the filter label.
+     */
+    filterCounterText: function (counter) {
+        return counter === "all" ? gettext("all") : counter;
+    },
+
+    /**
+     * Text of the spool total shown next to the table.
+     *
+     * @param {number} count - Number of spools in the database.
+     * @returns {string} Localized text.
+     */
+    databaseCountText: function (count) {
+        return _.sprintf(gettext("(%(count)s spools in database)"), {count: count});
+    },
+
     buildFilterSelectionsCounter: function (allArray, selectionArray) {
         var selectionCount = 0;
         for (let item of allArray) {

@@ -391,7 +391,7 @@ function SpoolManagerAddSpoolWizard() {
     var ALL_STEPS = [
         {
             id: "readTag",
-            title: "Read a vendor tag",
+            title: gettext("Read a vendor tag"),
             isVisible: function () {
                 // First step rather than somewhere in the middle: everything read off the
                 // tag prefills the steps that follow, so it has to happen before the user
@@ -403,70 +403,70 @@ function SpoolManagerAddSpoolWizard() {
         },
         {
             id: "mode",
-            title: "How much detail?",
+            title: gettext("How much detail?"),
             isVisible: function () {
                 return true;
             }
         },
         {
             id: "identity",
-            title: "Name and material",
+            title: gettext("Name and material"),
             isVisible: function () {
                 return true;
             }
         },
         {
             id: "color",
-            title: "Color and finish",
+            title: gettext("Color and finish"),
             isVisible: function () {
                 return true;
             }
         },
         {
             id: "filament",
-            title: "Filament properties",
+            title: gettext("Filament properties"),
             isVisible: function () {
                 return true;
             }
         },
         {
             id: "weight",
-            title: "Weight",
+            title: gettext("Weight"),
             isVisible: function () {
                 return true;
             }
         },
         {
             id: "temperatures",
-            title: "Temperatures",
+            title: gettext("Temperatures"),
             isVisible: function () {
                 return self.useFullFieldSet();
             }
         },
         {
             id: "purchase",
-            title: "Purchase and cost",
+            title: gettext("Purchase and cost"),
             isVisible: function () {
                 return self.useFullFieldSet();
             }
         },
         {
             id: "misc",
-            title: "Additional details",
+            title: gettext("Additional details"),
             isVisible: function () {
                 return self.useFullFieldSet();
             }
         },
         {
             id: "review",
-            title: "Review and save",
+            title: gettext("Review and save"),
             isVisible: function () {
                 return true;
             }
         },
         {
             id: "nfc",
-            title: "Write NFC tag",
+            title: gettext("Write NFC tag"),
             isVisible: function () {
                 // U1 RFID spools already carry a physical tag (resolved via `code`) -
                 // writing a new OctoScale NTAG makes no sense for them, see saveSpool().
@@ -530,9 +530,10 @@ function SpoolManagerAddSpoolWizard() {
     });
 
     self.stepCounterText = ko.pureComputed(function () {
-        return (
-            "Step " + (self.currentStepIndex() + 1) + " of " + self.visibleSteps().length
-        );
+        return _.sprintf(gettext("Step %(step)s of %(total)s"), {
+            step: self.currentStepIndex() + 1,
+            total: self.visibleSteps().length
+        });
     });
 
     self.progressPercentage = ko.pureComputed(function () {
@@ -640,25 +641,27 @@ function SpoolManagerAddSpoolWizard() {
     self.currentStepBlockReason = ko.pureComputed(function () {
         var stepId = self.currentStepId();
         if (stepId === "identity" && !self.isDisplayNamePresent()) {
-            return "Please enter a display name.";
+            return gettext("Please enter a display name.");
         }
         if (stepId === "identity" && !self.isVendorPresent()) {
-            return "Please enter a vendor.";
+            return gettext("Please enter a vendor.");
         }
         if (stepId === "identity" && !self.isMaterialPresent()) {
-            return "Please enter a material.";
+            return gettext("Please enter a material.");
         }
         if (stepId === "color" && !self.isColorNamePresent()) {
-            return "Please enter a color name.";
+            return gettext("Please enter a color name.");
         }
         if (stepId === "filament" && !self.isDiameterPresent()) {
-            return "Please enter a diameter.";
+            return gettext("Please enter a diameter.");
         }
         if (stepId === "weight" && !self.isWeightRequirementMet()) {
-            return "Please enter the total weight (spool including filament).";
+            return gettext("Please enter the total weight (spool including filament).");
         }
         if (stepId === "temperatures" && !self._isTemperatureRangePairValid()) {
-            return "Set both min and max for each temperature range, with min not greater than max.";
+            return gettext(
+                "Set both min and max for each temperature range, with min not greater than max."
+            );
         }
         return "";
     });
@@ -1157,16 +1160,15 @@ function SpoolManagerAddSpoolWizard() {
         }
         var filamentWeight = combined - spoolWeight;
         if (filamentWeight < 0) {
-            return "The empty spool weight is higher than the total weight.";
+            return gettext("The empty spool weight is higher than the total weight.");
         }
         // round in grams first, then convert - otherwise kg display would round away the tenths
-        return (
-            "Filament: " +
-            SPOOLMANAGER_UTILS.formatWeightForDisplay(
+        return _.sprintf(gettext("Filament: %(weight)s"), {
+            weight: SPOOLMANAGER_UTILS.formatWeightForDisplay(
                 Math.round(filamentWeight * 10) / 10,
                 self.pluginSettings
             )
-        );
+        });
     });
 
     ////////////////////////////////////////////////////////////////////////////////////// REVIEW
@@ -1191,15 +1193,21 @@ function SpoolManagerAddSpoolWizard() {
         }
         var item = self.spoolItemForCreation;
         var entries = [
-            reviewEntry("Display name", item.displayName()),
-            reviewEntry("Vendor", item.vendor()),
-            reviewEntry("Material", item.material()),
-            reviewEntry("Color", item.colorName()),
-            reviewEntry("Finish", item.finish()),
-            reviewEntry("Density", item.density() ? item.density() + " g/cm³" : null),
-            reviewEntry("Diameter", item.diameter() ? item.diameter() + " mm" : null),
+            reviewEntry(gettext("Display name"), item.displayName()),
+            reviewEntry(gettext("Vendor"), item.vendor()),
+            reviewEntry(gettext("Material"), item.material()),
+            reviewEntry(gettext("Color"), item.colorName()),
+            reviewEntry(gettext("Finish"), item.finish()),
             reviewEntry(
-                "Total weight",
+                gettext("Density"),
+                item.density() ? item.density() + " g/cm³" : null
+            ),
+            reviewEntry(
+                gettext("Diameter"),
+                item.diameter() ? item.diameter() + " mm" : null
+            ),
+            reviewEntry(
+                gettext("Total weight"),
                 item.totalCombinedWeight()
                     ? SPOOLMANAGER_UTILS.formatWeightForDisplay(
                           item.totalCombinedWeight(),
@@ -1208,7 +1216,7 @@ function SpoolManagerAddSpoolWizard() {
                     : null
             ),
             reviewEntry(
-                "Empty spool weight",
+                gettext("Empty spool weight"),
                 item.spoolWeight()
                     ? SPOOLMANAGER_UTILS.formatWeightForDisplay(
                           item.spoolWeight(),
@@ -1219,16 +1227,16 @@ function SpoolManagerAddSpoolWizard() {
         ];
         if (self.useFullFieldSet()) {
             entries = entries.concat([
-                reviewEntry("Tool temperature", item.temperature()),
+                reviewEntry(gettext("Tool temperature"), item.temperature()),
                 reviewEntry(
-                    "Tool temperature range",
+                    gettext("Tool temperature range"),
                     item.minTemperature() != null && item.maxTemperature() != null
                         ? item.minTemperature() + " - " + item.maxTemperature() + " °C"
                         : null
                 ),
-                reviewEntry("Bed temperature", item.bedTemperature()),
+                reviewEntry(gettext("Bed temperature"), item.bedTemperature()),
                 reviewEntry(
-                    "Bed temperature range",
+                    gettext("Bed temperature range"),
                     item.minBedTemperature() != null && item.maxBedTemperature() != null
                         ? item.minBedTemperature() +
                               " - " +
@@ -1236,9 +1244,12 @@ function SpoolManagerAddSpoolWizard() {
                               " °C"
                         : null
                 ),
-                reviewEntry("Enclosure temperature", item.enclosureTemperature()),
                 reviewEntry(
-                    "Drying",
+                    gettext("Enclosure temperature"),
+                    item.enclosureTemperature()
+                ),
+                reviewEntry(
+                    gettext("Drying"),
                     item.dryingTemperature() != null || item.dryingTime() != null
                         ? [
                               item.dryingTemperature() != null
@@ -1256,12 +1267,15 @@ function SpoolManagerAddSpoolWizard() {
                     "TD",
                     item.td() != null && item.td() !== "" ? item.td() + " mm" : null
                 ),
-                reviewEntry("Flow rate compensation", item.flowRateCompensation()),
-                reviewEntry("Serial number", item.code()),
-                reviewEntry("Batch number", item.batchNumber()),
-                reviewEntry("Purchased from", item.purchasedFrom()),
-                reviewEntry("Purchased on", item.purchasedOnKO()),
-                reviewEntry("Cost", item.cost())
+                reviewEntry(
+                    gettext("Flow rate compensation"),
+                    item.flowRateCompensation()
+                ),
+                reviewEntry(gettext("Serial number"), item.code()),
+                reviewEntry(gettext("Batch number"), item.batchNumber()),
+                reviewEntry(gettext("Purchased from"), item.purchasedFrom()),
+                reviewEntry(gettext("Purchased on"), item.purchasedOnKO()),
+                reviewEntry(gettext("Cost"), item.cost())
             ]);
         }
         return ko.utils.arrayFilter(entries, function (entry) {
@@ -1324,7 +1338,9 @@ function SpoolManagerAddSpoolWizard() {
                     if (validationErrors && validationErrors.length > 0) {
                         self.saveErrorMessages(validationErrors);
                     } else {
-                        self.saveErrorMessages(["The spool could not be created."]);
+                        self.saveErrorMessages([
+                            gettext("The spool could not be created.")
+                        ]);
                     }
                     return;
                 }

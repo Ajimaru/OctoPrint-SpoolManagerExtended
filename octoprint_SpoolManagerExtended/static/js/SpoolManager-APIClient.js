@@ -554,18 +554,24 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
                     var status = response ? response.status : 0;
                     if (status === 400 || status === 403) {
                         validationErrors = [
-                            "The request was rejected by OctoPrint (HTTP " +
-                                status +
-                                "). This usually means the browser session expired - please reload the page and try again."
+                            _.sprintf(
+                                gettext(
+                                    "The request was rejected by OctoPrint (HTTP %(status)s). This usually means the browser session expired - please reload the page and try again."
+                                ),
+                                {status: status}
+                            )
                         ];
                     } else if (status !== 0) {
                         validationErrors = [
-                            "The server answered with HTTP " +
-                                status +
-                                (rawText ? ": " + ("" + rawText).substring(0, 200) : "")
+                            _.sprintf(
+                                gettext("The server answered with HTTP %(status)s"),
+                                {
+                                    status: status
+                                }
+                            ) + (rawText ? ": " + ("" + rawText).substring(0, 200) : "")
                         ];
                     } else {
-                        validationErrors = ["No connection to OctoPrint."];
+                        validationErrors = [gettext("No connection to OctoPrint.")];
                     }
                 }
                 responseHandler(false, body, validationErrors);
@@ -592,14 +598,17 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
             {method: "PUT", body: jsonPayload},
             function (data) {
                 responseHandler(
-                    data || {success: false, error: "No answer from the plugin backend."}
+                    data || {
+                        success: false,
+                        error: gettext("No answer from the plugin backend.")
+                    }
                 );
             },
             function (body, rawText) {
                 responseHandler(
                     body || {
                         success: false,
-                        error: rawText || "The connection test failed."
+                        error: rawText || gettext("The connection test failed.")
                     }
                 );
             }
@@ -622,14 +631,19 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
             {method: "GET"},
             function (data) {
                 responseHandler(
-                    data || {success: false, error: "No answer from the plugin backend."}
+                    data || {
+                        success: false,
+                        error: gettext("No answer from the plugin backend.")
+                    }
                 );
             },
             function (body, rawText) {
                 responseHandler(
                     body || {
                         success: false,
-                        error: rawText || "Could not read the OctoScale firmware status."
+                        error:
+                            rawText ||
+                            gettext("Could not read the OctoScale firmware status.")
                     }
                 );
             }
@@ -643,14 +657,17 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
             {method: "GET"},
             function (data) {
                 responseHandler(
-                    data || {success: false, error: "No answer from the plugin backend."}
+                    data || {
+                        success: false,
+                        error: gettext("No answer from the plugin backend.")
+                    }
                 );
             },
             function (body, rawText) {
                 responseHandler(
                     body || {
                         success: false,
-                        error: rawText || "Could not read the weight."
+                        error: rawText || gettext("Could not read the weight.")
                     }
                 );
             }
@@ -664,14 +681,17 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
             {method: "POST"},
             function (data) {
                 responseHandler(
-                    data || {success: false, error: "No answer from the plugin backend."}
+                    data || {
+                        success: false,
+                        error: gettext("No answer from the plugin backend.")
+                    }
                 );
             },
             function (body, rawText) {
                 responseHandler(
                     body || {
                         success: false,
-                        error: rawText || "Could not tare the scale."
+                        error: rawText || gettext("Could not tare the scale.")
                     }
                 );
             }
@@ -687,14 +707,17 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
             {method: "GET"},
             function (data) {
                 responseHandler(
-                    data || {success: false, error: "No answer from the plugin backend."}
+                    data || {
+                        success: false,
+                        error: gettext("No answer from the plugin backend.")
+                    }
                 );
             },
             function (body, rawText) {
                 responseHandler(
                     body || {
                         success: false,
-                        error: rawText || "Could not read the vendor key status."
+                        error: rawText || gettext("Could not read the vendor key status.")
                     }
                 );
             }
@@ -708,14 +731,17 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
             {method: "GET"},
             function (data) {
                 responseHandler(
-                    data || {success: false, error: "No answer from the plugin backend."}
+                    data || {
+                        success: false,
+                        error: gettext("No answer from the plugin backend.")
+                    }
                 );
             },
             function (body, rawText) {
                 responseHandler(
                     body || {
                         success: false,
-                        error: rawText || "Could not read the NFC status."
+                        error: rawText || gettext("Could not read the NFC status.")
                     }
                 );
             }
@@ -741,12 +767,18 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
             {method: "POST", body: JSON.stringify(payload)},
             function (data) {
                 responseHandler(
-                    data || {success: false, error: "No answer from the plugin backend."}
+                    data || {
+                        success: false,
+                        error: gettext("No answer from the plugin backend.")
+                    }
                 );
             },
             function (body, rawText) {
                 responseHandler(
-                    body || {success: false, error: rawText || "Could not write the tag."}
+                    body || {
+                        success: false,
+                        error: rawText || gettext("Could not write the tag.")
+                    }
                 );
             }
         );
@@ -770,12 +802,18 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
             {method: "POST", body: JSON.stringify({})},
             function (data) {
                 responseHandler(
-                    data || {success: false, error: "No answer from the plugin backend."}
+                    data || {
+                        success: false,
+                        error: gettext("No answer from the plugin backend.")
+                    }
                 );
             },
             function (body, rawText) {
                 responseHandler(
-                    body || {success: false, error: rawText || "Could not read the tag."}
+                    body || {
+                        success: false,
+                        error: rawText || gettext("Could not read the tag.")
+                    }
                 );
             }
         );
@@ -792,14 +830,17 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
             {method: "GET"},
             function (data) {
                 responseHandler(
-                    data || {success: false, error: "No answer from the plugin backend."}
+                    data || {
+                        success: false,
+                        error: gettext("No answer from the plugin backend.")
+                    }
                 );
             },
             function (body, rawText) {
                 responseHandler(
                     body || {
                         success: false,
-                        error: rawText || "Could not read the write status."
+                        error: rawText || gettext("Could not read the write status.")
                     }
                 );
             }
@@ -823,14 +864,17 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
             {method: "POST", body: JSON.stringify(payload)},
             function (data) {
                 responseHandler(
-                    data || {success: false, error: "No answer from the plugin backend."}
+                    data || {
+                        success: false,
+                        error: gettext("No answer from the plugin backend.")
+                    }
                 );
             },
             function (body, rawText) {
                 responseHandler(
                     body || {
                         success: false,
-                        error: rawText || "Could not teach in the tag UID."
+                        error: rawText || gettext("Could not teach in the tag UID.")
                     }
                 );
             }
@@ -966,7 +1010,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
             _buildPluginUrl("u1Rfid/test"),
             {method: "POST"},
             function (data) {
-                responseHandler(data || {ok: false, message: "No response"});
+                responseHandler(data || {ok: false, message: gettext("No response")});
             },
             function (body) {
                 responseHandler(body || {ok: false, message: "Request failed"});

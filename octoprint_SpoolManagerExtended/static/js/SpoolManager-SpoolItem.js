@@ -374,15 +374,15 @@ let SpoolItem;
         this.drivenScope = ko.observable();
         this.drivenScopeOptions = ko.observableArray([
             {
-                text: "Filament Amount",
+                text: gettext("Filament Amount"),
                 value: FILAMENT_STATS_CALC_MODES.FILAMENT
             },
             {
-                text: "Spool Weight",
+                text: gettext("Spool Weight"),
                 value: FILAMENT_STATS_CALC_MODES.SPOOL
             },
             {
-                text: "Combined Weight",
+                text: gettext("Combined Weight"),
                 value: FILAMENT_STATS_CALC_MODES.COMBINED
             }
         ]);

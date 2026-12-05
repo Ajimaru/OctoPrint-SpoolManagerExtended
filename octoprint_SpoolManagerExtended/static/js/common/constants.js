@@ -97,17 +97,63 @@ SPOOLMANAGER_CONSTANTS = {
     },
     // Finish dropdown entries, shared by the edit dialog and the Add Spool Wizard so a new
     // finish only has to be added once. "custom" switches the UI to a free-text input; the
-    // same value list is mirrored in SpoolItem's finish computed.
+    // same value list is mirrored in SpoolItem's finish computed. The texts are getters
+    // because gettext only exists once OctoPrint has started, after this script ran.
     FINISH_OPTIONS: [
-        {text: "Silk", value: "silk"},
-        {text: "Matt", value: "matt"},
-        {text: "Glossy", value: "glossy"},
-        {text: "Satin", value: "satin"},
-        {text: "Sparkle", value: "sparkle"},
-        {text: "Marble", value: "marble"},
-        {text: "Metal", value: "metal"},
-        {text: "Glow", value: "glow"},
-        {text: "Custom…", value: "custom"}
+        {
+            get text() {
+                return gettext("Silk");
+            },
+            value: "silk"
+        },
+        {
+            get text() {
+                return gettext("Matt");
+            },
+            value: "matt"
+        },
+        {
+            get text() {
+                return gettext("Glossy");
+            },
+            value: "glossy"
+        },
+        {
+            get text() {
+                return gettext("Satin");
+            },
+            value: "satin"
+        },
+        {
+            get text() {
+                return gettext("Sparkle");
+            },
+            value: "sparkle"
+        },
+        {
+            get text() {
+                return gettext("Marble");
+            },
+            value: "marble"
+        },
+        {
+            get text() {
+                return gettext("Metal");
+            },
+            value: "metal"
+        },
+        {
+            get text() {
+                return gettext("Glow");
+            },
+            value: "glow"
+        },
+        {
+            get text() {
+                return gettext("Custom…");
+            },
+            value: "custom"
+        }
     ],
     COLORS: {
         DEFAULT: "#ff0000",

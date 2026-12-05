@@ -1,27 +1,31 @@
 <form id="spmx-settings_spoolmanager" class="form-horizontal">
-    <h3>Spool Manager Extended <small>{{ _("Version") }}: <span data-bind="text: pluginSettings.installed_version"></span></small></h3>
+    <h3>{{ _("Spool Manager Extended") }} <small>{{ _("Version") }}: <span data-bind="text: pluginSettings.installed_version"></span></small></h3>
     <div class="tabbable">
         <!-- Only required for left/right tabs -->
         <ul class="nav nav-tabs" id="spmx-spoolmanger-settings-tab">
             <li class="active"><a href="#spmx-tab-spool-General"
-                                  data-toggle="tab">General</a></li>
+                                  data-toggle="tab">{{ _("General") }}</a></li>
             <li><a href="#spmx-tab-spool-Temperature"
-                   data-toggle="tab">Temperature</a></li>
-            <li><a href="#spmx-tab-spool-QR-Code" data-toggle="tab">QR - Code</a></li>
-            <li><a href="#spmx-tab-spool-Template" data-toggle="tab">Template</a></li>
+                   data-toggle="tab">{{ _("Temperature") }}</a></li>
+            <li><a href="#spmx-tab-spool-QR-Code"
+                   data-toggle="tab">{{ _("QR - Code") }}</a></li>
+            <li><a href="#spmx-tab-spool-Template"
+                   data-toggle="tab">{{ _("Template") }}</a></li>
             <li><a href="#spmx-tab-spool-Export-Import"
-                   data-toggle="tab">Export / Import</a></li>
-            <li><a href="#spmx-tab-spool-Storage" data-toggle="tab">Storage</a></li>
+                   data-toggle="tab">{{ _("Export / Import") }}</a></li>
+            <li><a href="#spmx-tab-spool-Storage"
+                   data-toggle="tab">{{ _("Storage") }}</a></li>
             <li><a href="#spmx-tab-spool-MQTT" data-toggle="tab">MQTT</a></li>
             <li><a href="#spmx-tab-spool-OctoScale" data-toggle="tab">RFID</a></li>
             <li><a href="#spmx-tab-spool-SpoolmanDB" data-toggle="tab">SpoolmanDB</a></li>
-            <li><a href="#spmx-tab-spool-Debugging" data-toggle="tab">Debugging</a></li>
+            <li><a href="#spmx-tab-spool-Debugging"
+                   data-toggle="tab">{{ _("Debugging") }}</a></li>
         </ul>
         <div class="tab-content">
             <!-- GENERAL - TAB -->
             <div class="tab-pane active" id="spmx-tab-spool-General">
                 <div class="control-group">
-                    <label class="control-label">Currency symbol</label>
+                    <label class="control-label">{{ _("Currency symbol") }}</label>
                     <div class="controls">
                         <input type="text"
                                class="input-mini text-center"
@@ -29,9 +33,9 @@
                     </div>
                 </div>
                 <hr />
-                <h4>Display units</h4>
+                <h4>{{ _("Display units") }}</h4>
                 <div class="control-group">
-                    <label class="control-label">Filament length unit</label>
+                    <label class="control-label">{{ _("Filament length unit") }}</label>
                     <div class="controls">
                         <select class="input-small"
                                 data-bind="value: pluginSettings.lengthUnit">
@@ -39,43 +43,42 @@
                             <option value="cm">cm</option>
                             <option value="m">m</option>
                         </select>
-                        <span class="help-inline">Used for the length fields in the spool edit dialog.</span>
+                        <span class="help-inline">{{ _("Used for the length fields in the spool edit dialog.") }}</span>
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label">Weight unit</label>
+                    <label class="control-label">{{ _("Weight unit") }}</label>
                     <div class="controls">
                         <select class="input-small"
                                 data-bind="value: pluginSettings.weightUnit">
                             <option value="g">g</option>
                             <option value="kg">kg</option>
                         </select>
-                        <span class="help-inline">Used for the weight fields in the spool edit dialog.</span>
+                        <span class="help-inline">{{ _("Used for the weight fields in the spool edit dialog.") }}</span>
                     </div>
                 </div>
                 <hr />
-                <h4>Edit dialog</h4>
+                <h4>{{ _("Edit dialog") }}</h4>
                 <div class="control-group">
                     <div class="controls">
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: pluginSettings.defaultViewModeSimple">
-                            Open the spool editor in <strong>Simple view</strong> by default.
+                            {{ _("Open the spool editor in <strong>Simple view</strong> by default.") }}
                         </label>
                         <span class="help-block">
-                            <small>Simple view hides advanced fields (temperatures, flow rate, QR/serial/batch, dates, purchase &amp; cost).
-                            The per-browser toggle in the editor overrides this default.</small>
+                            <small>{{ _("Simple view hides advanced fields (temperatures, flow rate, QR/serial/batch, dates, purchase &amp; cost). The per-browser toggle in the editor overrides this default.") }}</small>
                         </span>
                     </div>
                 </div>
                 <hr />
-                <h4>Notifications</h4>
+                <h4>{{ _("Notifications") }}</h4>
                 <div class="control-group">
                     <div class="controls">
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: pluginSettings.reminderSelectingSpool">
-                            Reminder for verifying the selected spool.
+                            {{ _("Reminder for verifying the selected spool.") }}
                         </label>
                     </div>
                 </div>
@@ -84,7 +87,7 @@
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: pluginSettings.warnIfSpoolNotSelected">
-                            Warn, if no spool is selected.
+                            {{ _("Warn, if no spool is selected.") }}
                         </label>
                     </div>
                 </div>
@@ -93,36 +96,36 @@
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: pluginSettings.warnIfFilamentNotEnough">
-                            Warn, if filament is not enough for print job
+                            {{ _("Warn, if filament is not enough for print job") }}
                         </label>
-                        <span class="help-inline">Hint: It is only working, if the spool contains values for these fields:
+                        <span class="help-inline">{{ _("Hint: It is only working, if the spool contains values for these fields:") }}
                             <br>
                             <code>diameter</code>, <code>density</code>, <code>total weight</code>!</span>
                     </div>
                 </div>
 
                 <hr />
-                <h4>Performance</h4>
+                <h4>{{ _("Performance") }}</h4>
                 <div class="control-group">
                     <div class="controls">
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: pluginSettings.performanceLazyLoadSpoolSelectorData">
-                            Lazy load spool selector data (spool list is fetched on first "select spool" dialog open instead of on page load).
+                            {{ _("Lazy load spool selector data (spool list is fetched on first \"select spool\" dialog open instead of on page load).") }}
                         </label>
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: pluginSettings.performanceLazyLoadSpoolTable">
-                            Lazy load spool table (table is fetched on first SpoolManager tab open instead of on page load).
+                            {{ _("Lazy load spool table (table is fetched on first SpoolManager tab open instead of on page load).") }}
                         </label>
-                        <span class="help-inline"><small>Reduces load on less powerful machines / large databases. A page reload is required after changing these options.</small></span>
+                        <span class="help-inline"><small>{{ _("Reduces load on less powerful machines / large databases. A page reload is required after changing these options.") }}</small></span>
                     </div>
                 </div>
 
                 <hr />
-                <h4>Remaining check</h4>
+                <h4>{{ _("Remaining check") }}</h4>
                 <div class="control-group">
-                    <label class="control-label">Enter safety buffer (e.g. PTFE Tube length)</label>
+                    <label class="control-label">{{ _("Enter safety buffer (e.g. PTFE Tube length)") }}</label>
                     <div class="controls">
                         <div class="input-append">
                             <input type="number"
@@ -241,9 +244,9 @@ FPE;	2.16
             <!-- TEMPERATURE - TAB -->
             <div class="tab-pane" id="spmx-tab-spool-Temperature">
                 <div class="control-group">
-                    <h4>Temperature Offsets</h4>
+                    <h4>{{ _("Temperature Offsets") }}</h4>
                     <div>
-                        Setting these will replace the current offset value on the temperature tab with the value set in the temperature field of the selected spool.
+                        {{ _("Setting these will replace the current offset value on the temperature tab with the value set in the temperature field of the selected spool.") }}
                     </div>
                     <br>
 
@@ -251,26 +254,26 @@ FPE;	2.16
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: pluginSettings.toolOffsetEnabled">
-                            Update Tool Offset with the spool Tool Temperature value
+                            {{ _("Update Tool Offset with the spool Tool Temperature value") }}
                         </label>
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: pluginSettings.bedOffsetEnabled">
-                            Update Bed Offset with the spool Bed Temperature value
+                            {{ _("Update Bed Offset with the spool Bed Temperature value") }}
                         </label>
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: pluginSettings.enclosureOffsetEnabled">
-                            Update Enclosure Offset with the spool Enclosure Temperature value
+                            {{ _("Update Enclosure Offset with the spool Enclosure Temperature value") }}
                         </label>
-                        <span class="help-inline">HINT: You will need to reselect a spool or reconnect the printer for changes from this page to take effect.</span>
+                        <span class="help-inline">{{ _("HINT: You will need to reselect a spool or reconnect the printer for changes from this page to take effect.") }}</span>
                     </div>
                 </div>
 
                 <div class="control-group">
                     <div class="alert alert-info" style="margin-bottom: 0px !important">
-                        <div style="font-weight: bold">Note for Bambu Connector users</div>
-                        <div>Temperature offsets are <b>not</b> transferred to the printer when using the Bambu connector. Prints run from printer storage and use the temperatures from the sliced file only.</div>
+                        <div style="font-weight: bold">{{ _("Note for Bambu Connector users") }}</div>
+                        <div>{{ _("Temperature offsets are <b>not</b> transferred to the printer when using the Bambu connector. Prints run from printer storage and use the temperatures from the sliced file only.") }}</div>
                     </div>
                 </div>
             </div>
@@ -282,12 +285,12 @@ FPE;	2.16
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: pluginSettings.qrCodeEnabled">
-                            Show generated QR-Code in Spool-Dialog.
+                            {{ _("Show generated QR-Code in Spool-Dialog.") }}
                         </label>
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label">Fill color</label>
+                    <label class="control-label">{{ _("Fill color") }}</label>
                     <div class="controls">
                         {# Container for the color picker component; the value is kept in sync
                            with pluginSettings.qrCodeFillColor in SpoolManager.js. #}
@@ -295,14 +298,14 @@ FPE;	2.16
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label">Background color</label>
+                    <label class="control-label">{{ _("Background color") }}</label>
                     <div class="controls">
                         <span id="spmx-qrcode-background-color-picker"></span>
                     </div>
                 </div>
                 <div class="control-group">
                     <label class="control-label">
-                        <button data-bind="click: reloadQRCodePreviewImage">Reload Image</button>
+                        <button data-bind="click: reloadQRCodePreviewImage">{{ _("Reload Image") }}</button>
                     </label>
                     <div class="controls">
                         <a data-bind="attr: $root.generateQRCodeImageSourceAttribute('qrPreviewId','qrPreviewLabel', 'htmlView')"
@@ -310,7 +313,7 @@ FPE;	2.16
                             <img id="spmx-settings-qrimage-preview"
                                  loading="lazy"
                                  class="qr-code-large"
-                                 alt="QR Code"
+                                 alt="{{ _('QR Code') }}"
                                  data-bind="attr: $root.generateQRCodeImageSourceAttribute('qrPreviewId',
                                                                                                                                               'qrPreviewLabel',
                                                                                                                                               '',
@@ -320,7 +323,7 @@ FPE;	2.16
                 </div>
                 <hr />
                 <div class="control-group">
-                    <label class="control-label">Label size (print)</label>
+                    <label class="control-label">{{ _("Label size (print)") }}</label>
                     <div class="controls">
                         <div class="input-append">
                             <input type="number"
@@ -339,7 +342,7 @@ FPE;	2.16
                                    data-bind="value: pluginSettings.qrCodeLabelHeightMM">
                             <span class="add-on">mm</span>
                         </div>
-                        <span class="help-block">Page size (width × height) used when printing the label via "Preview Label". Default 89 × 36 mm (Dymo 99012 address label).</span>
+                        <span class="help-block">{{ _('Page size (width × height) used when printing the label via "Preview Label". Default 89 × 36 mm (Dymo 99012 address label).') }}</span>
                     </div>
                 </div>
                 <hr />
@@ -348,7 +351,7 @@ FPE;	2.16
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: pluginSettings.qrCodeUseURLPrefix">
-                            Use URL prefix for QR-Code URL
+                            {{ _("Use URL prefix for QR-Code URL") }}
                         </label>
                     </div>
                     <div class="controls">
@@ -370,7 +373,7 @@ FPE;	2.16
             <!-- Template - TAB -->
             <div class="tab-pane" id="spmx-tab-spool-Template">
                 <div>
-                    Which fields should be copied when creating a new spool from a template?
+                    {{ _("Which fields should be copied when creating a new spool from a template?") }}
                 </div>
                 <br />
                 <div class="control-group">
@@ -378,115 +381,115 @@ FPE;	2.16
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: checkExcludedFromTemplateCopy('displayName')">
-                            Display Name
+                            {{ _("Display Name") }}
                             <br />
                         </label>
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: checkExcludedFromTemplateCopy('material')">
-                            Material
+                            {{ _("Material") }}
                             <br />
                         </label>
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: checkExcludedFromTemplateCopy('vendor')">
-                            Vendor
+                            {{ _("Vendor") }}
                             <br />
                         </label>
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: checkExcludedFromTemplateCopy('density')">
-                            Density
+                            {{ _("Density") }}
                             <br />
                         </label>
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: checkExcludedFromTemplateCopy('diameter')">
-                            Diameter
+                            {{ _("Diameter") }}
                             <br />
                         </label>
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: checkExcludedFromTemplateCopy('diameterTolerance')">
-                            Diameter Tolerance
+                            {{ _("Diameter Tolerance") }}
                             <br />
                         </label>
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: checkExcludedFromTemplateCopy('flowRateCompensation')">
-                            Flow Rate Compensation
+                            {{ _("Flow Rate Compensation") }}
                             <br />
                         </label>
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: checkExcludedFromTemplateCopy('temperature')">
-                            Temperature
+                            {{ _("Temperature") }}
                             <br />
                         </label>
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: checkExcludedFromTemplateCopy('bedTemperature')">
-                            Bed Temperature
+                            {{ _("Bed Temperature") }}
                             <br />
                         </label>
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: checkExcludedFromTemplateCopy('enclosureTemperature')">
-                            Enclosure Temperature
+                            {{ _("Enclosure Temperature") }}
                             <br />
                         </label>
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: checkExcludedFromTemplateCopy('offsetTemperature')">
-                            Offset Temperature
+                            {{ _("Offset Temperature") }}
                             <br />
                         </label>
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: checkExcludedFromTemplateCopy('offsetEnclosureTemperature')">
-                            Offset Enclosure
+                            {{ _("Offset Enclosure") }}
                             <br />
                         </label>
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: checkExcludedFromTemplateCopy('totalWeight')">
-                            Total Weight
+                            {{ _("Total Weight") }}
                             <br />
                         </label>
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: checkExcludedFromTemplateCopy('totalLength')">
-                            Total Length
+                            {{ _("Total Length") }}
                             <br />
                         </label>
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: checkExcludedFromTemplateCopy('code')">
-                            Serialnumber
+                            {{ _("Serialnumber") }}
                             <br />
                         </label>
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: checkExcludedFromTemplateCopy('batchNumber')">
-                            Batchnumber
+                            {{ _("Batchnumber") }}
                             <br />
                         </label>
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: checkExcludedFromTemplateCopy('purchasedFrom')">
-                            Purchased from
+                            {{ _("Purchased from") }}
                             <br />
                         </label>
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: checkExcludedFromTemplateCopy('cost')">
-                            Cost
+                            {{ _("Cost") }}
                             <br />
                         </label>
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: checkExcludedFromTemplateCopy('allNotes')">
-                            Notes
+                            {{ _("Notes") }}
                             <br />
                         </label>
                     </div>
@@ -499,77 +502,76 @@ FPE;	2.16
 
                 <div class="control-group">
                     <div class="alert alert-info" style="margin-bottom: 0px !important">
-                        <div style="font-weight: bold">Database in Use: <span data-bind="text: databaseInUse"></span></div>
-                        <div>Importing and exporting of SpoolManager data will be done against this database instance.</div>
+                        <div style="font-weight: bold">{{ _("Database in Use:") }} <span data-bind="text: databaseInUse"></span></div>
+                        <div>{{ _("Importing and exporting of SpoolManager data will be done against this database instance.") }}</div>
                     </div>
                 </div>
 
-                <h3>Export</h3>
+                <h3>{{ _("Export") }}</h3>
                 <div class="control-group">
                     <div class="controls">
-                        <span><b>SpoolManager Database</b>: Export all data as
+                        <span>{{ _("<b>SpoolManager Database</b>: Export all data as") }}
                             <a target="_newTab"
                                href="#"
-                               data-bind="visible: pluginSettings.useExternal, attr: {href: $root.apiClient.getExportUrl('CSV', 'external')}">CSV-File</a>
+                               data-bind="visible: pluginSettings.useExternal, attr: {href: $root.apiClient.getExportUrl('CSV', 'external')}">{{ _("CSV file") }}</a>
                             <a target="_newTab"
                                href="#"
-                               data-bind="hidden: pluginSettings.useExternal, attr: {href: $root.apiClient.getExportUrl('CSV', 'internal')}">CSV-File</a>
+                               data-bind="hidden: pluginSettings.useExternal, attr: {href: $root.apiClient.getExportUrl('CSV', 'internal')}">{{ _("CSV file") }}</a>
                         </span>
                     </div>
                 </div>
                 <!-- Internal SQLite: full .db file export -->
                 <div class="control-group" data-bind="hidden: pluginSettings.useExternal">
                     <div class="controls">
-                        <span><b>Local SQLite Database</b>: Export the full database as
+                        <span>{{ _("<b>Local SQLite Database</b>: Export the full database as") }}
                             <a class="btn btn-info btn-mini"
                                href="#"
                                data-bind="attr: {href: downloadDatabaseUrl}"
-                               target="_blank"><i class="icon-download"></i> Database file (.db)</a>
+                               target="_blank"><i class="icon-download"></i> {{ _("Database file (.db)") }}</a>
                         </span>
                     </div>
                 </div>
                 <!-- External MySQL: full .sql dump export (moved here from the Storage tab) -->
                 <div class="control-group" data-bind="visible: isExternalMySQL">
                     <div class="controls">
-                        <span><b>External MySQL Database</b>: Export the full database as
+                        <span>{{ _("<b>External MySQL Database</b>: Export the full database as") }}
                             <a class="btn btn-info btn-mini"
                                href="#"
-                               data-bind="attr: {href: getDatabaseDumpExportUrl()}"><i class="icon-download"></i> SQL-Dump (.sql)</a>
+                               data-bind="attr: {href: getDatabaseDumpExportUrl()}"><i class="icon-download"></i> {{ _("SQL dump (.sql)") }}</a>
                         </span>
                         <div class="help-block" style="margin-top: 5px;">
-                            The .sql dump works on the <b>saved</b> connection settings (MySQL only). Save the storage settings first.
+                            {{ _("The .sql dump works on the <b>saved</b> connection settings (MySQL only). Save the storage settings first.") }}
                         </div>
                     </div>
                 </div>
                 <div class="control-group"
                      data-bind="visible: isFilamentManagerPluginAvailable">
                     <div class="controls">
-                        <span><b>Legacy: Filament Manager Database</b>: Export all data as <a target="_newTab"
-                                                                                              href="#"
-                                                                                              data-bind="attr: {href: $root.apiClient.getExportUrl('legacyFilamentManager', 'internal'), css: {disabled: !$root.apiClient.getExportUrl('legacyFilamentManager', 'internal')}}">CSV-File</a></span>
+                        <span>{{ _("<b>Legacy: Filament Manager Database</b>: Export all data as") }} <a target="_newTab"
+                                                                                                         href="#"
+                                                                                                         data-bind="attr: {href: $root.apiClient.getExportUrl('legacyFilamentManager', 'internal'), css: {disabled: !$root.apiClient.getExportUrl('legacyFilamentManager', 'internal')}}">{{ _("CSV file") }}</a></span>
                     </div>
                 </div>
 
                 <hr />
 
-                <h3>Import</h3>
+                <h3>{{ _("Import") }}</h3>
 
                 <div class="alert alert-info" style="margin-bottom: 10px;">
-                    A safety backup of the current database is automatically created and downloaded
-                    <b>before</b> every import (append and replace). If the backup fails, the import is aborted.
+                    {{ _("A safety backup of the current database is automatically created and downloaded <b>before</b> every import (append and replace). If the backup fails, the import is aborted.") }}
                 </div>
                 <div class="alert"
                      data-bind="visible: printerStateViewModel.isBusy()"
                      style="">
-                    Take note that import functionality is disabled while your printer is printing or paused.
+                    {{ _("Take note that import functionality is disabled while your printer is printing or paused.") }}
                 </div>
 
-                <h4>CSV Import</h4>
+                <h4>{{ _("CSV Import") }}</h4>
                 <div class="control-group"
                      data-bind="visible: !printerStateViewModel.isBusy()">
                     <div class="controls">
                         <div class="row">
-                            Import a CSV-File to the SpoolManager database.
+                            {{ _("Import a CSV-File to the SpoolManager database.") }}
                         </div>
                         <br />
                         <div class="row">
@@ -579,21 +581,21 @@ FPE;	2.16
                                            name="importCSVMode"
                                            value="replace"
                                            data-bind="checked: pluginSettings.importCSVMode">
-                                    Replace <span data-bind="text: databaseInUse().toLowerCase()"></span> database
+                                    {{ _('Replace <span data-bind="text: databaseInUse().toLowerCase()"></span> database') }}
                                 </label>
                                 <label class="radio">
                                     <input type="radio"
                                            name="importCSVMode"
                                            value="append"
                                            data-bind="checked: pluginSettings.importCSVMode">
-                                    Append to <span data-bind="text: databaseInUse().toLowerCase()"></span> database
+                                    {{ _('Append to <span data-bind="text: databaseInUse().toLowerCase()"></span> database') }}
                                 </label>
                             </div>
 
                             <div class="span6">
                                 <div class="input-prepend">
                                     <span class="btn fileinput-button">
-                                        <span>Browse...</span>
+                                        <span>{{ _("Browse...") }}</span>
                                         <input id="spmx-settings-spool-importcsv-upload"
                                                type="file"
                                                name="file"
@@ -607,7 +609,7 @@ FPE;	2.16
                                 <button class="btn btn-primary"
                                         data-bind="disable: (csvImportInProgress() || csvFileUploadName() == undefined), click: performCSVImportFromUpload">
                                     <i class="fa fa-spinner fa-spin"
-                                       data-bind="visible: csvImportInProgress"></i> Upload & import
+                                       data-bind="visible: csvImportInProgress"></i> {{ _("Upload & import") }}
                                 </button>
                             </div>
                         </div>
@@ -616,12 +618,12 @@ FPE;	2.16
 
                 <!-- Internal SQLite: .db file restore (replace = whole-file swap, append = insert spools) -->
                 <div data-bind="hidden: pluginSettings.useExternal">
-                    <h4>Database File Restore (.db)</h4>
+                    <h4>{{ _("Database File Restore (.db)") }}</h4>
                     <div class="control-group"
                          data-bind="visible: !printerStateViewModel.isBusy()">
                         <div class="controls">
                             <div class="row">
-                                Restore the local SQLite database from a <b>.db</b> file. Replace swaps the whole database file; append inserts the spools from the file.
+                                {{ _("Restore the local SQLite database from a <b>.db</b> file. Replace swaps the whole database file; append inserts the spools from the file.") }}
                             </div>
                             <br />
                             <div class="row">
@@ -631,20 +633,20 @@ FPE;	2.16
                                                name="dbRestoreMode"
                                                value="replace"
                                                data-bind="checked: dbRestoreMode">
-                                        Replace local database
+                                        {{ _("Replace local database") }}
                                     </label>
                                     <label class="radio">
                                         <input type="radio"
                                                name="dbRestoreMode"
                                                value="append"
                                                data-bind="checked: dbRestoreMode">
-                                        Append spools to local database
+                                        {{ _("Append spools to local database") }}
                                     </label>
                                 </div>
                                 <div class="span6">
                                     <div class="input-prepend">
                                         <span class="btn fileinput-button">
-                                            <span>Browse...</span>
+                                            <span>{{ _("Browse...") }}</span>
                                             <input id="settings-spool-importdb-upload"
                                                    type="file"
                                                    name="file"
@@ -657,7 +659,7 @@ FPE;	2.16
                                     <button class="btn btn-primary"
                                             data-bind="disable: (dbRestoreInProgress() || dbRestoreFileName() == undefined), click: performDBRestoreFromUpload">
                                         <i class="fa fa-spinner fa-spin"
-                                           data-bind="visible: dbRestoreInProgress"></i> Upload & restore
+                                           data-bind="visible: dbRestoreInProgress"></i> {{ _("Upload & restore") }}
                                     </button>
                                     <div class="help-block"
                                          data-bind="visible: dbRestoreResultText">
@@ -673,12 +675,12 @@ FPE;	2.16
 
                 <!-- External MySQL: .sql dump import (moved here from the Storage tab) -->
                 <div data-bind="visible: isExternalMySQL">
-                    <h4>SQL-Dump Import</h4>
+                    <h4>{{ _("SQL-Dump Import") }}</h4>
                     <div class="control-group"
                          data-bind="visible: !printerStateViewModel.isBusy()">
                         <div class="controls">
                             <div class="row">
-                                Import a full <b>.sql</b> dump into the external MySQL database. Works on the <b>saved</b> connection settings.
+                                {{ _("Import a full <b>.sql</b> dump into the external MySQL database. Works on the <b>saved</b> connection settings.") }}
                             </div>
                             <br />
                             <div class="row">
@@ -688,20 +690,20 @@ FPE;	2.16
                                                name="sqlImportMode"
                                                value="replace"
                                                data-bind="checked: sqlImportMode">
-                                        Replace external database
+                                        {{ _("Replace external database") }}
                                     </label>
                                     <label class="radio">
                                         <input type="radio"
                                                name="sqlImportMode"
                                                value="append"
                                                data-bind="checked: sqlImportMode">
-                                        Append spools to external database
+                                        {{ _("Append spools to external database") }}
                                     </label>
                                 </div>
                                 <div class="span6">
                                     <div class="input-prepend">
                                         <span class="btn fileinput-button">
-                                            <span>Browse...</span>
+                                            <span>{{ _("Browse...") }}</span>
                                             <input id="settings-spool-importsql-upload"
                                                    type="file"
                                                    name="file"
@@ -714,7 +716,7 @@ FPE;	2.16
                                     <button class="btn btn-primary"
                                             data-bind="disable: (sqlImportInProgress() || sqlDumpFileName() == undefined), click: performSQLImportFromUpload">
                                         <i class="fa fa-spinner fa-spin"
-                                           data-bind="visible: sqlImportInProgress"></i> Upload & import
+                                           data-bind="visible: sqlImportInProgress"></i> {{ _("Upload & import") }}
                                     </button>
                                     <div class="help-block"
                                          data-bind="visible: sqlImportResultText">
@@ -737,26 +739,26 @@ FPE;	2.16
                 <div class="control-group">
                     <div class="controls">
                         <div>
-                            The CSV data will be added into or totally replace the current database.
+                            {{ _("The CSV data will be added into or totally replace the current database.") }}
                         </div>
                         <div data-bind="hidden: pluginSettings.useExternal">
-                            HINT: Before importing, a backup file of the database will be automatically created. See Storage tab for more details.<!-- <a href="#tab-pjh-Storage" data-toggle="tab">storage folder</a>. -->
+                            {{ _("HINT: Before importing, a backup file of the database will be automatically created. See Storage tab for more details.") }}<!-- <a href="#tab-pjh-Storage" data-toggle="tab">storage folder</a>. -->
                         </div>
                         <br>
                         <div>
-                            Format:
+                            {{ _("Format:") }}
                             <ul>
-                                <li>CSV-Delimiter is a comma</li>
-                                <li>You need a header row and value rows</li>
-                                <li>The order of the columns doesn't matter</li>
-                                <li>Use allowed header names for importing values (see below). Other column names will be skipped</li>
+                                <li>{{ _("CSV-Delimiter is a comma") }}</li>
+                                <li>{{ _("You need a header row and value rows") }}</li>
+                                <li>{{ _("The order of the columns doesn't matter") }}</li>
+                                <li>{{ _("Use allowed header names for importing values (see below). Other column names will be skipped") }}</li>
                             </ul>
-                            Mandatory column names:
+                            {{ _("Mandatory column names:") }}
                             <ul>
                                 <li><code>Spool Name</code></li>
                             </ul>
                             <br>
-                            Other column names:
+                            {{ _("Other column names:") }}
                             <ul>
                                 <li><code>Color Name</code></li>
                                 <li><code>Color Code [hex]</code></li>
@@ -766,9 +768,7 @@ FPE;	2.16
                             </ul>
                         </div>
                         <div>
-                            Download a <a target="_newTab"
-                                          href="#"
-                                          data-bind="attr: {href: $root.apiClient.getSampleCSVUrl()}">sample csv</a> for a full list of all columns
+                            {{ _('Download a <a target="_newTab" href="#" data-bind="attr: {href: $root.apiClient.getSampleCSVUrl()}">sample CSV</a> for a full list of all columns') }}
                         </div>
                     </div>
                 </div>
@@ -793,26 +793,26 @@ FPE;	2.16
 -->
 
                     <!-- LOCAL DATABASE -->
-                    <h4>Local SQLite3 Database <i class="fa fa-spinner fa-spin"
-                                                  data-bind="visible: showLocalBusyIndicator"></i></h4>
+                    <h4>{{ _("Local SQLite3 Database") }} <i class="fa fa-spinner fa-spin"
+                                                             data-bind="visible: showLocalBusyIndicator"></i></h4>
                     <label class="radio">
                         <input type="radio"
                                name="externalDatabaseGroup"
                                data-bind="checked: pluginSettings.useExternal, checkedValue: false">
-                        Use local SqLite3 database
+                        {{ _("Use local SqLite3 database") }}
                     </label>
 
                     <div class="control-group">
                         <div class="controls">
                             <div style="margin-top: 20px">
-                                <span class="badge rounded-pill badge-success" style="padding: 5px;">Spool Count - <span data-bind="text: databaseMetaData.localSpoolItemCount"></span></span>
-                                <span class="badge rounded-pill badge-info" style="padding: 5px;">Schema Version - <span data-bind="text: databaseMetaData.localSchemeVersionFromDatabaseModel"></span></span>
-                                <span class="badge rounded-pill badge-info" style="padding: 5px;">Plugin Version - <span data-bind="text: databaseMetaData.schemeVersionFromPlugin"></span></span>
+                                <span class="badge rounded-pill badge-success" style="padding: 5px;">{{ _("Spool Count -") }} <span data-bind="text: databaseMetaData.localSpoolItemCount"></span></span>
+                                <span class="badge rounded-pill badge-info" style="padding: 5px;">{{ _("Schema Version -") }} <span data-bind="text: databaseMetaData.localSchemeVersionFromDatabaseModel"></span></span>
+                                <span class="badge rounded-pill badge-info" style="padding: 5px;">{{ _("Plugin Version -") }} <span data-bind="text: databaseMetaData.schemeVersionFromPlugin"></span></span>
                             </div>
                         </div>
                     </div>
 
-                    <label class="control-label">Database file location</label>
+                    <label class="control-label">{{ _("Database file location") }}</label>
                     <div class="controls">
                         <div class="input-append">
                             <input type="text"
@@ -824,7 +824,7 @@ FPE;	2.16
                 </div>
 
                 <div class="control-group">
-                    <label class="control-label">Database Backupname</label>
+                    <label class="control-label">{{ _("Database Backupname") }}</label>
                     <div class="controls">
                         e.g.<code>spoolmanager-backup-20200812-0924.db</code>
                     </div>
@@ -833,18 +833,18 @@ FPE;	2.16
                 <div class="control-group" data-bind="hidden: pluginSettings.useExternal">
                     <div class="controls">
                         <button class="btn btn-info"
-                                title="Test Connection"
+                                title="{{ _('Test Connection') }}"
                                 data-bind="click: testDatabaseConnection"
-                                style="margin-right: 5px">Test Connection</button>
+                                style="margin-right: 5px">{{ _("Test Connection") }}</button>
                         <button class="btn btn-danger"
-                                title="ReCreate Database"
+                                title="{{ _('ReCreate Database') }}"
                                 data-bind="click: function() {deleteDatabaseAction('internal');}"
                                 style="margin-right: 5px">
                             <i class="icon-trash"></i>
                         </button>
                         <a href="#"
                            class="btn btn-primary"
-                           title="Download Database"
+                           title="{{ _('Download Database') }}"
                            data-bind="attr: {href: downloadDatabaseUrl}"
                            target="_blank"
                            style="margin-right: 5px"><i class="icon-download"></i></a>
@@ -856,7 +856,7 @@ FPE;	2.16
                         <div class="help-block"
                              data-bind="visible: showInternalSuccessMessage">
                             <div class="alert">
-                                <font color="green"><b>Database connection successful</b></font>
+                                <font color="green"><b>{{ _("Database connection successful") }}</b></font>
                             </div>
                         </div>
                     </div>
@@ -876,31 +876,31 @@ FPE;	2.16
                     </div>
                 </div>
 
-                <h4>External Database <i class="fa fa-spinner fa-spin"
-                                         data-bind="visible: showExternalBusyIndicator"></i></h4>
+                <h4>{{ _("External Database") }} <i class="fa fa-spinner fa-spin"
+                                                    data-bind="visible: showExternalBusyIndicator"></i></h4>
                 <label class="radio">
                     <input type="radio"
                            name="externalDatabaseGroup"
                            data-bind="checked: pluginSettings.useExternal, checkedValue: true">
-                    Use external database
+                    {{ _("Use external database") }}
                     <br>
                     <span class="help-inline" style="color: red;">
-                        When using an external database, you will be responsible for performing your own backups
+                        {{ _("When using an external database, you will be responsible for performing your own backups") }}
                     </span>
                 </label>
 
                 <div class="control-group">
                     <div class="controls">
                         <div style="margin-top: 20px">
-                            <span class="badge rounded-pill badge-success" style="padding: 5px;">Spool Count - <span data-bind="text: databaseMetaData.externalSpoolItemCount"></span></span>
-                            <span class="badge rounded-pill badge-info" style="padding: 5px;">Schema Version - <span data-bind="text: databaseMetaData.externalSchemeVersionFromDatabaseModel"></span></span>
-                            <span class="badge rounded-pill badge-info" style="padding: 5px;">Plugin Version - <span data-bind="text: databaseMetaData.schemeVersionFromPlugin"></span></span>
+                            <span class="badge rounded-pill badge-success" style="padding: 5px;">{{ _("Spool Count -") }} <span data-bind="text: databaseMetaData.externalSpoolItemCount"></span></span>
+                            <span class="badge rounded-pill badge-info" style="padding: 5px;">{{ _("Schema Version -") }} <span data-bind="text: databaseMetaData.externalSchemeVersionFromDatabaseModel"></span></span>
+                            <span class="badge rounded-pill badge-info" style="padding: 5px;">{{ _("Plugin Version -") }} <span data-bind="text: databaseMetaData.schemeVersionFromPlugin"></span></span>
                         </div>
                     </div>
                 </div>
 
                 <div class="control-group">
-                    <label class="control-label">Type</label>
+                    <label class="control-label">{{ _("Type") }}</label>
                     <div class="controls">
                         <select class="input-medium"
                                 data-bind="value: pluginSettings.databaseType">
@@ -910,21 +910,21 @@ FPE;	2.16
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label">Host</label>
+                    <label class="control-label">{{ _("Host") }}</label>
                     <div class="controls">
                         <input type="text"
                                data-bind="value: pluginSettings.databaseHost" />
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label">Port</label>
+                    <label class="control-label">{{ _("Port") }}</label>
                     <div class="controls">
                         <input type="text"
                                data-bind="value: pluginSettings.databasePort" />
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label">Database Name</label>
+                    <label class="control-label">{{ _("Database Name") }}</label>
                     <div class="controls">
                         <input type="text"
                                data-bind="value: pluginSettings.databaseName" />
@@ -932,14 +932,14 @@ FPE;	2.16
                 </div>
 
                 <div class="control-group">
-                    <label class="control-label">User</label>
+                    <label class="control-label">{{ _("User") }}</label>
                     <div class="controls">
                         <input type="text"
                                data-bind="value: pluginSettings.databaseUser" />
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label">Password</label>
+                    <label class="control-label">{{ _("Password") }}</label>
                     <div class="controls">
                         <input type="password"
                                data-bind="value: pluginSettings.databasePassword" />
@@ -950,19 +950,19 @@ FPE;	2.16
                      data-bind="visible: pluginSettings.useExternal">
                     <div class="controls">
                         <button class="btn btn-info"
-                                title="Test Connection"
+                                title="{{ _('Test Connection') }}"
                                 data-bind="click: testDatabaseConnection"
-                                style="margin-right: 5px">Test Connection</button>
+                                style="margin-right: 5px">{{ _("Test Connection") }}</button>
                         <button class="btn btn-danger"
-                                title="ReCreate Database"
+                                title="{{ _('ReCreate Database') }}"
                                 data-bind="click: function() {deleteDatabaseAction('external');}"
                                 style="margin-right: 5px">
                             <i class="icon-trash"></i>
                         </button>
                         <button class="btn btn-primary"
-                                title="Copy Spools from Internal DB"
+                                title="{{ _('Copy Spools from Internal DB') }}"
                                 data-bind="enable: showExternalSuccessMessage, click: copySpools"
-                                style="margin-right: 5px">Copy Spools from Internal DB</button>
+                                style="margin-right: 5px">{{ _("Copy Spools from Internal DB") }}</button>
                     </div>
                 </div>
 
@@ -988,7 +988,7 @@ FPE;	2.16
                         <div class="help-block"
                              data-bind="visible: showExternalSuccessMessage">
                             <div class="alert">
-                                <font color="green"><b>Database connection successful</b></font>
+                                <font color="green"><b>{{ _("Database connection successful") }}</b></font>
                             </div>
                         </div>
                     </div>
@@ -998,24 +998,23 @@ FPE;	2.16
                 <div class="control-group" data-bind="visible: isSchemeUpgradeAvailable">
                     <div class="controls">
                         <div class="help-block">
-                            <font color="orange"><b>The database scheme doesn't match the required scheme version. Please perform an upgrade!</b></font>
+                            <font color="orange"><b>{{ _("The database scheme doesn't match the required scheme version. Please perform an upgrade!") }}</b></font>
                         </div>
                         <button class="btn btn-warning"
                                 data-bind="disable: schemeUpgradeInProgress, click: upgradeDatabaseSchemeAction">
                             <i class="fa fa-spinner fa-spin"
-                               data-bind="visible: schemeUpgradeInProgress"></i> Upgrade database scheme
+                               data-bind="visible: schemeUpgradeInProgress"></i> {{ _("Upgrade database scheme") }}
                         </button>
                         <span class="help-inline"
-                              data-bind="visible: isExternalSchemeOutdated">A SQL dump backup is downloaded first.</span>
-                        <span class="help-inline"
-                              data-bind="visible: isLocalSchemeOutdated">A backup of the database file is downloaded.</span>
+                              data-bind="visible: isExternalSchemeOutdated">{{ _("A SQL dump backup is downloaded first.") }}</span>
+                        <span class="help-inline" data-bind="visible: isLocalSchemeOutdated">{{ _("A backup of the database file is downloaded.") }}</span>
                     </div>
                 </div>
                 <!-- The upgrade works on the database in use only: a selection that is not saved yet has to be saved first -->
                 <div class="control-group" data-bind="visible: isSchemeUpgradeAfterSave">
                     <div class="controls">
                         <div class="help-block">
-                            <font color="orange"><b>The selected database's scheme is older than the plugin's. Only the database in use can be upgraded: save the settings first, then upgrade it here.</b></font>
+                            <font color="orange"><b>{{ _("The selected database's scheme is older than the plugin's. Only the database in use can be upgraded: save the settings first, then upgrade it here.") }}</b></font>
                         </div>
                     </div>
                 </div>
@@ -1035,18 +1034,16 @@ FPE;	2.16
                 <div class="control-group" data-bind="visible: legacyMigrationAvailable">
                     <div class="controls">
                         <div class="help-block">
-                            <font color="orange"><b>Data from a previous SpoolManager installation was found.</b></font>
+                            <font color="orange"><b>{{ _("Data from a previous SpoolManager installation was found.") }}</b></font>
                         </div>
                         <button class="btn btn-warning"
                                 data-bind="disable: legacyMigrationInProgress, click: migrateFromLegacyAction">
                             <i class="fa fa-spinner fa-spin"
-                               data-bind="visible: legacyMigrationInProgress"></i> Migrate database from SpoolManager
+                               data-bind="visible: legacyMigrationInProgress"></i> {{ _("Migrate database from SpoolManager") }}
                         </button>
                         <div class="help-block">
                             <small>
-                                Opens a dialog first - nothing is copied until you confirm there.
-                                Files are copied, so the old installation is left untouched.
-                                Settings are migrated separately under <i>General</i>.
+                                {{ _("Opens a dialog first - nothing is copied until you confirm there. Files are copied, so the old installation is left untouched. Settings are migrated separately under") }} <i>{{ _("General") }}</i>.
                             </small>
                         </div>
                     </div>
@@ -1629,16 +1626,13 @@ FPE;	2.16
                 <h4>{{ _("Snapmaker U1 RFID") }}</h4>
                 <p>
                     <small>
-                        A <strong>Snapmaker U1</strong> running the paxx12 Extended Firmware reads RFID tags in
-                        each of its four channels and can report them to SpoolManager. Channel N loads the spool
-                        into tool N of <em>this</em> instance - it is not a hand scanner for other printers.
-                        Read-only: nothing is ever written back to the printer.
+                        {{ _("A <strong>Snapmaker U1</strong> running the paxx12 Extended Firmware reads RFID tags in each of its four channels and can report them to SpoolManager. Channel N loads the spool into tool N of <em>this</em> instance - it is not a hand scanner for other printers. Read-only: nothing is ever written back to the printer.") }}
                     </small>
                 </p>
 
                 <!-- detection chain, stage by stage, so a greyed-out toggle is self-explanatory -->
                 <div class="control-group">
-                    <label class="control-label">Detection</label>
+                    <label class="control-label">{{ _("Detection") }}</label>
                     <div class="controls">
                         <table class="table table-condensed" style="margin-bottom: 6px;">
                             <tbody>
@@ -1646,14 +1640,14 @@ FPE;	2.16
                                     <td style="width: 24px;">
                                         <i data-bind="css: u1RfidStatus().chain && u1RfidStatus().chain.connector ? 'icon-ok text-success' : 'icon-remove text-error'"></i>
                                     </td>
-                                    <td>MoonrakerConnector plugin available</td>
+                                    <td>{{ _("MoonrakerConnector plugin available") }}</td>
                                 </tr>
                                 <tr>
                                     <td>
                                         <i data-bind="css: u1RfidStatus().chain && u1RfidStatus().chain.moonraker ? 'icon-ok text-success' : 'icon-remove text-error'"></i>
                                     </td>
                                     <td>
-                                        Active printer is a Moonraker printer
+                                        {{ _("Active printer is a Moonraker printer") }}
                                         <span data-bind="visible: u1RfidStatus().host">
                                             — <code data-bind="text: u1RfidStatus().host + ':' + u1RfidStatus().port"></code>
                                         </span>
@@ -1664,14 +1658,14 @@ FPE;	2.16
                                         <i data-bind="css: u1RfidStatus().chain && u1RfidStatus().chain.printer ? 'icon-ok text-success' : 'icon-minus muted'"></i>
                                     </td>
                                     <td>
-                                        Printer identified
+                                        {{ _("Printer identified") }}
                                         <span data-bind="visible: u1RfidStatus().printerInfo && u1RfidStatus().printerInfo.machineType">
                                             — <span data-bind="text: u1RfidStatus().printerInfo.machineType"></span>
                                             (<span data-bind="text: u1RfidStatus().printerInfo.deviceName"></span>,
-                                            firmware <span data-bind="text: u1RfidStatus().printerInfo.firmwareVersion"></span>)
+                                            {{ _("firmware") }} <span data-bind="text: u1RfidStatus().printerInfo.firmwareVersion"></span>)
                                         </span>
                                         <br>
-                                        <small class="muted">Informational only - the model does not gate the feature.</small>
+                                        <small class="muted">{{ _("Informational only - the model does not gate the feature.") }}</small>
                                     </td>
                                 </tr>
                                 <tr>
@@ -1679,9 +1673,9 @@ FPE;	2.16
                                         <i data-bind="css: u1RfidStatus().chain && u1RfidStatus().chain.filamentDetect ? 'icon-ok text-success' : 'icon-remove text-error'"></i>
                                     </td>
                                     <td>
-                                        RFID support (<code>filament_detect</code>) present
+                                        {{ _("RFID support (<code>filament_detect</code>) present") }}
                                         <br>
-                                        <small class="muted">This is what unlocks the feature. Requires the Extended Firmware.</small>
+                                        <small class="muted">{{ _("This is what unlocks the feature. Requires the Extended Firmware.") }}</small>
                                     </td>
                                 </tr>
                             </tbody>
@@ -1697,16 +1691,14 @@ FPE;	2.16
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: pluginSettings.u1RfidEnabled, enable: u1RfidStatus().supported">
-                            Read RFID tags from the Snapmaker U1
+                            {{ _("Read RFID tags from the Snapmaker U1") }}
                         </label>
                         <span class="help-block">
                             <small data-bind="visible: !u1RfidStatus().supported">
-                                Disabled because the detection above did not complete. The printer host is derived
-                                automatically from the Moonraker connection - there is nothing to enter by hand.
+                                {{ _("Disabled because the detection above did not complete. The printer host is derived automatically from the Moonraker connection - there is nothing to enter by hand.") }}
                             </small>
                             <small data-bind="visible: u1RfidStatus().supported">
-                                Inserting a spool makes the U1 read its tag; a tag known to SpoolManager (matched by
-                                its UID in the spool's <em>Code</em> field) is loaded into the matching tool.
+                                {{ _("Inserting a spool makes the U1 read its tag; a tag known to SpoolManager (matched by its UID in the spool's <em>Code</em> field) is loaded into the matching tool.") }}
                             </small>
                         </span>
                     </div>
@@ -1717,15 +1709,14 @@ FPE;	2.16
                         <button class="btn"
                                 data-bind="click: testU1RfidConnection, enable: !u1RfidTesting()">
                             <i class="icon-refresh"
-                               data-bind="css: {'icon-spin': u1RfidTesting}"></i> Test connection
+                               data-bind="css: {'icon-spin': u1RfidTesting}"></i> {{ _("Test connection") }}
                         </button>
                         <span style="margin-left: 8px"
                               data-bind="visible: u1RfidStatus().connected">
-                            <span class="label label-success">connected</span>
+                            <span class="label label-success">{{ _("connected") }}</span>
                         </span>
                         <span class="help-block">
-                            <small>Re-runs the detection and lists all four channels with the tags currently
-                            detected - the quickest way to see whether tags are read at all.</small>
+                            <small>{{ _("Re-runs the detection and lists all four channels with the tags currently detected - the quickest way to see whether tags are read at all.") }}</small>
                         </span>
                     </div>
                 </div>
@@ -1740,15 +1731,15 @@ FPE;	2.16
 
                 <div class="control-group"
                      data-bind="visible: u1RfidChannels().length > 0">
-                    <label class="control-label">Channels</label>
+                    <label class="control-label">{{ _("Channels") }}</label>
                     <div class="controls">
                         <table class="table table-condensed">
                             <thead>
                                 <tr>
-                                    <th>Channel</th>
-                                    <th>Tag UID</th>
-                                    <th>Type</th>
-                                    <th>Spool</th>
+                                    <th>{{ _("Channel") }}</th>
+                                    <th>{{ _("Tag UID") }}</th>
+                                    <th>{{ _("Type") }}</th>
+                                    <th>{{ _("Spool") }}</th>
                                 </tr>
                             </thead>
                             <tbody data-bind="foreach: u1RfidChannels">
@@ -1761,7 +1752,7 @@ FPE;	2.16
                                     <td>
                                         <span data-bind="visible: spoolName, text: spoolName"></span>
                                         <span class="muted"
-                                              data-bind="visible: !spoolName() && uid()">not assigned yet</span>
+                                              data-bind="visible: !spoolName() && uid()">{{ _("not assigned yet") }}</span>
                                         <span class="muted"
                                               data-bind="visible: !uid()">-</span>
                                     </td>
@@ -1842,9 +1833,9 @@ FPE;	2.16
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: pluginSettings.sqlLoggingEnabled">
-                            SQL Logging enabled
+                            {{ _("SQL Logging enabled") }}
                         </label>
-                        <span class="help-inline">Hint: You need to restart your server after you changed the checkbox value.</span>
+                        <span class="help-inline">{{ _("Hint: You need to restart your server after you changed the checkbox value.") }}</span>
                     </div>
                 </div>
                 <div class="control-group">
@@ -1852,9 +1843,9 @@ FPE;	2.16
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: pluginSettings.extrusionDebuggingEnabled">
-                            Extrusion debugging enabled
+                            {{ _("Extrusion debugging enabled") }}
                         </label>
-                        <span class="help-inline">Hint: Could slow down your print.</span>
+                        <span class="help-inline">{{ _("Hint: Could slow down your print.") }}</span>
                     </div>
                 </div>
             </div>

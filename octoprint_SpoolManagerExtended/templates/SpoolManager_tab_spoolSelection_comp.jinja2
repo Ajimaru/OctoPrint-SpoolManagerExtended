@@ -19,7 +19,7 @@ File includes all Templates that are needed for custom Knockout.js components, s
                 <input type="search"
                        class="input-block search-query"
                        data-bind="value: filterSelectionQuery, valueUpdate: 'input'"
-                       placeholder="Filter...">
+                       placeholder="{{ _('Filter...') }}">
                 <span class="search-clear"
                       data-bind="click: clearFilterSelectionQuery"><i class="fas fa-times"></i></span>
             </div>
@@ -30,7 +30,7 @@ File includes all Templates that are needed for custom Knockout.js components, s
                     <input style="vertical-align:baseline"
                            type="checkbox"
                            data-bind="checked: hideEmptySpools">
-                    Hide empty spools
+                    {{ _("Hide empty spools") }}
                 </label>
             </div>
             <div>
@@ -38,7 +38,7 @@ File includes all Templates that are needed for custom Knockout.js components, s
                     <input style="vertical-align:baseline"
                            type="checkbox"
                            data-bind="checked: hideInActiveSpools">
-                    Hide inactive spools
+                    {{ _("Hide inactive spools") }}
                 </label>
             </div>
         </span>
@@ -47,34 +47,34 @@ File includes all Templates that are needed for custom Knockout.js components, s
         <span class="pull-right" style="text-align: right;">
             <small>
                 <!-- ko if: databaseItemCount -->
-                <div data-bind="text: '(' + databaseItemCount() + ' Spools in Database)'">
+                <div data-bind="text: SPOOLMANAGER_UTILS.databaseCountText(databaseItemCount())">
                 </div>
                 <!-- /ko -->
-                <div>Show/Total: <b><span data-bind="text: totalShown"></span> / <span data-bind="text: allSpools().length"></span></b></div>
+                <div>{{ _("Show/Total:") }} <b><span data-bind="text: totalShown"></span> / <span data-bind="text: allSpools().length"></span></b></div>
             </small>
         </span>
         <span class="pull-left">
             <small>
-                Sort by:
+                {{ _("Sort by:") }}
                 <a href="#"
-                   data-bind="click: function() { sortSpoolArray('displayName'); }">Name <span data-bind="visible: currentSortField()=='displayName'">(<span data-bind="text: currentSortOder"></span>)</span></a> |
-                <a href="#" data-bind="click: function() { sortSpoolArray('lastUse'); }">Last use  <span data-bind="visible: currentSortField()=='lastUse'">(<span data-bind="text: currentSortOder"></span>)</span></a> |
+                   data-bind="click: function() { sortSpoolArray('displayName'); }">{{ _("Name") }} <span data-bind="visible: currentSortField()=='displayName'">(<span data-bind="text: currentSortOder"></span>)</span></a> |
+                <a href="#" data-bind="click: function() { sortSpoolArray('lastUse'); }">{{ _("Last use") }}  <span data-bind="visible: currentSortField()=='lastUse'">(<span data-bind="text: currentSortOder"></span>)</span></a> |
                 <a href="#"
-                   data-bind="click: function() { sortSpoolArray('firstUse'); }">First use  <span data-bind="visible: currentSortField()=='firstUse'">(<span data-bind="text: currentSortOder"></span>)</span></a> |
+                   data-bind="click: function() { sortSpoolArray('firstUse'); }">{{ _("First use") }}  <span data-bind="visible: currentSortField()=='firstUse'">(<span data-bind="text: currentSortOder"></span>)</span></a> |
                 <a href="#"
-                   data-bind="click: function() { sortSpoolArray('remaining'); }">Remaining  <span data-bind="visible: currentSortField()=='remaining'">(<span data-bind="text: currentSortOder"></span>)</span></a> |
+                   data-bind="click: function() { sortSpoolArray('remaining'); }">{{ _("Remaining") }}  <span data-bind="visible: currentSortField()=='remaining'">(<span data-bind="text: currentSortOder"></span>)</span></a> |
                 <a href="#"
-                   data-bind="click: function() { sortSpoolArray('material'); }">Material  <span data-bind="visible:  currentSortField()=='material'">(<span data-bind="text: currentSortOder"></span>)</span></a>
+                   data-bind="click: function() { sortSpoolArray('material'); }">{{ _("Material") }}  <span data-bind="visible:  currentSortField()=='material'">(<span data-bind="text: currentSortOder"></span>)</span></a>
             </small>
         </span>
     </div>
 
     <div class="pull-left">
         <small>
-            Filter:
+            {{ _("Filter:") }}
             {# Material - Filter #}
             <span class="dropdown tabdrop">
-                <a href="#" data-toggle="dropdown" class="dropdown-toggle">Material (<span data-bind="text: buildFilterLabel('material')"></span>)
+                <a href="#" data-toggle="dropdown" class="dropdown-toggle">{{ _("Material") }} (<span data-bind="text: SPOOLMANAGER_UTILS.filterCounterText(buildFilterLabel('material'))"></span>)
                     <b class="caret"></b></a>
                 <ul class="dropdown-menu keep-open pre-scrollable"
                     style="padding-left:10px">
@@ -82,7 +82,7 @@ File includes all Templates that are needed for custom Knockout.js components, s
                         <div class="checkbox">
                             <label>
                                 <input type="checkbox"
-                                       data-bind="checked:showAllMaterialsForFilter"><i>select/deselect all</i>
+                                       data-bind="checked:showAllMaterialsForFilter"><i>{{ _("select/deselect all") }}</i>
                             </label>
                         </div>
                     </li>
@@ -101,9 +101,7 @@ File includes all Templates that are needed for custom Knockout.js components, s
             </span>
             {# Vendor - Filter #}
             <span class="dropdown tabdrop">
-                |  <a href="#"
-                      data-toggle="dropdown"
-                      class="dropdown-toggle">Vendor (<span data-bind="text: buildFilterLabel('vendor')"></span>)
+                |  <a href="#" data-toggle="dropdown" class="dropdown-toggle">{{ _("Vendor") }} (<span data-bind="text: SPOOLMANAGER_UTILS.filterCounterText(buildFilterLabel('vendor'))"></span>)
                 <b class="caret"></b></a>
             <ul class="dropdown-menu keep-open pre-scrollable"
                 style="padding-left:10px">
@@ -111,7 +109,7 @@ File includes all Templates that are needed for custom Knockout.js components, s
                     <div class="checkbox">
                         <label>
                             <input type="checkbox"
-                                   data-bind="checked:showAllVendorsForFilter"><i>select/deselect all</i>
+                                   data-bind="checked:showAllVendorsForFilter"><i>{{ _("select/deselect all") }}</i>
                         </label>
                     </div>
                 </li>
@@ -130,9 +128,7 @@ File includes all Templates that are needed for custom Knockout.js components, s
         </span>
         {# Color - Filter #}
         <span class="dropdown tabdrop">
-            |  <a href="#"
-                  data-toggle="dropdown"
-                  class="dropdown-toggle">Color (<span data-bind="text: buildFilterLabel('color')"></span>)
+            |  <a href="#" data-toggle="dropdown" class="dropdown-toggle">{{ _("Color") }} (<span data-bind="text: SPOOLMANAGER_UTILS.filterCounterText(buildFilterLabel('color'))"></span>)
             <b class="caret"></b></a>
 
         <ul class="dropdown-menu keep-open pre-scrollable"
@@ -141,7 +137,7 @@ File includes all Templates that are needed for custom Knockout.js components, s
                 <div class="checkbox">
                     <label>
                         <input type="checkbox"
-                               data-bind="checked:showAllColorsForFilter"><i>select/deselect all</i>
+                               data-bind="checked:showAllColorsForFilter"><i>{{ _("select/deselect all") }}</i>
                     </label>
                 </div>
             </li>
@@ -167,7 +163,7 @@ File includes all Templates that are needed for custom Knockout.js components, s
 <div class="text-center"
      style="padding: 12px"
      data-bind="visible: isLoadingSpoolsSelectorData">
-    <i class="fa fa-spinner fa-spin"></i> Loading spools...
+    <i class="fa fa-spinner fa-spin"></i> {{ _("Loading spools...") }}
 </div>
 {# Empty states: filters never remove items from allSpools, they only flip each spool's
        isFilteredForSelection, so "database is empty" and "filters match nothing" need to be
@@ -175,12 +171,12 @@ File includes all Templates that are needed for custom Knockout.js components, s
 <div class="text-center"
      style="padding: 12px"
      data-bind="visible: !isLoadingSpoolsSelectorData() && allSpools().length == 0">
-    <small class="muted">No spools to display...</small>
+    <small class="muted">{{ _("No spools to display...") }}</small>
 </div>
 <div class="text-center"
      style="padding: 12px"
      data-bind="visible: !isLoadingSpoolsSelectorData() && allSpools().length > 0 && totalShown() == 0">
-    <small class="muted">No spools match the current filter.</small>
+    <small class="muted">{{ _("No spools match the current filter.") }}</small>
 </div>
 <div data-bind="visible: !isLoadingSpoolsSelectorData() && allSpools().length > 0 && totalShown() > 0">
     <table class="table table-hover table-bordered">
@@ -191,7 +187,7 @@ File includes all Templates that are needed for custom Knockout.js components, s
                 <td class="spool-label">
                     <span class="color-preview"
                           data-bind="style: {'background': spmSpoolColorCss(color)}, attr: { title: colorName }"></span>
-                    <span data-bind="attr: { title: 'Last use: ' + lastUse() + ' / First use: ' + firstUse() }">
+                    <span data-bind="attr: { title: '{{ _('Last use:')|esq }} ' + lastUse() + ' / {{ _('First use:')|esq }} ' + firstUse() }">
                         <!-- ko if: material -->
                         <span data-bind="text: material"></span> -
                         <!-- /ko -->
@@ -199,11 +195,11 @@ File includes all Templates that are needed for custom Knockout.js components, s
                         <!-- ko if: vendor -->
                         (<span data-bind="text: vendor"></span>)
                         <!-- /ko -->
-                        <span data-bind="text: $root.remainingText($data), attr: {title: $root.buildTooltipForSpoolItem($data, 'Remaining weight: ', 'remainingWeight', 'g', ' Remaining length: ', 'remainingLength', 'mm')}"
+                        <span data-bind="text: $root.remainingText($data), attr: {title: $root.buildTooltipForSpoolItem($data, '{{ _('Remaining weight:')|esq }} ', 'remainingWeight', 'g', ' {{ _('Remaining length:')|esq }} ', 'remainingLength', 'mm')}"
                               class="spool-remaining"
-                              title="Remaining weight and length"></span>
+                              title="{{ _('Remaining weight and length') }}"></span>
                         <!-- ko if: lastUse || firstUse-->
-                        (Last/First-Use <span data-bind="text: lastUse"></span> / <span data-bind="text: firstUse"></span>)
+                        ({{ _("Last/first use") }} <span data-bind="text: lastUse"></span> / <span data-bind="text: firstUse"></span>)
                         <!-- /ko -->
 
                     </span>

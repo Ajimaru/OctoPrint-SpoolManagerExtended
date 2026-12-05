@@ -330,9 +330,9 @@ function SpoolManagerExtendedTableItemHelper(
         if (sortColumn == self.sortColumn()) {
             // toggle
             if ("desc" == self.sortOrder()) {
-                return "(descending)";
+                return gettext("(descending)");
             } else {
-                return "(ascending)";
+                return gettext("(ascending)");
             }
         }
         return "";

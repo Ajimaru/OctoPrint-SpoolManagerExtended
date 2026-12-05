@@ -26,7 +26,10 @@ function SpoolManagerExtendedResetSettingsUtilV3(pluginSettings) {
     const pluginSettingsFromPlugin = pluginSettings;
 
     const RESET_BUTTON_ID = "resetSettingsButton";
-    const RESET_BUTTON_HTML = `<button id="${RESET_BUTTON_ID}" class="btn btn-warning" style="margin-right:3%">Reset Settings</button>`;
+    const RESET_BUTTON_HTML =
+        `<button id="${RESET_BUTTON_ID}" class="btn btn-warning" style="margin-right:3%">` +
+        gettext("Reset Settings") +
+        "</button>";
     const RESET_BUTTON_SELECTOR = `#${RESET_BUTTON_ID}`;
 
     // Extracted from the inline reset loop, following mdziekon/OctoPrint-SpoolManager PR #19
@@ -143,8 +146,10 @@ function SpoolManagerExtendedResetSettingsUtilV3(pluginSettings) {
                 // resetSettingsButtonFunction listens to, so the button was torn down mid-click and
                 // onproceed never ran. This is the one spot that intentionally keeps a native confirm().
                 const hasConfirmed = confirm(
-                    "Reset all SpoolManager plugin settings to their default values?\n\n" +
-                        "The change is only applied in the UI and takes effect once you save the settings."
+                    gettext(
+                        "Reset all SpoolManager plugin settings to their default values?\n\n" +
+                            "The change is only applied in the UI and takes effect once you save the settings."
+                    )
                 );
 
                 if (!hasConfirmed) {
@@ -166,9 +171,10 @@ function SpoolManagerExtendedResetSettingsUtilV3(pluginSettings) {
                     // Success is only reported once the reset actually happened: reporting
                     // it before the loop meant a failing reset still showed "restored!".
                     SPOOLMANAGER_DIALOGS.notify({
-                        title: "Default settings restored!",
-                        message:
-                            "The plugin settings have been reset but not yet been saved.<br>Remember to save. If you reset the settings accidentally, you can reload the page to revert.",
+                        title: gettext("Default settings restored!"),
+                        message: gettext(
+                            "The plugin settings have been reset but not yet been saved.<br>Remember to save. If you reset the settings accidentally, you can reload the page to revert."
+                        ),
                         type: "info"
                     });
                 } catch (error) {
@@ -177,9 +183,10 @@ function SpoolManagerExtendedResetSettingsUtilV3(pluginSettings) {
                     console.error("ERROR: Plugin settings reset", error);
 
                     SPOOLMANAGER_DIALOGS.notify({
-                        title: "Plugin settings reset",
-                        message:
-                            "An error occurred while loading the default settings. The settings have not been changed.",
+                        title: gettext("Plugin settings reset"),
+                        message: gettext(
+                            "An error occurred while loading the default settings. The settings have not been changed."
+                        ),
                         type: "error"
                     });
                 }

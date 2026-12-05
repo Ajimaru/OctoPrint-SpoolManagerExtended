@@ -2,12 +2,12 @@
 <div id="spmx-dialog_spool_selection" class="modal hide fade">
     <div class="modal-header">
         <a href="#" class="close" data-dismiss="modal" aria-hidden="true">×</a>
-        <h3 class="modal-title">Select Spool</h3>
+        <h3 class="modal-title">{{ _("Select Spool") }}</h3>
     </div>
     <div class="modal-body">
         <div>
             <div>
-                Tool <span data-bind="text: sidebarSelectSpoolModalToolIndex()"></span>:&nbsp;&nbsp;
+                {{ _("Tool") }} <span data-bind="text: sidebarSelectSpoolModalToolIndex()"></span>:&nbsp;&nbsp;
                 <!-- ko if: sidebarSelectSpoolModalSpoolItem() -->
                 <span class="color-preview"
                       style="margin-bottom: -5px"
@@ -21,13 +21,13 @@
                     <!-- ko if: sidebarSelectSpoolModalSpoolItem().vendor -->
                     (<span data-bind="text: sidebarSelectSpoolModalSpoolItem().vendor"></span>)
                     <!-- /ko -->
-                    <span data-bind="text: $root.remainingText(sidebarSelectSpoolModalSpoolItem()), attr: {title: $root.buildTooltipForSpoolItem(sidebarSelectSpoolModalSpoolItem(), 'Remaining weight: ', 'remainingWeight', 'g', ' Remaining length: ', 'remainingLength', 'mm')}"
+                    <span data-bind="text: $root.remainingText(sidebarSelectSpoolModalSpoolItem()), attr: {title: $root.buildTooltipForSpoolItem(sidebarSelectSpoolModalSpoolItem(), '{{ _('Remaining weight:')|esq }} ', 'remainingWeight', 'g', ' {{ _('Remaining length:')|esq }} ', 'remainingLength', 'mm')}"
                           class="spool-remaining"
-                          title="Remaining weight and length"></span>
+                          title="{{ _('Remaining weight and length') }}"></span>
                 </span>
                 <!-- /ko -->
                 <!-- ko ifnot: sidebarSelectSpoolModalSpoolItem() -->
-                <i>No spool selected</i>
+                <i>{{ _("No spool selected") }}</i>
                 <!-- /ko -->
 
             </div>
@@ -47,6 +47,6 @@
         <button type="button"
                 class="btn"
                 data-dismiss="modal"
-                aria-hidden="true">Close</button>
+                aria-hidden="true">{{ _("Close") }}</button>
     </div>
 </div>

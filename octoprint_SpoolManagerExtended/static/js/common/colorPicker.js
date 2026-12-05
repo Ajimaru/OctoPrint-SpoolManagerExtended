@@ -71,10 +71,14 @@ SPOOLMANAGER_COLOR_PICKER = {
             '<ul class="nav nav-tabs spm-color-picker-tabs">' +
                 '<li class="active"><a href="#" data-spm-tab="' +
                 basicTabId +
-                '">Basic Colors</a></li>' +
+                '">' +
+                gettext("Basic Colors") +
+                "</a></li>" +
                 '<li><a href="#" data-spm-tab="' +
                 advancedTabId +
-                '">Advanced</a></li>' +
+                '">' +
+                gettext("Advanced") +
+                "</a></li>" +
                 "</ul>"
         );
 
@@ -122,9 +126,9 @@ SPOOLMANAGER_COLOR_PICKER = {
             $row.append($label.append($value)).append($input);
             return {row: $row, input: $input, value: $value};
         };
-        var hueSlider = buildSlider("Hue", 360);
-        var saturationSlider = buildSlider("Saturation", 100);
-        var lightnessSlider = buildSlider("Lightness", 100);
+        var hueSlider = buildSlider(gettext("Hue"), 360);
+        var saturationSlider = buildSlider(gettext("Saturation"), 100);
+        var lightnessSlider = buildSlider(gettext("Lightness"), 100);
         var $preview = $('<div class="spm-color-picker-preview"></div>');
         $advancedPanel
             .append(hueSlider.row)

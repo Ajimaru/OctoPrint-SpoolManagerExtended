@@ -3,7 +3,7 @@
     <div class="modal-header">
         <a href="#" class="close" data-dismiss="modal" aria-hidden="true">×</a>
         <h3 class="modal-title"
-            data-bind="text: spoolDialog.isExistingSpool() ? 'Edit Spool' : 'Add Spool'">
+            data-bind="text: spoolDialog.isExistingSpool() ? '{{ _('Edit Spool')|esq }}' : '{{ _('Add Spool')|esq }}'">
         </h3>
         <div class="row">
             <div class="myspan1">
@@ -63,7 +63,7 @@
                                  font-size: inherit;
                                  line-height: inherit"
                           data-bind="visible: spoolDialog.isExistingSpool() == false">
-                        NEW
+                        {{ _("NEW") }}
                     </span>
                     <span data-bind="text: spoolDialog.spoolItemForEditing.displayName"></span>
                 </h2>
@@ -124,7 +124,7 @@
                                    attr: {title: spoolDialog.simpleMode() ? 'Simple view: only basic fields are shown. Click for the full view.' : 'Full view: all fields are shown. Click for the simple view.'}">
                     <i class="fas"
                        data-bind="css: {'fa-toggle-on': spoolDialog.simpleMode, 'fa-toggle-off': !spoolDialog.simpleMode()}"></i>
-                    <span data-bind="text: spoolDialog.simpleMode() ? 'Simple view' : 'Full view'">Full view</span>
+                    <span data-bind="text: spoolDialog.simpleMode() ? '{{ _('Simple view')|esq }}' : '{{ _('Full view')|esq }}'">Full view</span>
                 </button>
                 <br />
                 {#                <label class="checkbox">#}
@@ -133,12 +133,12 @@
                 <label class="checkbox">
                     <input type="checkbox"
                            data-bind="checked: spoolDialog.spoolItemForEditing.isInActive">
-                    Inactive&nbsp;&nbsp;&nbsp;
+                    {{ _("Inactive") }}&nbsp;&nbsp;&nbsp;
                 </label>
                 <label class="checkbox">
                     <input type="checkbox"
                            data-bind="checked: spoolDialog.spoolItemForEditing.isTemplate">
-                    Mark as template&nbsp;&nbsp;&nbsp;
+                    {{ _("Mark as template") }}&nbsp;&nbsp;&nbsp;
                     <br />
 
                     {#                        <span data-bind="visible: spoolDialog.templateSpool != null && spoolDialog.templateSpool.hasNoData() == false">#}
@@ -166,7 +166,7 @@
                 <div class="span6">
                     <div class="control-group"
                          data-bind="css: {error: !spoolDialog.isDisplayNamePresent()}">
-                        <label class="control-label">Displayname <sup>1</sup></label>
+                        <label class="control-label">{{ _("Displayname") }} <sup>1</sup></label>
                         <div class="controls">
                             <div class="spm-template-combo">
                                 <input data-bind="textInput: spoolDialog.spoolItemForEditing.displayName,
@@ -175,7 +175,7 @@
                                        class="input-large"
                                        autocomplete="off" />
                                 <span class="spm-template-combo-caret"
-                                      title="Select a template"
+                                      title="{{ _('Select a template') }}"
                                       data-bind="visible: spoolDialog.isTemplateComboAvailable,
                                                      event: { mousedown: spoolDialog.toggleTemplateCombo }"><i class="fas fa-caret-down"></i></span>
                                 <ul class="spm-template-combo-list"
@@ -189,25 +189,22 @@
                                     </li>
                                     <!-- /ko -->
                                     <li class="spm-template-combo-empty"
-                                        data-bind="visible: spoolDialog.filteredTemplateSpools().length == 0">No matching template</li>
+                                        data-bind="visible: spoolDialog.filteredTemplateSpools().length == 0">{{ _("No matching template") }}</li>
                                 </ul>
                             </div>
                             <span class="help-inline"
                                   style="cursor: help"
-                                  title="Template names can contain variables that are filled in when a spool is created from the template:
-{material}, {color}, {vendor}, {diameter}, {weight}, {code}, {batch} and {id}.
-{id} is replaced with the database id when the spool is saved.
-Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-circle"></i></span>
+                                  title="{{ _('Template names can contain variables that are filled in when a spool is created from the template: {material}, {color}, {vendor}, {diameter}, {weight}, {code}, {batch} and {id}. {id} is replaced with the database id when the spool is saved. Example: {material}-{color}-{id} becomes PETG-Silver-42.') }}"><i class="fas fa-info-circle"></i></span>
                             <span class="help-block"
                                   style="margin-bottom: 0"
                                   data-bind="visible: spoolDialog.displayNamePreview().length > 0">
-                                Resulting name: <strong data-bind="text: spoolDialog.displayNamePreview"></strong>
+                                {{ _("Resulting name:") }} <strong data-bind="text: spoolDialog.displayNamePreview"></strong>
                             </span>
                         </div>
                     </div>
                     <div class="control-group"
                          data-bind="css: {error: !spoolDialog.isColorNamePresent()}">
-                        <label class="control-label">Color <sup>1</sup></label>
+                        <label class="control-label">{{ _("Color") }} <sup>1</sup></label>
                         <div class="row controls">
                             <input data-bind="textInput: spoolDialog.spoolItemForEditing.colorName"
                                    type="text"
@@ -231,11 +228,11 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                             </span>
                             <a href="#"
                                class="btn btn-mini"
-                               title="Add a color (multi-color spool)"
+                               title="{{ _('Add a color (multi-color spool)') }}"
                                data-bind="click: spoolDialog.addColorClicked, visible: spoolDialog.spoolItemForEditing.colorCount() < 3"><i class="fas fa-plus"></i></a>
                             <a href="#"
                                class="btn btn-mini"
-                               title="Remove last color"
+                               title="{{ _('Remove last color') }}"
                                data-bind="click: spoolDialog.removeColorClicked, visible: spoolDialog.spoolItemForEditing.colorCount() > 1"><i class="fas fa-minus"></i></a>
                         </div>
                         {# "Rainbow" is a fixed rainbow gradient with no colors of its own, which
@@ -245,12 +242,12 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                             <label class="checkbox">
                                 <input type="checkbox"
                                        data-bind="checked: spoolDialog.spoolItemForEditing.isRainbow">
-                                Rainbow (preset gradient)
+                                {{ _("Rainbow (preset gradient)") }}
                             </label>
                             <label class="checkbox">
                                 <input type="checkbox"
                                        data-bind="checked: spoolDialog.spoolItemForEditing.isTransparent">
-                                Transparent / translucent
+                                {{ _("Transparent / translucent") }}
                             </label>
                             {# Same option the Add Spool Wizard offers. It used to be reachable
                                    only through pick-a-color's "translucent" swatch, which is gone
@@ -260,18 +257,18 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                    data-bind="visible: spoolDialog.spoolItemForEditing.isTransparent">
                                 <input type="checkbox"
                                        data-bind="checked: spoolDialog.spoolItemForEditing.transparentUntinted">
-                                completely colorless (no base color)
+                                {{ _("completely colorless (no base color)") }}
                             </label>
                             <span class="help-block"
                                   style="margin-bottom: 0"
                                   data-bind="visible: spoolDialog.spoolItemForEditing.isRainbow">
-                                <small>Rainbow uses a fixed gradient. For your own multi-color spool, uncheck this and add colors with <i class="fas fa-plus"></i>.</small>
+                                <small>{{ _('Rainbow uses a fixed gradient. For your own multi-color spool, uncheck this and add colors with <i class="fas fa-plus"></i>.') }}</small>
                             </span>
                         </div>
                     </div>
                     <div class="control-group"
                          data-bind="css: {error: !spoolDialog.isVendorPresent()}">
-                        <label class="control-label">Vendor *</label>
+                        <label class="control-label">{{ _("Vendor *") }}</label>
                         <div class="controls">
                             {# Free text stays available; the grouped dropdown distinguishes local and
                                    SpoolmanDB suggestions without making group labels selectable. #}
@@ -281,7 +278,7 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                        class="input-large"
                                        list="spool-vendor-list"
                                        autocomplete="off"
-                                       placeholder="Choose or type..."
+                                       placeholder="{{ _('Choose or type...') }}"
                                        data-bind="textInput: spoolDialog.spoolItemForEditing.vendor">
                                 <datalist id="spool-vendor-list"
                                           data-bind="foreach: spoolDialog.allVendors">
@@ -290,13 +287,13 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                 <button class="btn dropdown-toggle"
                                         type="button"
                                         data-toggle="dropdown"
-                                        title="Choose vendor"
-                                        aria-label="Choose vendor">
+                                        title="{{ _('Choose vendor') }}"
+                                        aria-label="{{ _('Choose vendor') }}">
                                     <span class="caret"></span>
                                 </button>
                                 <ul class="dropdown-menu spm-vendor-menu">
                                     <!-- ko if: spoolDialog.userVendors().length -->
-                                    <li class="nav-header">Your vendors</li>
+                                    <li class="nav-header">{{ _("Your vendors") }}</li>
                                     <!-- ko foreach: spoolDialog.userVendors -->
                                     <li>
                                         <a href="#"
@@ -306,7 +303,7 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                     <!-- /ko -->
                                     <!-- ko if: spoolDialog.spoolmanDbVendors().length -->
                                     <li class="divider"></li>
-                                    <li class="nav-header">SpoolmanDB vendors</li>
+                                    <li class="nav-header">{{ _("SpoolmanDB vendors") }}</li>
                                     <!-- ko foreach: spoolDialog.spoolmanDbVendors -->
                                     <li>
                                         <a href="#"
@@ -320,14 +317,14 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                     </div>
                     <div class="control-group no-bottom-gap"
                          data-bind="css: {error: !spoolDialog.isMaterialPresent()}">
-                        <label class="control-label">Material *</label>
+                        <label class="control-label">{{ _("Material *") }}</label>
                         <div class="controls">
                             <input id="spmx-spool-material-select"
                                    type="text"
                                    class="input-large"
                                    list="spool-material-list"
                                    autocomplete="off"
-                                   placeholder="Choose or type..."
+                                   placeholder="{{ _('Choose or type...') }}"
                                    data-bind="textInput: spoolDialog.spoolItemForEditing.material">
                             <datalist id="spool-material-list"
                                       data-bind="foreach: spoolDialog.allMaterials">
@@ -347,7 +344,7 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                     </div>
                     <div class="control-group no-bottom-gap"
                          data-bind="visible: spoolDialog.spoolmanProducts().length || spoolDialog.spoolmanLoading()">
-                        <label class="control-label">SpoolmanDB product</label>
+                        <label class="control-label">{{ _("SpoolmanDB product") }}</label>
                         <div class="controls">
                             <select class="input-large"
                                     data-bind="options: spoolDialog.spoolmanProducts,
@@ -356,13 +353,13 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                                                         optionsCaption: spoolDialog.spoolmanLoading() ? 'Loading...' : 'Choose...',
                                                                         enable: !spoolDialog.spoolmanLoading() && !spoolDialog.isU1RfidFlow()">
                             </select>
-                            <span class="help-block" data-bind="visible: spoolDialog.isU1RfidFlow"><small>Disabled - this spool is prefilled from its RFID tag, which knows the exact values for this physical spool. Picking a catalog product here would overwrite them with generic ones.</small></span>
+                            <span class="help-block" data-bind="visible: spoolDialog.isU1RfidFlow"><small>{{ _("Disabled - this spool is prefilled from its RFID tag, which knows the exact values for this physical spool. Picking a catalog product here would overwrite them with generic ones.") }}</small></span>
                             <span class="help-block"
-                                  data-bind="visible: !spoolDialog.isU1RfidFlow() && spoolDialog.selectedSpoolmanProduct() && spoolDialog.selectedSpoolmanProduct().ambiguous"><small>Multiple temperature variants exist; no temperature is prefilled.</small></span>
+                                  data-bind="visible: !spoolDialog.isU1RfidFlow() && spoolDialog.selectedSpoolmanProduct() && spoolDialog.selectedSpoolmanProduct().ambiguous"><small>{{ _("Multiple temperature variants exist; no temperature is prefilled.") }}</small></span>
                         </div>
                     </div>
                     <div class="control-group no-bottom-gap">
-                        <label class="control-label">Density <sup>2,3</sup></label>
+                        <label class="control-label">{{ _("Density") }} <sup>2,3</sup></label>
                         <div class="controls">
                             <div class="input-append">
                                 <input type="number"
@@ -374,12 +371,12 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                 <span class="add-on">g/cm³</span>
                             </div>
                             <span class="spm-number-invalid-hint"
-                                  data-bind="visible: spoolDialog.invalidNumberFields().indexOf('density') !== -1">Please enter a valid number</span>
+                                  data-bind="visible: spoolDialog.invalidNumberFields().indexOf('density') !== -1">{{ _("Please enter a valid number") }}</span>
                         </div>
                     </div>
                     <div class="control-group"
                          data-bind="css: {error: !spoolDialog.isDiameterPresent()}">
-                        <label class="control-label">Diameter * <sup>2</sup></label>
+                        <label class="control-label">{{ _("Diameter *") }} <sup>2</sup></label>
                         <div class="controls">
                             <div class="input-append">
                                 <input type="number"
@@ -401,11 +398,11 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                 <span class="add-on">mm</span>
                             </div>
                             <span class="spm-number-invalid-hint"
-                                  data-bind="visible: spoolDialog.invalidNumberFields().indexOf('diameter') !== -1 || spoolDialog.invalidNumberFields().indexOf('diameterTolerance') !== -1">Please enter a valid number</span>
+                                  data-bind="visible: spoolDialog.invalidNumberFields().indexOf('diameter') !== -1 || spoolDialog.invalidNumberFields().indexOf('diameterTolerance') !== -1">{{ _("Please enter a valid number") }}</span>
                         </div>
                     </div>
                     <div class="control-group">
-                        <label class="control-label">Finish</label>
+                        <label class="control-label">{{ _("Finish") }}</label>
                         <div class="controls">
                             <select class="input-medium"
                                     data-bind="options: spoolDialog.finishOptions,
@@ -415,7 +412,7 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                             </select>
                             <input type="text"
                                    class="input-medium"
-                                   placeholder="Custom finish"
+                                   placeholder="{{ _('Custom finish') }}"
                                    data-bind="visible: spoolDialog.spoolItemForEditing.finishSelection() === 'custom',
                                                   textInput: spoolDialog.spoolItemForEditing.finishCustomText" />
                         </div>
@@ -425,18 +422,18 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                     <div class="control-group"
                          style="margin-top: 12px"
                          data-bind="visible: spoolDialog.simpleMode() && spoolDialog.isExistingSpool() && pluginSettings.qrCodeEnabled()">
-                        <label class="control-label">QR Label</label>
+                        <label class="control-label">{{ _("QR Label") }}</label>
                         <div class="controls">
                             <a class="btn btn-small"
                                target="_new"
                                data-bind="attr: $root.generateQRCodeImageSourceAttribute(spoolDialog.spoolItemForEditing.databaseId(),
                                                                                              spoolDialog.spoolItemForEditing.displayName(),
-                                                                                             'htmlView')">Preview Label</a>
+                                                                                             'htmlView')">{{ _("Preview Label") }}</a>
                         </div>
                     </div>
                     <div class="control-group no-bottom-gap"
                          data-bind="visible: !spoolDialog.simpleMode()">
-                        <label class="control-label">Flow Rate Compensation<sup>4</sup></label>
+                        <label class="control-label">{{ _("Flow Rate Compensation") }}<sup>4</sup></label>
                         <div class="controls">
                             <div class="input-append">
                                 <input type="number"
@@ -448,13 +445,13 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                 <span class="add-on">%</span>
                             </div>
                             <span class="spm-number-invalid-hint"
-                                  data-bind="visible: spoolDialog.invalidNumberFields().indexOf('flowRateCompensation') !== -1">Please enter a valid number</span>
+                                  data-bind="visible: spoolDialog.invalidNumberFields().indexOf('flowRateCompensation') !== -1">{{ _("Please enter a valid number") }}</span>
                         </div>
                     </div>
 
                     <div class="control-group no-bottom-gap"
                          data-bind="visible: !spoolDialog.simpleMode()">
-                        <label class="control-label">Tool/Bed<sup>4</sup></label>
+                        <label class="control-label">{{ _("Tool/Bed") }}<sup>4</sup></label>
                         <div class="row controls">
                             <div class="input-append">
                                 <input type="number"
@@ -477,13 +474,13 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                 <span class="add-on">°C</span>
                             </div>
                             <span class="spm-number-invalid-hint"
-                                  data-bind="visible: spoolDialog.invalidNumberFields().indexOf('temperature') !== -1 || spoolDialog.invalidNumberFields().indexOf('bedTemperature') !== -1">Please enter a valid number</span>
-                            <span class="help-inline">Effective: <span data-bind="text: spoolDialog.spoolItemForEditing.absoluteTemperature"></span> / <span data-bind="text: spoolDialog.spoolItemForEditing.absoluteBedTemperature"></span> °C</span>
+                                  data-bind="visible: spoolDialog.invalidNumberFields().indexOf('temperature') !== -1 || spoolDialog.invalidNumberFields().indexOf('bedTemperature') !== -1">{{ _("Please enter a valid number") }}</span>
+                            <span class="help-inline">{{ _("Effective:") }} <span data-bind="text: spoolDialog.spoolItemForEditing.absoluteTemperature"></span> / <span data-bind="text: spoolDialog.spoolItemForEditing.absoluteBedTemperature"></span> °C</span>
                         </div>
                     </div>
                     <div class="control-group no-bottom-gap"
                          data-bind="visible: !spoolDialog.simpleMode()">
-                        <label class="control-label">Tool Range<sup>4,7</sup></label>
+                        <label class="control-label">{{ _("Tool Range") }}<sup>4,7</sup></label>
                         <div class="row controls">
                             <div class="input-append">
                                 <input type="number"
@@ -498,20 +495,20 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                        step="1"
                                        min="0"
                                        class="input-mini text-right"
-                                       placeholder="max"
+                                       placeholder="{{ _('max') }}"
                                        data-bind="value: spoolDialog.spoolItemForEditing.maxTemperature,
                                                               numberField: {invalidFields: spoolDialog.invalidNumberFields, key: 'maxTemperature', trackOnly: true}" />
                                 <span class="add-on">°C</span>
                             </div>
                             <span class="spm-number-invalid-hint"
-                                  data-bind="visible: spoolDialog.invalidNumberFields().indexOf('minTemperature') !== -1 || spoolDialog.invalidNumberFields().indexOf('maxTemperature') !== -1">Please enter a valid number</span>
+                                  data-bind="visible: spoolDialog.invalidNumberFields().indexOf('minTemperature') !== -1 || spoolDialog.invalidNumberFields().indexOf('maxTemperature') !== -1">{{ _("Please enter a valid number") }}</span>
                             <span class="spm-number-invalid-hint"
-                                  data-bind="visible: spoolDialog.invalidNumberFields().indexOf('minTemperature') === -1 && spoolDialog.invalidNumberFields().indexOf('maxTemperature') === -1 && !spoolDialog._isTemperatureRangePairValid(spoolDialog.spoolItemForEditing.minTemperature(), spoolDialog.spoolItemForEditing.maxTemperature())">Set both min and max, with min not greater than max</span>
+                                  data-bind="visible: spoolDialog.invalidNumberFields().indexOf('minTemperature') === -1 && spoolDialog.invalidNumberFields().indexOf('maxTemperature') === -1 && !spoolDialog._isTemperatureRangePairValid(spoolDialog.spoolItemForEditing.minTemperature(), spoolDialog.spoolItemForEditing.maxTemperature())">{{ _("Set both min and max, with min not greater than max") }}</span>
                         </div>
                     </div>
                     <div class="control-group no-bottom-gap"
                          data-bind="visible: !spoolDialog.simpleMode()">
-                        <label class="control-label">Bed Range<sup>4,7</sup></label>
+                        <label class="control-label">{{ _("Bed Range") }}<sup>4,7</sup></label>
                         <div class="row controls">
                             <div class="input-append">
                                 <input type="number"
@@ -526,20 +523,20 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                        step="1"
                                        min="0"
                                        class="input-mini text-right"
-                                       placeholder="max"
+                                       placeholder="{{ _('max') }}"
                                        data-bind="value: spoolDialog.spoolItemForEditing.maxBedTemperature,
                                                               numberField: {invalidFields: spoolDialog.invalidNumberFields, key: 'maxBedTemperature', trackOnly: true}" />
                                 <span class="add-on">°C</span>
                             </div>
                             <span class="spm-number-invalid-hint"
-                                  data-bind="visible: spoolDialog.invalidNumberFields().indexOf('minBedTemperature') !== -1 || spoolDialog.invalidNumberFields().indexOf('maxBedTemperature') !== -1">Please enter a valid number</span>
+                                  data-bind="visible: spoolDialog.invalidNumberFields().indexOf('minBedTemperature') !== -1 || spoolDialog.invalidNumberFields().indexOf('maxBedTemperature') !== -1">{{ _("Please enter a valid number") }}</span>
                             <span class="spm-number-invalid-hint"
-                                  data-bind="visible: spoolDialog.invalidNumberFields().indexOf('minBedTemperature') === -1 && spoolDialog.invalidNumberFields().indexOf('maxBedTemperature') === -1 && !spoolDialog._isTemperatureRangePairValid(spoolDialog.spoolItemForEditing.minBedTemperature(), spoolDialog.spoolItemForEditing.maxBedTemperature())">Set both min and max, with min not greater than max</span>
+                                  data-bind="visible: spoolDialog.invalidNumberFields().indexOf('minBedTemperature') === -1 && spoolDialog.invalidNumberFields().indexOf('maxBedTemperature') === -1 && !spoolDialog._isTemperatureRangePairValid(spoolDialog.spoolItemForEditing.minBedTemperature(), spoolDialog.spoolItemForEditing.maxBedTemperature())">{{ _("Set both min and max, with min not greater than max") }}</span>
                         </div>
                     </div>
                     <div class="control-group"
                          data-bind="visible: !spoolDialog.simpleMode()">
-                        <label class="control-label">Enclosure</label>
+                        <label class="control-label">{{ _("Enclosure") }}</label>
                         <div class="controls">
                             <div class="input-append">
                                 <input type="number"
@@ -551,12 +548,12 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                 <span class="add-on">°C</span>
                             </div>
                             <span class="spm-number-invalid-hint"
-                                  data-bind="visible: spoolDialog.invalidNumberFields().indexOf('enclosureTemperature') !== -1">Please enter a valid number</span>
+                                  data-bind="visible: spoolDialog.invalidNumberFields().indexOf('enclosureTemperature') !== -1">{{ _("Please enter a valid number") }}</span>
                         </div>
                     </div>
                     <div class="control-group no-bottom-gap"
                          data-bind="visible: !spoolDialog.simpleMode()">
-                        <label class="control-label">Offset Tool/Bed<sup>5</sup></label>
+                        <label class="control-label">{{ _("Offset Tool/Bed") }}<sup>5</sup></label>
                         <div class="row controls">
                             <div class="input-append">
                                 <input type="number"
@@ -577,12 +574,12 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                 <span class="add-on">°C</span>
                             </div>
                             <span class="spm-number-invalid-hint"
-                                  data-bind="visible: spoolDialog.invalidNumberFields().indexOf('offsetTemperature') !== -1 || spoolDialog.invalidNumberFields().indexOf('offsetBedTemperature') !== -1">Please enter a valid number</span>
+                                  data-bind="visible: spoolDialog.invalidNumberFields().indexOf('offsetTemperature') !== -1 || spoolDialog.invalidNumberFields().indexOf('offsetBedTemperature') !== -1">{{ _("Please enter a valid number") }}</span>
                         </div>
                     </div>
                     <div class="control-group"
                          data-bind="visible: !spoolDialog.simpleMode()">
-                        <label class="control-label">Offset Enclosure<sup>5</sup></label>
+                        <label class="control-label">{{ _("Offset Enclosure") }}<sup>5</sup></label>
                         <div class="controls">
                             <div class="input-append">
                                 <input type="number"
@@ -593,12 +590,12 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                 <span class="add-on">°C</span>
                             </div>
                             <span class="spm-number-invalid-hint"
-                                  data-bind="visible: spoolDialog.invalidNumberFields().indexOf('offsetEnclosureTemperature') !== -1">Please enter a valid number</span>
+                                  data-bind="visible: spoolDialog.invalidNumberFields().indexOf('offsetEnclosureTemperature') !== -1">{{ _("Please enter a valid number") }}</span>
                         </div>
                     </div>
                     <div class="control-group"
                          data-bind="visible: !spoolDialog.simpleMode()">
-                        <label class="control-label">Drying<sup>8</sup></label>
+                        <label class="control-label">{{ _("Drying") }}<sup>8</sup></label>
                         <div class="controls">
                             <div class="input-append">
                                 <input type="number"
@@ -619,7 +616,7 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                 <span class="add-on">h</span>
                             </div>
                             <span class="spm-number-invalid-hint"
-                                  data-bind="visible: spoolDialog.invalidNumberFields().indexOf('dryingTemperature') !== -1 || spoolDialog.invalidNumberFields().indexOf('dryingTime') !== -1">Please enter a valid number</span>
+                                  data-bind="visible: spoolDialog.invalidNumberFields().indexOf('dryingTemperature') !== -1 || spoolDialog.invalidNumberFields().indexOf('dryingTime') !== -1">{{ _("Please enter a valid number") }}</span>
                         </div>
                     </div>
                     {# TD is off by default: it is a niche value (only HueForge and OrcaSlicer's
@@ -640,8 +637,8 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                 <span class="add-on">TD</span>
                             </div>
                             <span class="spm-number-invalid-hint"
-                                  data-bind="visible: spoolDialog.invalidNumberFields().indexOf('td') !== -1">Please enter a valid number</span>
-                            <span class="help-block"><small>Optional. Transmission Distance, used by HueForge and OrcaSlicer: 0.1 (most opaque) to 100 (most transparent). Only Extended and OpenPrintTag tags have a field for it - TigerTag and OpenSpool do not.</small></span>
+                                  data-bind="visible: spoolDialog.invalidNumberFields().indexOf('td') !== -1">{{ _("Please enter a valid number") }}</span>
+                            <span class="help-block"><small>{{ _("Optional. Transmission Distance, used by HueForge and OrcaSlicer: 0.1 (most opaque) to 100 (most transparent). Only Extended and OpenPrintTag tags have a field for it - TigerTag and OpenSpool do not.") }}</small></span>
                         </div>
                     </div>
 
@@ -651,7 +648,7 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                          data-bind="visible: spoolDialog.isExistingSpool() && pluginSettings.qrCodeEnabled() && !spoolDialog.simpleMode()">
                         <div class="row-fluid">
                             <div class="span8">
-                                <label class="control-label">QR Code</label>
+                                <label class="control-label">{{ _("QR Code") }}</label>
                                 <div class="controls">
                                     <div>
                                         <!--                                        <a data-bind="attr: {href: '{{ url_for("index") }}plugin/SpoolManager/generateQRCode/'+spoolDialog.spoolItemForEditing.databaseId()}" target="_new">-->
@@ -663,7 +660,7 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                            target="_new">
                                             <img loading="lazy"
                                                  class="qr-code"
-                                                 alt="QR Code"
+                                                 alt="{{ _('QR Code') }}"
                                                  data-bind="attr: $root.generateQRCodeImageSourceAttribute(spoolDialog.spoolItemForEditing.databaseId(),
                                                                                                                                                             spoolDialog.spoolItemForEditing.displayName())">
                                         </a>
@@ -671,9 +668,9 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                 </div>
                             </div>
                             <div class="span4">
-                                <label>Database ID</label>
+                                <label>{{ _("Database ID") }}</label>
                                 <div>
-                                    <input title="Used for QR-Code generation"
+                                    <input title="{{ _('Used for QR-Code generation') }}"
                                            data-bind="textInput: spoolDialog.spoolItemForEditing.databaseId"
                                            type="text"
                                            class="input-mini text-right"
@@ -741,15 +738,15 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
 -->
                     <div class="control-group" style="margin-bottom: -20px;">
                         <label>
-                            <div><sup>1</sup><small>Mandatory field</small></div>
-                            <div><sup>2</sup><small>Needed for filament usage prediction</small></div>
-                            <div><sup>3</sup><small>See <a href="https://icezaza2543.github.io/SpoolmanDB-Community/"
-                                                           target="newTab">https://icezaza2543.github.io/SpoolmanDB-Community/ (without warranty)</a></small></div>
-                            <div data-bind="visible: !spoolDialog.simpleMode()"><sup>4</sup><small>Not send to the printer</small></div>
-                            <div data-bind="visible: !spoolDialog.simpleMode()"><sup>5</sup><small>Temperature offset enabled via Plugin Settings -> temperature tab</small></div>
-                            <div><sup>6</sup><small>Variant on top of the base material (Silk, Matte, ...). Read from vendor tags; separate from Material so the density lookup and material filter keep working</small></div>
-                            <div data-bind="visible: !spoolDialog.simpleMode()"><sup>7</sup><small>Optional - leave blank to use the single temperature above for both ends of the range</small></div>
-                            <div data-bind="visible: !spoolDialog.simpleMode()"><sup>8</sup><small>Optional - most vendor RFID tags carry these values. Written to Extended, OpenPrintTag and TigerTag tags; OpenSpool has no field for them.</small></div>
+                            <div><sup>1</sup><small>{{ _("Mandatory field") }}</small></div>
+                            <div><sup>2</sup><small>{{ _("Needed for filament usage prediction") }}</small></div>
+                            <div><sup>3</sup><small>{{ _("See") }} <a href="https://icezaza2543.github.io/SpoolmanDB-Community/"
+                                                                      target="newTab">https://icezaza2543.github.io/SpoolmanDB-Community/</a> {{ _("(without warranty)") }}</small></div>
+                            <div data-bind="visible: !spoolDialog.simpleMode()"><sup>4</sup><small>{{ _("Not sent to the printer") }}</small></div>
+                            <div data-bind="visible: !spoolDialog.simpleMode()"><sup>5</sup><small>{{ _("Temperature offset enabled via Plugin Settings → Temperature tab") }}</small></div>
+                            <div><sup>6</sup><small>{{ _("Variant on top of the base material (Silk, Matte, ...). Read from vendor tags; separate from Material so the density lookup and material filter keep working") }}</small></div>
+                            <div data-bind="visible: !spoolDialog.simpleMode()"><sup>7</sup><small>{{ _("Optional - leave blank to use the single temperature above for both ends of the range") }}</small></div>
+                            <div data-bind="visible: !spoolDialog.simpleMode()"><sup>8</sup><small>{{ _("Optional - most vendor RFID tags carry these values. Written to Extended, OpenPrintTag and TigerTag tags; OpenSpool has no field for them.") }}</small></div>
                         </label>
                     </div>
 
@@ -761,44 +758,44 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                             {# Separate date + time inputs: a single datetime-local input reports an empty #}
                             {# value until both parts are filled, silently losing date-only entries on save. #}
                             <div class="control-group no-bottom-gap">
-                                <label class="control-label">Last use</label>
+                                <label class="control-label">{{ _("Last use") }}</label>
                                 <div class="controls">
                                     <input type="date"
-                                           title="Format e.g. 2022-01-12"
-                                           placeholder="YYYY-MM-DD"
+                                           title="{{ _('Format e.g. 2022-01-12') }}"
+                                           placeholder="{{ _('YYYY-MM-DD') }}"
                                            data-bind="value: spoolDialog.spoolItemForEditing.lastUseDateKO" />
                                     <input type="time"
-                                           title="Optional time, defaults to 00:00"
-                                           placeholder="hh:mm"
+                                           title="{{ _('Optional time, defaults to 00:00') }}"
+                                           placeholder="{{ _('hh:mm') }}"
                                            data-bind="value: spoolDialog.spoolItemForEditing.lastUseTimeKO" />
                                 </div>
                             </div>
                             <div class="control-group no-bottom-gap">
-                                <label class="control-label">First use</label>
+                                <label class="control-label">{{ _("First use") }}</label>
                                 <div class="controls">
                                     <input id="spmx-my-firstuse"
                                            type="date"
-                                           title="Format e.g. 2022-01-12"
-                                           placeholder="YYYY-MM-DD"
+                                           title="{{ _('Format e.g. 2022-01-12') }}"
+                                           placeholder="{{ _('YYYY-MM-DD') }}"
                                            data-bind="value: spoolDialog.spoolItemForEditing.firstUseDateKO" />
                                     <input type="time"
-                                           title="Optional time, defaults to 00:00"
-                                           placeholder="hh:mm"
+                                           title="{{ _('Optional time, defaults to 00:00') }}"
+                                           placeholder="{{ _('hh:mm') }}"
                                            data-bind="value: spoolDialog.spoolItemForEditing.firstUseTimeKO" />
                                 </div>
                             </div>
                             <div class="control-group no-bottom-gap">
-                                <label class="control-label">Purchased on</label>
+                                <label class="control-label">{{ _("Purchased on") }}</label>
                                 <div class="controls">
                                     <input type="date"
-                                           title="Format e.g. 2022-01-12"
-                                           placeholder="YYYY-MM-DD"
+                                           title="{{ _('Format e.g. 2022-01-12') }}"
+                                           placeholder="{{ _('YYYY-MM-DD') }}"
                                            pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}"
                                            data-bind="value: spoolDialog.spoolItemForEditing.purchasedOnKO" />
                                 </div>
                             </div>
                             <div class="control-group no-bottom-gap">
-                                <label class="control-label">Purchased from</label>
+                                <label class="control-label">{{ _("Purchased from") }}</label>
                                 <div class="controls">
                                     <input type="text"
                                            class="input-xlarge text-left"
@@ -806,7 +803,7 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                 </div>
                             </div>
                             <div class="control-group">
-                                <label class="control-label">Cost</label>
+                                <label class="control-label">{{ _("Cost") }}</label>
                                 <div class="controls">
                                     <div class="input-append">
                                         <input type="number"
@@ -819,7 +816,7 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                               data-bind="text: pluginSettings.currencySymbol">€</span>
                                     </div>
                                     <span class="spm-number-invalid-hint"
-                                          data-bind="visible: spoolDialog.invalidNumberFields().indexOf('cost') !== -1">Please enter a valid number</span>
+                                          data-bind="visible: spoolDialog.invalidNumberFields().indexOf('cost') !== -1">{{ _("Please enter a valid number") }}</span>
                                 </div>
                             </div>
                             {# Serial number and Batchnumber: both identify the physical spool
@@ -830,7 +827,7 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                  style="margin-top: 24px"
                                  data-bind="visible: !spoolDialog.simpleMode()">
                                 <!-- "Serialnumber" -> "Serial number" label fix by @mdziekon, adopted via PR #44 (commit 642bea0). -->
-                                <label class="control-label">Serial number</label>
+                                <label class="control-label">{{ _("Serial number") }}</label>
                                 <div class="controls">
                                     <input data-bind="textInput: spoolDialog.spoolItemForEditing.code"
                                            type="text"
@@ -839,9 +836,9 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                             </div>
                             <div class="control-group"
                                  data-bind="visible: !spoolDialog.simpleMode()">
-                                <label class="control-label">Batchnumber</label>
+                                <label class="control-label">{{ _("Batchnumber") }}</label>
                                 <div class="controls">
-                                    <input title="Manufacturer batch/lot number, shared by spools of the same production batch"
+                                    <input title="{{ _('Manufacturer batch/lot number, shared by spools of the same production batch') }}"
                                            data-bind="textInput: spoolDialog.spoolItemForEditing.batchNumber"
                                            type="text"
                                            class="input-large" />
@@ -863,7 +860,7 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                             <div class="control-group no-bottom-gap"
                                  data-bind="visible: !spoolDialog.simpleMode()">
                                 <label for="spmx-driven-scope" class="control-label">
-                                    <h5>Auto calculation for:</h5>
+                                    <h5>{{ _("Auto calculation for:") }}</h5>
                                 </label>
                                 <div class="controls">
                                     <select id="spmx-driven-scope"
@@ -876,19 +873,19 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                     </select>
                                 </div>
                                 <div style="text-align: center;">
-                                    <small class="text-info">Auto calculation prevents editing.</small>
+                                    <small class="text-info">{{ _("Auto calculation prevents editing.") }}</small>
                                 </div>
                             </div>
-                            <h5>Filament Amount <small>(Without Spool)</small></h5>
+                            <h5>{{ _("Filament Amount") }} <small>{{ _("(Without Spool)") }}</small></h5>
                             <p data-bind="visible: !spoolDialog.areDensityAndDiameterValid()">
                                 <small class="text-error">
-                                    For automatic g to mm conversions, please enter <b>Density</b> and <b>Diameter</b>!
+                                    {{ _("For automatic g to mm conversions, please enter <b>Density</b> and <b>Diameter</b>!") }}
                                 </small>
                             </p>
                             <div class="control-group no-bottom-gap"
                                  data-bind="visible: !spoolDialog.hideDetailedWeights()">
                                 <label for="spmx-total-weight"
-                                       class="control-label">Initial <sup>2</sup></label>
+                                       class="control-label">{{ _("Initial") }} <sup>2</sup></label>
                                 <div class="controls">
                                     <div class="input-append">
                                         <input id="spmx-total-weight"
@@ -915,11 +912,11 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                     </div>
                                 </div>
                                 <span class="spm-number-invalid-hint"
-                                      data-bind="visible: spoolDialog.invalidNumberFields().indexOf('totalWeight') !== -1 || spoolDialog.invalidNumberFields().indexOf('totalLength') !== -1">Please enter a valid number</span>
+                                      data-bind="visible: spoolDialog.invalidNumberFields().indexOf('totalWeight') !== -1 || spoolDialog.invalidNumberFields().indexOf('totalLength') !== -1">{{ _("Please enter a valid number") }}</span>
                             </div>
                             <div class="control-group no-bottom-gap"
                                  data-bind="visible: !spoolDialog.hideDetailedWeights()">
-                                <label for="spmx-usedWeight" class="control-label">Used <small data-bind="visible: !isNaN(spoolDialog.spoolItemForEditing.usedPercentage())">(<span data-bind="text: spoolDialog.spoolItemForEditing.usedPercentage"></span>%)</small></label>
+                                <label for="spmx-usedWeight" class="control-label">{{ _("Used") }} <small data-bind="visible: !isNaN(spoolDialog.spoolItemForEditing.usedPercentage())">(<span data-bind="text: spoolDialog.spoolItemForEditing.usedPercentage"></span>%)</small></label>
                                 <div class="controls">
                                     <div class="input-append">
                                         <input id="spmx-usedWeight"
@@ -946,10 +943,10 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                     </span>
                                 </div>
                                 <span class="spm-number-invalid-hint"
-                                      data-bind="visible: spoolDialog.invalidNumberFields().indexOf('usedWeight') !== -1 || spoolDialog.invalidNumberFields().indexOf('usedLength') !== -1">Please enter a valid number</span>
+                                      data-bind="visible: spoolDialog.invalidNumberFields().indexOf('usedWeight') !== -1 || spoolDialog.invalidNumberFields().indexOf('usedLength') !== -1">{{ _("Please enter a valid number") }}</span>
                             </div>
                             <div class="control-group">
-                                <label for="spmx-remainingWeight" class="control-label">Remaining <small data-bind="visible: !isNaN(spoolDialog.spoolItemForEditing.remainingPercentage())">(<span data-bind="text: spoolDialog.spoolItemForEditing.remainingPercentage"></span>%)</small></label>
+                                <label for="spmx-remainingWeight" class="control-label">{{ _("Remaining") }} <small data-bind="visible: !isNaN(spoolDialog.spoolItemForEditing.remainingPercentage())">(<span data-bind="text: spoolDialog.spoolItemForEditing.remainingPercentage"></span>%)</small></label>
                                 <div class="controls">
                                     <span class="input-append">
                                         <input id="spmx-remainingWeight"
@@ -980,10 +977,10 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                         </div>
 
                         <div data-bind="visible: !spoolDialog.hideDetailedWeights()">
-                            <h5>Spool Weight <small>(Without Filament)</small></h5>
+                            <h5>{{ _("Spool Weight") }} <small>{{ _("(Without Filament)") }}</small></h5>
                             <div class="control-group no-bottom-gap">
                                 <label for="spmx-spool-weight"
-                                       class="control-label">Empty Spool Weight</label>
+                                       class="control-label">{{ _("Empty Spool Weight") }}</label>
                                 <div class="controls">
                                     <div class="input-append">
                                         <input id="spmx-spool-weight"
@@ -999,15 +996,15 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                     </div>
                                 </div>
                                 <span class="spm-number-invalid-hint"
-                                      data-bind="visible: spoolDialog.invalidNumberFields().indexOf('spoolWeight') !== -1">Please enter a valid number</span>
+                                      data-bind="visible: spoolDialog.invalidNumberFields().indexOf('spoolWeight') !== -1">{{ _("Please enter a valid number") }}</span>
                             </div>
                         </div>
 
                         <div data-bind="visible: !spoolDialog.hideDetailedWeights()">
-                            <h5>Combined Weight <small>(Spool + Filament)</small></h5>
+                            <h5>{{ _("Combined Weight") }} <small>{{ _("(Spool + Filament)") }}</small></h5>
                             <div class="control-group no-bottom-gap"
                                  data-bind="css: {error: !spoolDialog.isTotalCombinedWeightPresent()}">
-                                <label class="control-label">Initial total <sup>1</sup></label>
+                                <label class="control-label">{{ _("Initial total") }} <sup>1</sup></label>
                                 <div class="controls">
                                     <span class="input-append">
                                         <input type="number"
@@ -1022,10 +1019,10 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                     </span>
                                 </div>
                                 <span class="spm-number-invalid-hint"
-                                      data-bind="visible: spoolDialog.invalidNumberFields().indexOf('totalCombinedWeight') !== -1">Please enter a valid number</span>
+                                      data-bind="visible: spoolDialog.invalidNumberFields().indexOf('totalCombinedWeight') !== -1">{{ _("Please enter a valid number") }}</span>
                             </div>
                             <div class="control-group">
-                                <label class="control-label">Remaining</label>
+                                <label class="control-label">{{ _("Remaining") }}</label>
                                 <div class="controls">
                                     <span class="input-append">
                                         <input type="number"
@@ -1040,7 +1037,7 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                     </span>
                                 </div>
                                 <span class="spm-number-invalid-hint"
-                                      data-bind="visible: spoolDialog.invalidNumberFields().indexOf('remainingCombinedWeight') !== -1">Please enter a valid number</span>
+                                      data-bind="visible: spoolDialog.invalidNumberFields().indexOf('remainingCombinedWeight') !== -1">{{ _("Please enter a valid number") }}</span>
                             </div>
                         </div>
 
@@ -1051,19 +1048,19 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                         <div data-bind="visible: spoolDialog.isOctoScaleEnabled">
                             <h5>OctoScale</h5>
                             <div class="control-group">
-                                <label class="control-label">Weigh</label>
+                                <label class="control-label">{{ _("Weigh") }}</label>
                                 <div class="controls">
                                     <button type="button"
                                             class="btn btn-small"
                                             data-bind="click: spoolDialog.toggleOctoScaleWeighing, enable: spoolDialog.octoScaleWeighing.canWeigh">
                                         <i class="fas"
                                            data-bind="css: spoolDialog.octoScaleWeighing.isActive() ? 'fa-stop' : 'fa-play'"></i>
-                                        <span data-bind="text: spoolDialog.octoScaleWeighing.isActive() ? 'Stop' : 'Read weight'"></span>
+                                        <span data-bind="text: spoolDialog.octoScaleWeighing.isActive() ? '{{ _('Stop')|esq }}' : '{{ _('Read weight')|esq }}'"></span>
                                     </button>
                                     <button type="button"
                                             class="btn btn-small"
                                             data-bind="click: spoolDialog.octoScaleWeighing.tare,
-                                                           enable: spoolDialog.octoScaleWeighing.canWeigh() && spoolDialog.octoScaleWeighing.isActive() && !spoolDialog.octoScaleWeighing.isTaring()">Tare</button>
+                                                           enable: spoolDialog.octoScaleWeighing.canWeigh() && spoolDialog.octoScaleWeighing.isActive() && !spoolDialog.octoScaleWeighing.isTaring()">{{ _("Tare") }}</button>
                                     <span style="margin-left: 10px;
                                                  font-size: 15px"
                                           data-bind="text: spoolDialog.octoScaleWeighing.currentWeightText"></span>
@@ -1072,18 +1069,18 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                     <span class="help-block"
                                           style="margin-bottom: 2px;
                                                  margin-top: 6px">
-                                        <small>Use the reading as:</small>
+                                        <small>{{ _("Use the reading as:") }}</small>
                                     </span>
                                     <button type="button"
                                             class="btn btn-small btn-primary"
-                                            title="The spool is full - store this as its initial total weight"
+                                            title="{{ _('The spool is full - store this as its initial total weight') }}"
                                             data-bind="click: spoolDialog.applyMeasuredAsTotalWeight,
-                                                           enable: spoolDialog.octoScaleWeighing.hasReading">Total weight</button>
+                                                           enable: spoolDialog.octoScaleWeighing.hasReading">{{ _("Total weight") }}</button>
                                     <button type="button"
                                             class="btn btn-small btn-primary"
-                                            title="The spool is partly used - work out how much filament is left"
+                                            title="{{ _('The spool is partly used - work out how much filament is left') }}"
                                             data-bind="click: spoolDialog.applyMeasuredAsRemainingWeight,
-                                                           enable: spoolDialog.octoScaleWeighing.hasReading() && spoolDialog.canApplyAsRemaining()">Remaining weight</button>
+                                                           enable: spoolDialog.octoScaleWeighing.hasReading() && spoolDialog.canApplyAsRemaining()">{{ _("Remaining weight") }}</button>
                                     <span class="help-block"
                                           style="margin-bottom: 0"
                                           data-bind="visible: spoolDialog.measuredRemainingPreview">
@@ -1121,14 +1118,14 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                         <small>
                                             <i class="fas fa-info-circle"></i> <span data-bind="text: spoolDialog.octoScaleWeighing.firmwareUnverifiedReason"></span>
                                             <a href="#"
-                                               data-bind="click: spoolDialog.octoScaleWeighing.recheckFirmware, visible: !spoolDialog.octoScaleWeighing.firmwareChecking()">Re-check</a>
+                                               data-bind="click: spoolDialog.octoScaleWeighing.recheckFirmware, visible: !spoolDialog.octoScaleWeighing.firmwareChecking()">{{ _("Re-check") }}</a>
                                             <span data-bind="visible: spoolDialog.octoScaleWeighing.firmwareChecking"><i class="fas fa-spinner fa-spin"></i></span>
                                         </small>
                                     </span>
                                 </div>
                             </div>
                             <div class="control-group">
-                                <label class="control-label">NFC tag</label>
+                                <label class="control-label">{{ _("NFC tag") }}</label>
                                 <div class="controls">
                                     {# A new, unsaved spool has no database id yet, so writing is pointless - but reading a
                                            vendor tag to prefill the form is still useful right away (issue: RFID import was
@@ -1137,19 +1134,19 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                         <button type="button"
                                                 class="btn btn-small"
                                                 data-bind="click: spoolDialog.startTagReading, visible: !spoolDialog.octoScaleTagWriter.isActive()">
-                                            <i class="fas fa-tag"></i> Read NFC tag
+                                            <i class="fas fa-tag"></i> {{ _("Read NFC tag") }}
                                         </button>
                                         <span class="help-block"
                                               style="margin-bottom: 0"
                                               data-bind="visible: !spoolDialog.octoScaleTagWriter.isActive()">
-                                            <small>Save the spool to write a tag - reading to prefill the form works already.</small>
+                                            <small>{{ _("Save the spool to write a tag - reading to prefill the form works already.") }}</small>
                                         </span>
                                     </span>
                                     <span data-bind="visible: spoolDialog.isExistingSpool">
                                         <button type="button"
                                                 class="btn btn-small"
                                                 data-bind="click: spoolDialog.startTagWriting, visible: !spoolDialog.octoScaleTagWriter.isActive()">
-                                            <i class="fas fa-tag"></i> Manage NFC tag
+                                            <i class="fas fa-tag"></i> {{ _("Manage NFC tag") }}
                                         </button>
                                     </span>
                                     <span data-bind="visible: spoolDialog.octoScaleTagWriter.isActive">
@@ -1163,7 +1160,7 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                                     data-bind="click: spoolDialog.readTagWithCurrentSpool, enable: spoolDialog.octoScaleTagWriter.canReadTag">
                                                 <i class="fas fa-spinner fa-spin"
                                                    data-bind="visible: spoolDialog.octoScaleTagWriter.isReadingTag"></i>
-                                                Read tag
+                                                {{ _("Read tag") }}
                                             </button>
                                         </span>
                                         <span data-bind="visible: spoolDialog.isExistingSpool">
@@ -1172,15 +1169,15 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                                     data-bind="click: spoolDialog.writeTagWithConfirmation, enable: spoolDialog.octoScaleTagWriter.canAttemptWrite">
                                                 <i class="fas fa-spinner fa-spin"
                                                    data-bind="visible: spoolDialog.octoScaleTagWriter.isWriting"></i>
-                                                Write tag
+                                                {{ _("Write tag") }}
                                             </button>
                                         </span>
                                         <button type="button"
                                                 class="btn btn-small"
-                                                data-bind="click: spoolDialog.stopTagWriting">Cancel</button>
+                                                data-bind="click: spoolDialog.stopTagWriting">{{ _("Cancel") }}</button>
                                         <div style="margin-top: 4px"
                                              data-bind="visible: !spoolDialog.octoScaleTagWriter.tagPresent()">
-                                            <i class="fas fa-spinner fa-spin"></i> <small>Place a tag on the reader...</small>
+                                            <i class="fas fa-spinner fa-spin"></i> <small>{{ _("Place a tag on the reader...") }}</small>
                                         </div>
                                         {# Firmware state of the reader itself. Too old blocks the buttons above;
                                                unverified blocks nothing and only explains the silence. #}
@@ -1195,19 +1192,19 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                             <small>
                                                 <i class="fas fa-info-circle"></i> <span data-bind="text: spoolDialog.octoScaleTagWriter.firmwareUnverifiedReason"></span>
                                                 <a href="#"
-                                                   data-bind="click: spoolDialog.octoScaleTagWriter.recheckFirmware, visible: !spoolDialog.octoScaleTagWriter.firmwareChecking()">Re-check</a>
+                                                   data-bind="click: spoolDialog.octoScaleTagWriter.recheckFirmware, visible: !spoolDialog.octoScaleTagWriter.firmwareChecking()">{{ _("Re-check") }}</a>
                                                 <span data-bind="visible: spoolDialog.octoScaleTagWriter.firmwareChecking"><i class="fas fa-spinner fa-spin"></i></span>
                                             </small>
                                         </div>
                                         <div style="margin-top: 4px"
                                              data-bind="visible: spoolDialog.octoScaleTagWriter.tagPresent">
-                                            <i class="fas fa-check text-success"></i> <small>Tag detected<!--
+                                            <i class="fas fa-check text-success"></i> <small>{{ _("Tag detected") }}<!--
                                                 --><span data-bind="visible: spoolDialog.octoScaleTagWriter.chipLabel">: <span data-bind="text: spoolDialog.octoScaleTagWriter.chipLabel"></span></span></small>
                                         </div>
                                         <span class="help-block"
                                               style="margin-bottom: 0"
                                               data-bind="visible: spoolDialog.isExistingSpool() && spoolDialog.octoScaleTagWriter.tagPresent() && spoolDialog.octoScaleTagWriter.hasExtendedData() && !spoolDialog.octoScaleTagWriter.isOwnSpoolTag()">
-                                            <small class="text-warning"><i class="fas fa-info-circle"></i> This tag already carries extended data (material/color/weights) which will be overwritten.</small>
+                                            <small class="text-warning"><i class="fas fa-info-circle"></i> {{ _("This tag already carries extended data (material/color/weights) which will be overwritten.") }}</small>
                                         </span>
                                         {# Proactive check for TigerTag only (see checkTigerTagResolution in
                                                SpoolManager-OctoScale.js) - lets the user know before writing that the
@@ -1227,20 +1224,20 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                         <span class="help-block"
                                               style="margin-bottom: 0"
                                               data-bind="visible: spoolDialog.hasUnsavedChanges">
-                                            <small class="text-warning"><i class="fas fa-exclamation-triangle"></i> This spool has unsaved changes. They are saved first when you write the tag.</small>
+                                            <small class="text-warning"><i class="fas fa-exclamation-triangle"></i> {{ _("This spool has unsaved changes. They are saved first when you write the tag.") }}</small>
                                         </span>
                                         <!-- ko if: spoolDialog.isExistingSpool() && spoolDialog.octoScaleTagWriter.tagPresent() && spoolDialog.octoScaleTagWriter.isOwnSpoolTag() -->
                                         <span class="help-block"
                                               style="margin-bottom: 0"
                                               data-bind="visible: spoolDialog.octoScaleTagWriter.tagValueDiff().length > 0">
-                                            <small class="text-warning"><i class="fas fa-info-circle"></i> This tag already belongs to this spool. Writing will update it as follows:</small>
+                                            <small class="text-warning"><i class="fas fa-info-circle"></i> {{ _("This tag already belongs to this spool. Writing will update it as follows:") }}</small>
                                             <table class="table table-condensed"
                                                    style="margin: 4px 0 0 0">
                                                 <thead>
                                                     <tr>
-                                                        <th style="padding: 2px 8px 2px 0; border: none;"><small>Field</small></th>
-                                                        <th style="padding: 2px 8px; border: none;"><small>On tag</small></th>
-                                                        <th style="padding: 2px 0; border: none;"><small>In database</small></th>
+                                                        <th style="padding: 2px 8px 2px 0; border: none;"><small>{{ _("Field") }}</small></th>
+                                                        <th style="padding: 2px 8px; border: none;"><small>{{ _("On tag") }}</small></th>
+                                                        <th style="padding: 2px 0; border: none;"><small>{{ _("In database") }}</small></th>
                                                     </tr>
                                                 </thead>
                                                 <tbody data-bind="foreach: spoolDialog.octoScaleTagWriter.tagValueDiff">
@@ -1261,7 +1258,7 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                         <span class="help-block text-success"
                                               style="margin-bottom: 0"
                                               data-bind="visible: spoolDialog.octoScaleTagWriter.tagValueDiff().length === 0">
-                                            <small><i class="fas fa-check"></i> This tag already belongs to this spool and is up to date.</small>
+                                            <small><i class="fas fa-check"></i> {{ _("This tag already belongs to this spool and is up to date.") }}</small>
                                         </span>
                                         <!-- /ko -->
                                         <!-- Reading takes a moment on the device, so say so rather than leaving the
@@ -1269,7 +1266,7 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                         <span class="help-block"
                                               style="margin-bottom: 0"
                                               data-bind="visible: spoolDialog.octoScaleTagWriter.isReadingTag">
-                                            <small><i class="fas fa-spinner fa-spin"></i> Reading the tag - please leave it on the reader...</small>
+                                            <small><i class="fas fa-spinner fa-spin"></i> {{ _("Reading the tag - please leave it on the reader...") }}</small>
                                         </span>
                                         <span class="help-block"
                                               style="margin-bottom: 0"
@@ -1283,8 +1280,7 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                         <!-- ko if: !spoolDialog.isExistingSpool() && spoolDialog.octoScaleTagWriter.readTagResult() != null && spoolDialog.octoScaleTagWriter.readTagResult().parsed === true -->
                                         <span class="help-block" style="margin-bottom: 0">
                                             <small class="text-success"><i class="fas fa-check"></i>
-                                                Recognized as <strong data-bind="text: spoolDialog.octoScaleTagWriter.readTagResult().parserLabel"></strong>.
-                                                These values can be copied into the form:
+                                                {{ _('Recognized as <strong data-bind="text: spoolDialog.octoScaleTagWriter.readTagResult().parserLabel"></strong>. These values can be copied into the form:') }}
                                             </small>
                                             <table class="table table-condensed"
                                                    style="margin: 4px 0 0 0">
@@ -1301,29 +1297,27 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                             </table>
                                             <button type="button"
                                                     class="btn btn-mini btn-primary"
-                                                    data-bind="click: spoolDialog.applyReadTagValues">Use these values</button>
+                                                    data-bind="click: spoolDialog.applyReadTagValues">{{ _("Use these values") }}</button>
                                             <button type="button"
                                                     class="btn btn-mini"
                                                     style="margin-left: 6px"
-                                                    data-bind="click: spoolDialog.octoScaleTagWriter.clearReadTagResult">Discard</button>
+                                                    data-bind="click: spoolDialog.octoScaleTagWriter.clearReadTagResult">{{ _("Discard") }}</button>
                                         </span>
                                         <!-- /ko -->
                                         <span class="help-block text-success"
                                               style="margin-bottom: 0"
                                               data-bind="visible: spoolDialog.octoScaleTagWriter.writeSucceeded">
-                                            <small><i class="fas fa-check"></i> Tag written and verified<!--
+                                            <small><i class="fas fa-check"></i> {{ _("Tag written and verified") }}<!--
                                                     --><span data-bind="visible: spoolDialog.octoScaleTagWriter.writeFormatUsed"> (<span data-bind="text: spoolDialog.octoScaleTagWriter.writeFormatUsed"></span>)</span>.</small>
                                             <!-- ko if: spoolDialog.octoScaleTagWriter.writeUnsupportedFieldLabels().length > 0 -->
                                             <br>
                                             <small class="text-warning"><i class="fas fa-info-circle"></i>
-                                                The <span data-bind="text: spoolDialog.octoScaleTagWriter.writeFormatUsed"></span> format cannot store these values:
-                                                <span data-bind="text: spoolDialog.octoScaleTagWriter.writeUnsupportedFieldLabels().join(', ')"></span>.
-                                                They stay in SpoolManager - a bigger tag would not help, only a different format would.
+                                                {{ _('The <span data-bind="text: spoolDialog.octoScaleTagWriter.writeFormatUsed"></span> format cannot store these values: <span data-bind="text: spoolDialog.octoScaleTagWriter.writeUnsupportedFieldLabels().join(\', \')"></span>. They stay in SpoolManager - a bigger tag would not help, only a different format would.') }}
                                             </small>
                                             <!-- /ko -->
                                             <!-- ko if: spoolDialog.octoScaleTagWriter.writeDroppedFields().length > 0 -->
                                             <br>
-                                            <small class="text-warning"><i class="fas fa-exclamation-triangle"></i> Some fields did not fit on the tag and were left out: <span data-bind="text: spoolDialog.octoScaleTagWriter.writeDroppedFields().join(', ')"></span></small>
+                                            <small class="text-warning"><i class="fas fa-exclamation-triangle"></i> {{ _("Some fields did not fit on the tag and were left out:") }} <span data-bind="text: spoolDialog.octoScaleTagWriter.writeDroppedFields().join(', ')"></span></small>
                                             <!-- /ko -->
                                             <!-- ko if: spoolDialog.octoScaleTagWriter.writeWarning() -->
                                             <br>
@@ -1337,24 +1331,24 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                             <!-- ko if: spoolDialog.octoScaleTagWriter.teachInResult() -->
                                             <!-- ko if: spoolDialog.octoScaleTagWriter.teachInResult().taught -->
                                             <br>
-                                            <small><i class="fas fa-id-card"></i> Spool taught in for this tag (key <span data-bind="text: spoolDialog.octoScaleTagWriter.teachInResult().rfidTagKey"></span>).</small>
+                                            <small><i class="fas fa-id-card"></i> {{ _('Spool taught in for this tag (key <span data-bind="text: spoolDialog.octoScaleTagWriter.teachInResult().rfidTagKey"></span>).') }}</small>
                                             <!-- /ko -->
                                             <!-- ko if: spoolDialog.octoScaleTagWriter.teachInResult().reason === 'existingKeyDiffers' -->
                                             <br>
-                                            <small class="text-warning"><i class="fas fa-exclamation-triangle"></i> This spool already has a different tag key assigned.
+                                            <small class="text-warning"><i class="fas fa-exclamation-triangle"></i> {{ _("This spool already has a different tag key assigned.") }}
                                                 <button type="button"
                                                         class="btn btn-mini btn-warning"
                                                         style="margin-left: 6px"
-                                                        data-bind="click: spoolDialog.octoScaleTagWriter.forceTeachRfidTagKey">Assign anyway</button>
+                                                        data-bind="click: spoolDialog.octoScaleTagWriter.forceTeachRfidTagKey">{{ _("Assign anyway") }}</button>
                                             </small>
                                             <!-- /ko -->
                                             <!-- ko if: spoolDialog.octoScaleTagWriter.teachInResult().reason === 'collision' -->
                                             <br>
-                                            <small class="text-warning"><i class="fas fa-exclamation-triangle"></i> This tag's key is already assigned to <span data-bind="text: spoolDialog.octoScaleTagWriter.teachInResult().conflictingSpoolDisplayName || ('spool id ' + spoolDialog.octoScaleTagWriter.teachInResult().conflictingSpoolId)"></span>.
+                                            <small class="text-warning"><i class="fas fa-exclamation-triangle"></i> {{ _("This tag's key is already assigned to <span data-bind=\"text: spoolDialog.octoScaleTagWriter.teachInResult().conflictingSpoolDisplayName || ('spool id ' + spoolDialog.octoScaleTagWriter.teachInResult().conflictingSpoolId)\"></span>.") }}
                                                 <button type="button"
                                                         class="btn btn-mini btn-warning"
                                                         style="margin-left: 6px"
-                                                        data-bind="click: spoolDialog.octoScaleTagWriter.forceTeachRfidTagKey">Assign anyway</button>
+                                                        data-bind="click: spoolDialog.octoScaleTagWriter.forceTeachRfidTagKey">{{ _("Assign anyway") }}</button>
                                             </small>
                                             <!-- /ko -->
                                             <!-- /ko -->
@@ -1407,11 +1401,11 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                             class="btn btn-danger"
                             data-bind="visible: spoolDialog.isExistingSpool,
                                                                             disable: printerStateViewModel.isPrinting() || spoolDialog.isLoadedInTool(),
-                                                                            click: spoolDialog.deleteSpoolItem"><i class="fa fa-trash-o"></i> Delete</button>
+                                                                            click: spoolDialog.deleteSpoolItem"><i class="fa fa-trash-o"></i> {{ _("Delete") }}</button>
                     <button type="button"
                             class="btn btn-warning"
                             data-bind="visible: spoolDialog.isExistingSpool,
-                                                                             click: spoolDialog.copySpoolItem"><i class="fa fa-copy"></i> Copy</button>
+                                                                             click: spoolDialog.copySpoolItem"><i class="fa fa-copy"></i> {{ _("Copy") }}</button>
                     <!-- ko if: spoolDialog.spoolItemForEditing.databaseId -->
                     <!-- "Select for printing" dropdown/button adapted from mdziekon/OctoPrint-SpoolManager PR #29 (GH-24): -->
                     <!-- dropup listing every tool when >1, single direct button when exactly 1 tool. -->
@@ -1423,7 +1417,7 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                            data-toggle="dropdown"
                            href="#"
                            data-bind="css: {disabled: spoolDialog.spoolItemForEditing.selectedFromQRCode()}">
-                            <i class="fa fa-print"></i> Select for printing...
+                            <i class="fa fa-print"></i> {{ _("Select for printing...") }}
                             <span class="caret"></span>
                         </a>
                         <ul class="dropdown-menu"
@@ -1432,7 +1426,7 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                                 <a tabindex="-1"
                                    href="#"
                                    data-bind="click: function () { $parent.spoolDialog.selectSpoolItemForPrintingOnTool({ toolIdx: $data }); }">
-                                    Tool #<span data-bind="text: $data"></span>
+                                    {{ _('Tool #<span data-bind="text: $data"></span>') }}
                                 </a>
                             </li>
                         </ul>
@@ -1443,29 +1437,29 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                             type="button"
                             data-bind="click: function () { spoolDialog.selectSpoolItemForPrintingOnTool({ toolIdx: spoolDialog.allToolIndices()[0] }); },
                                            enable: !spoolDialog.spoolItemForEditing.selectedFromQRCode()">
-                        <i class="fa fa-print"></i> Select for printing (tool #<span data-bind="text: spoolDialog.allToolIndices()[0]"></span>)
+                        <i class="fa fa-print"></i> {{ _('Select for printing (tool #<span data-bind="text: spoolDialog.allToolIndices()[0]"></span>)') }}
                     </button>
                     <!-- /ko -->
                     <!-- /ko -->
                     <button class="btn btn-info"
                             data-bind="visible: spoolDialog.isExistingSpool()==false,
                                                             click: spoolDialog.selectAndCopyTemplateSpool"
-                            style="text-align:right">Copy from Template...</button>
+                            style="text-align:right">{{ _("Copy from Template...") }}</button>
 
                     <div data-bind="visible: printerStateViewModel.isPrinting()"
                          class="muted"
                          style="margin-top: 10px">
-                        <small>Deletion during printing is not possible</small>
+                        <small>{{ _("Deletion during printing is not possible") }}</small>
                     </div>
                     <div data-bind="visible: spoolDialog.isLoadedInTool() &amp;&amp; !printerStateViewModel.isPrinting()"
                          class="muted"
                          style="margin-top: 10px">
-                        <small>Spool is loaded into a tool and cannot be deleted</small>
+                        <small>{{ _("Spool is loaded into a tool and cannot be deleted") }}</small>
                     </div>
                     <div data-bind="visible: spoolDialog.spoolItemForEditing.selectedFromQRCode()"
                          class="muted"
                          style="margin-top: 10px">
-                        <small>Already selected via QR code</small>
+                        <small>{{ _("Already selected via QR code") }}</small>
                     </div>
 
                 </span>
@@ -1473,11 +1467,13 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                     <!--                        data-bind="click: spoolDialog.closeSpoolItemDialog"-->
                     <span class="spm-save-blocked-hint"
                           data-bind="visible: spoolDialog.invalidNumberFields().length > 0,
-                                                                    attr: {title: 'Invalid value in: ' + spoolDialog.invalidNumberFieldsLabel()}">Invalid number entered</span>
-                    <button type="button" class="btn" data-dismiss="modal">Close</button>
+                                                                    attr: {title: 'Invalid value in: ' + spoolDialog.invalidNumberFieldsLabel()}">{{ _("Invalid number entered") }}</span>
+                    <button type="button"
+                            class="btn"
+                            data-dismiss="modal">{{ _("Close") }}</button>
                     <button type="button"
                             class="btn btn-primary"
-                            data-bind="enable: spoolDialog.isFormValidForSubmit(), click: spoolDialog.saveSpoolItem">Save</button>
+                            data-bind="enable: spoolDialog.isFormValidForSubmit(), click: spoolDialog.saveSpoolItem">{{ _("Save") }}</button>
                 </span>
             </div>
         </div>
@@ -1489,7 +1485,7 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
 <div id="spmx-dialog_template_spool_selection" class="modal hide fade">
     <div class="modal-header">
         <a href="#" class="close" data-dismiss="modal" aria-hidden="true">×</a>
-        <h3 class="modal-title">Select Template Spool</h3>
+        <h3 class="modal-title">{{ _("Select Template Spool") }}</h3>
     </div>
     <div class="modal-body">
         <spmx-select-spool-table params="allSpoolsKOArray: spoolDialog.templateSpools,
@@ -1503,7 +1499,7 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
         <button type="button"
                 class="btn"
                 data-dismiss="modal"
-                aria-hidden="true">Close</button>
+                aria-hidden="true">{{ _("Close") }}</button>
     </div>
 </div>
 
@@ -1511,22 +1507,22 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
 <div id="dialog_simplemode_warning" class="modal hide fade">
     <div class="modal-header">
         <a href="#" class="close" data-dismiss="modal" aria-hidden="true">×</a>
-        <h3 class="modal-title"><i class="fas fa-exclamation-triangle spm-dialog-icon-warning"></i>&nbsp; Hidden fields in Simple view</h3>
+        <h3 class="modal-title"><i class="fas fa-exclamation-triangle spm-dialog-icon-warning"></i>&nbsp; {{ _("Hidden fields in Simple view") }}</h3>
     </div>
     <div class="modal-body">
-        <p>This template contains data in fields that are <strong>not shown</strong> in the Simple view:</p>
+        <p>{{ _("This template contains data in fields that are <strong>not shown</strong> in the Simple view:") }}</p>
         <ul data-bind="foreach: spoolDialog.simpleModeHiddenFieldsWithData">
             <li data-bind="text: $data"></li>
         </ul>
-        <p><small class="text-info">The data is kept and saved either way — switching to the Full view only makes these fields visible so you can review or edit them.</small></p>
+        <p><small class="text-info">{{ _("The data is kept and saved either way — switching to the Full view only makes these fields visible so you can review or edit them.") }}</small></p>
     </div>
     <div class="modal-footer">
         <button type="button"
                 class="btn"
-                data-bind="click: spoolDialog.stayInSimpleViewFromWarning">Stay in Simple view</button>
+                data-bind="click: spoolDialog.stayInSimpleViewFromWarning">{{ _("Stay in Simple view") }}</button>
         <button type="button"
                 class="btn btn-primary"
-                data-bind="click: spoolDialog.switchToFullViewFromWarning">Switch to Full view</button>
+                data-bind="click: spoolDialog.switchToFullViewFromWarning">{{ _("Switch to Full view") }}</button>
     </div>
 </div>
 
@@ -1537,12 +1533,11 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
            class="close"
            aria-hidden="true"
            data-bind="click: spoolDialog.closeReadTagImportDialog">×</a>
-        <h3 class="modal-title"><i class="fas fa-tag"></i>&nbsp; Import values from the tag</h3>
+        <h3 class="modal-title"><i class="fas fa-tag"></i>&nbsp; {{ _("Import values from the tag") }}</h3>
     </div>
     <div class="modal-body">
         <p>
-            <small>Values that differ from what is currently saved for this spool are preselected.
-            Uncheck anything you don't want to import, or use Select/Deselect all.</small>
+            <small>{{ _("Values that differ from what is currently saved for this spool are preselected. Uncheck anything you don't want to import, or use Select/Deselect all.") }}</small>
         </p>
         <!-- ko if: spoolDialog.readTagImportRows().length > 0 -->
         <table class="table table-condensed">
@@ -1552,9 +1547,9 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
                         <input type="checkbox"
                                data-bind="checked: spoolDialog.readTagImportAllSelected, click: spoolDialog.toggleAllReadTagFields">
                     </th>
-                    <th>Field</th>
-                    <th>On tag</th>
-                    <th>In database</th>
+                    <th>{{ _("Field") }}</th>
+                    <th>{{ _("On tag") }}</th>
+                    <th>{{ _("In database") }}</th>
                 </tr>
             </thead>
             <tbody data-bind="foreach: spoolDialog.readTagImportRows">
@@ -1576,23 +1571,23 @@ Example: {material}-{color}-{id} becomes PETG-Silver-42."><i class="fas fa-info-
         </table>
         <!-- /ko -->
         <!-- ko if: spoolDialog.readTagImportRows().length === 0 -->
-        <p><small class="text-warning"><i class="fas fa-info-circle"></i> The tag has no values SpoolManager recognizes.</small></p>
+        <p><small class="text-warning"><i class="fas fa-info-circle"></i> {{ _("The tag has no values SpoolManager recognizes.") }}</small></p>
         <!-- /ko -->
     </div>
     <div class="modal-footer">
         <button type="button"
                 class="btn"
                 data-bind="click: spoolDialog.selectAllReadTagFields"
-                style="float: left">Select all</button>
+                style="float: left">{{ _("Select all") }}</button>
         <button type="button"
                 class="btn"
                 data-bind="click: spoolDialog.deselectAllReadTagFields"
-                style="float: left">Deselect all</button>
+                style="float: left">{{ _("Deselect all") }}</button>
         <button type="button"
                 class="btn"
-                data-bind="click: spoolDialog.closeReadTagImportDialog">Cancel</button>
+                data-bind="click: spoolDialog.closeReadTagImportDialog">{{ _("Cancel") }}</button>
         <button type="button"
                 class="btn btn-primary"
-                data-bind="click: spoolDialog.applySelectedReadTagValues">Import selected</button>
+                data-bind="click: spoolDialog.applySelectedReadTagValues">{{ _("Import selected") }}</button>
     </div>
 </div>
