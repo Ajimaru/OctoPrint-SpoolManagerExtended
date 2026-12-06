@@ -134,6 +134,10 @@ class SpoolmanagerPlugin(
         # on the card - for a job the printer prints by itself; see _sdPositionUsagePerTool()
         self._printJobEndFilePosition = (None, None)
         self._sdPositionUsageBooked = False
+        # how far the job got (0.0-1.0) when it ended, as the printer reported it - for a
+        # job no other source can count; see _progressUsagePerTool()
+        self._printJobEndProgress = None
+        self._progressUsageBooked = False
         # the printer's last SD status report (M27: "SD printing byte 123/4567") as
         # (position, size) - the only record of the position left when the printer dies
         # mid-print; see on_receivedGCodeHook()
@@ -1864,6 +1868,8 @@ class SpoolmanagerPlugin(
         self._moonrakerUsageBooked = 0.0
         self._printJobEndFilePosition = (None, None)
         self._sdPositionUsageBooked = False
+        self._printJobEndProgress = None
+        self._progressUsageBooked = False
         self._lastSdStatusReport = (None, None)
         self._printJobUsageReported = False
         self._printJobUsagePerTool = {}
@@ -2102,6 +2108,71 @@ class SpoolmanagerPlugin(
         )
         return filePosition, split, "sdPositionEstimated"
 
+    def _jobEndProgress(self, payload):
+        """
+        How far the job got when it ended, 0.0-1.0, or None: the event's progress
+        (OctoPrint 2 adds it to PRINT_CANCELLED as a whole percentage), else the printer's
+        completion (a percentage as well).
+        """
+        percent = payload.get("progress") if payload else None
+        if percent is None:
+            try:
+                percent = (
+                    (self._printer.get_current_data() or {}).get("progress") or {}
+                ).get("completion")
+            except Exception:
+                self._logger.debug("Could not read the job's progress", exc_info=True)
+        try:
+            progress = float(percent) / 100.0
+        except (TypeError, ValueError):
+            return None
+        return min(max(progress, 0.0), 1.0)
+
+    def _progressUsagePerTool(self):
+        """
+        What a job printed before it ended early, per tool, estimated from how far it got:
+        (progress, {toolIndex: length}, source) - or None.
+
+        The last resort for a job the printer runs by itself (a Bambu printer, for one)
+        where neither Klipper's count nor an SD file position is available: the sliced
+        length scaled by the progress the printer reported ("progressEstimated"). Only
+        when nothing was counted for the job at all, so a job streamed through OctoPrint
+        keeps its odometer value.
+        """
+        if self._progressUsageBooked:
+            # the job's end reported again - booked already
+            return None
+        progress = self._printJobEndProgress
+        if progress is None or progress <= 0.0:
+            return None
+        if any(self._printJobUsagePerTool.values()):
+            # an earlier commit of this job (a pause) booked counted usage already
+            return None
+        try:
+            extrusions = self.myFilamentOdometer.getExtrusionAmount() or []
+        except Exception:
+            extrusions = []
+        if any((length or 0.0) > 0.0 for length in extrusions):
+            return None
+        origin, path = self._printJobFileLocation()
+        split = {
+            toolIndex: length * progress
+            for toolIndex, length in enumerate(self._slicedLengthsPerTool(origin, path))
+            if length > 0.0
+        }
+        if not split:
+            return None
+        self._logger.info(
+            "job '%s:%s' ended at %.1f%%, booking that share of its sliced usage (progressEstimated): %s"
+            % (
+                origin,
+                path,
+                progress * 100.0,
+                {"tool%d" % index: round(length, 2) for index, length in split.items()},
+            )
+        )
+        return progress, split, "progressEstimated"
+
     def _logToolWithoutSpool(self, toolIndex, externalUsage, jobSlicedLengths):
         """
         Log a tool that has no spool selected when a job's usage is booked.
@@ -2124,7 +2195,11 @@ class SpoolmanagerPlugin(
                 (
                     "counted by Klipper"
                     if str(externalUsage[2]).startswith("moonraker")
-                    else "printed up to the reported file position"
+                    else (
+                        "printed up to the reported progress"
+                        if externalUsage[2] == "progressEstimated"
+                        else "printed up to the reported file position"
+                    )
                 ),
                 externalUsage[2],
             )
@@ -2181,7 +2256,27 @@ class SpoolmanagerPlugin(
                 self._logger.exception(
                     "Estimating the usage from the SD file position failed"
                 )
-        externalUsage = moonrakerUsage if moonrakerUsage is not None else sdPositionUsage
+        # Anything else that ran by itself and ended early: its reported progress - see
+        # _progressUsagePerTool().
+        progressUsage = None
+        if (
+            moonrakerUsage is None
+            and sdPositionUsage is None
+            and printStatus in ("failed", "canceled")
+            and slicedUsagePlausible
+        ):
+            try:
+                progressUsage = self._progressUsagePerTool()
+            except Exception:
+                self._logger.exception("Estimating the usage from the progress failed")
+        externalUsage = next(
+            (
+                usage
+                for usage in (moonrakerUsage, sdPositionUsage, progressUsage)
+                if usage is not None
+            ),
+            None,
+        )
         # per-tool snapshot for api_getLastPrintJobUsage(), taken here because it's the
         # last point where the odometer still holds this job's data - reset_extruded_length()
         # below wipes it, and a second plugin's PRINT_DONE handler may run before or after
@@ -2361,6 +2456,8 @@ class SpoolmanagerPlugin(
             )
         if sdPositionUsage is not None:
             self._sdPositionUsageBooked = True
+        if progressUsage is not None:
+            self._progressUsageBooked = True
 
         bookedSomething = any(
             toolSnapshot is not None and (toolSnapshot["usedLength"] or 0.0) > 0.0
@@ -2542,6 +2639,7 @@ class SpoolmanagerPlugin(
         ):
             self._logShortJobEnd(printStatus, printDuration)
         self._printJobEndFilePosition = self._jobEndFilePosition(payload)
+        self._printJobEndProgress = self._jobEndProgress(payload)
         self.commitOdometerData(printStatus=printStatus, printDuration=printDuration)
 
         # update remaining data in selected spools after a print

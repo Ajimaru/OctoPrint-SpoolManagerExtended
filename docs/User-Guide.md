@@ -123,10 +123,13 @@ flowchart TD
     start["Print started<br/>(spool check passed)"] --> conn{"Connection"}
     conn -->|"serial"| odo["Odometer<br/>counts extrusion per tool from the G-code"]
     conn -->|"Klipper (Moonraker)"| klipper["Klipper's print_stats<br/>filament used, split by the sliced shares"]
-    conn -->|"Bambu / printer storage"| sliced["Sliced figures<br/>from the file's metadata"]
+    conn -->|"Bambu / printer storage"| storage{"How the print ended"}
+    storage -->|"done"| sliced["Sliced figures<br/>from the file's metadata"]
+    storage -->|"failed or canceled"| early["Sliced figures up to where it stopped:<br/>SD file position, else reported progress"]
     odo --> finish["Print done, failed or canceled"]
     klipper --> finish
     sliced --> finish
+    early --> finish
     finish --> book["Used length and weight<br/>booked on each tool's spool"]
     book --> update["Spool: used and remaining amount,<br/>last use"]
     update --> ui["Sidebar and table updated"]
@@ -136,7 +139,10 @@ flowchart TD
 
 The serial odometer counts what OctoPrint sends to the printer, so it is exact for that
 spool. Klipper keeps one count per job; it is exact for a job on one tool and an estimate
-for several. Prints that run from the printer's own storage use the sliced figures.
+for several. Prints that run from the printer's own storage use the sliced figures. When
+such a print fails or is canceled, only the part printed so far is booked, an estimate: a
+serial printer's SD print up to the last reported file position, any other (a Bambu printer,
+for example) the sliced figures times the progress the printer reported.
 
 ## RFID, NFC and QR codes
 

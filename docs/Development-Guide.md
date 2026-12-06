@@ -84,7 +84,11 @@ flowchart LR
 - **Usage per connector:** serial prints are counted by the odometer from the sent G-code;
   Klipper's `print_stats.filament_used` is split onto the tools by the sliced shares
   (`moonraker`, `moonrakerEstimated`); prints from printer storage fall back to the sliced
-  figures (`slicedMetaData`).
+  figures (`slicedMetaData`). A printer-storage print that fails or is canceled books the
+  sliced usage up to where it stopped: a serial SD print by its last file position
+  (`sdPositionEstimated`), any other by the progress in the end event (`progressEstimated`).
+  The `source` field of `spool_weight_updated_after_print` and `print_job_usage_booked`
+  carries these names.
 - **OctoScale through the backend:** the device serves plain HTTP without CORS headers, so the
   browser polls `/octoscale/*` and the plugin calls `/version`, `/weight`, `/tare`,
   `/nfcprobe`, `/nfcwritespool` and `/nfcwritestatus` on the device. The firmware version is

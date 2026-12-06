@@ -79,6 +79,7 @@ class FakePlugin:
     _calculateWeight = SpoolmanagerPlugin._calculateWeight
     _moonrakerUsagePerTool = _productionMethod("_moonrakerUsagePerTool")
     _sdPositionUsagePerTool = _productionMethod("_sdPositionUsagePerTool")
+    _progressUsagePerTool = _productionMethod("_progressUsagePerTool")
     _moonrakerJobFilename = staticmethod(_productionMethod("_moonrakerJobFilename"))
     _readMoonrakerFilamentUsed = _productionMethod("_readMoonrakerFilamentUsed")
     _slicedLengthsPerTool = _productionMethod("_slicedLengthsPerTool")
@@ -112,6 +113,8 @@ class FakePlugin:
         self._printerUploadAnalysis = None
         self._printJobEndFilePosition = (None, None)
         self._sdPositionUsageBooked = False
+        self._printJobEndProgress = None
+        self._progressUsageBooked = False
         self._printJobUsageReported = False
         self._printJobUsagePerTool = {}
         self.currentJobLocation = ("printer", JOB_PATH)

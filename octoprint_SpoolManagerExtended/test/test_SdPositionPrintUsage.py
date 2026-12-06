@@ -94,6 +94,7 @@ class FakePlugin:
     _moonrakerJobFilename = staticmethod(SpoolmanagerPlugin._moonrakerJobFilename)
     _readMoonrakerFilamentUsed = SpoolmanagerPlugin._readMoonrakerFilamentUsed
     _sdPositionUsagePerTool = SpoolmanagerPlugin._sdPositionUsagePerTool
+    _progressUsagePerTool = SpoolmanagerPlugin._progressUsagePerTool
     _slicedLengthsPerTool = SpoolmanagerPlugin._slicedLengthsPerTool
     _printJobFileLocation = SpoolmanagerPlugin._printJobFileLocation
     _printJobIdentity = SpoolmanagerPlugin._printJobIdentity
@@ -126,6 +127,8 @@ class FakePlugin:
         self._printerUploadAnalysis = FakeAnalysis(usageAtPosition)
         self._printJobEndFilePosition = filePosition
         self._sdPositionUsageBooked = False
+        self._printJobEndProgress = None
+        self._progressUsageBooked = False
         self.slicedFilament = slicedFilament
         self.metaDataFilamentLengths = []
         self.myFilamentOdometer = FakeOdometer()
