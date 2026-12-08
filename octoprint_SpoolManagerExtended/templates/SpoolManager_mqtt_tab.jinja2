@@ -2,7 +2,8 @@
     Shared MQTT settings tab. Keep identical in SpoolManagerExtended, TempETA
     and MaintenanceManagerProPlus. Bound to the adapter of *-mqtt.js; the
     including template sets mqtt_id (prefix of the element ids) and mqtt_texts
-    (description, interval, discovery: what the device holds).
+    (description, interval, discovery: what the device holds; optional commands:
+    what can be changed via MQTT, read-only without it).
 #}
 <style>
     #{{ mqtt_id }}_mqtt .mqtt-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin-bottom: 16px; padding: 8px 12px; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 4px; background: rgba(128, 128, 128, 0.08); }
@@ -14,7 +15,7 @@
     #{{ mqtt_id }}_mqtt .mqtt-section { font-size: 15px; border-bottom: 1px solid rgba(128, 128, 128, 0.35); padding-bottom: 4px; margin: 18px 0 10px; }
     #{{ mqtt_id }}_mqtt .mqtt-topics { list-style: none; margin: 5px 0 0; padding: 0; }
     #{{ mqtt_id }}_mqtt .mqtt-topics li { margin-bottom: 6px; }
-    #{{ mqtt_id }}_mqtt .mqtt-note { opacity: 0.75; font-size: 90%; margin-left: 6px; }
+    #{{ mqtt_id }}_mqtt .mqtt-note { opacity: 0.75; font-size: 90%; margin-left: 2px; }
 </style>
 <div id="{{ mqtt_id }}_mqtt">
     <div class="mqtt-status" role="status">
@@ -98,8 +99,8 @@
         <div class="controls">
             <ul class="mqtt-topics" data-bind="foreach: topics">
                 <li>
-                    <code data-bind="text: topic"></code><span class="mqtt-note"
-                                                               data-bind="text: note"></span>
+                    <code data-bind="text: topic"></code>
+                    <span class="mqtt-note" data-bind="text: note"></span>
                 </li>
             </ul>
         </div>
@@ -165,5 +166,5 @@
             <span class="help-block">{{ _("Default:") }} <code data-bind="text: defaults.prefix"></code></span>
         </div>
     </div>
-    <span class="help-block">{{ _("Read-only: nothing in this plugin can be changed via MQTT.") }}</span>
+    <span class="help-block">{{ mqtt_texts.commands if mqtt_texts.commands is defined else _("Read-only: nothing in this plugin can be changed via MQTT.") }}</span>
 </div>
