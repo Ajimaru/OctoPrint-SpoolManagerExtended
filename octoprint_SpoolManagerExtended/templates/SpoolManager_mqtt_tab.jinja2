@@ -15,6 +15,7 @@
     #{{ mqtt_id }}_mqtt .mqtt-section { font-size: 15px; border-bottom: 1px solid rgba(128, 128, 128, 0.35); padding-bottom: 4px; margin: 18px 0 10px; }
     #{{ mqtt_id }}_mqtt .mqtt-topics { list-style: none; margin: 5px 0 0; padding: 0; }
     #{{ mqtt_id }}_mqtt .mqtt-topics li { margin-bottom: 6px; }
+    #{{ mqtt_id }}_mqtt .mqtt-topics code { white-space: normal; overflow-wrap: break-word; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
     #{{ mqtt_id }}_mqtt .mqtt-note { opacity: 0.75; font-size: 90%; margin-left: 2px; }
 </style>
 <div id="{{ mqtt_id }}_mqtt">
@@ -99,7 +100,10 @@
         <div class="controls">
             <ul class="mqtt-topics" data-bind="foreach: topics">
                 <li>
-                    <code data-bind="text: topic"></code>
+                    {# A line break may only follow a slash; no whitespace inside. #}
+                    {# djlint:off #}
+                    <code data-bind="foreach: topic.split('/')"><!-- ko if: $index() -->/<wbr><!-- /ko --><span data-bind="text: $data"></span></code>
+                    {# djlint:on #}
                     <span class="mqtt-note" data-bind="text: note"></span>
                 </li>
             </ul>
