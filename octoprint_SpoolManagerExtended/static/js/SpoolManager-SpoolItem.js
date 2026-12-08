@@ -527,8 +527,8 @@ let SpoolItem;
             // through the edit dialog is cleaned permanently by the Quill link override.
             this.noteHtml(SPOOLMANAGER_UTILS.repairNoteHtmlLinks(updateData.noteHtml));
         } else {
-            // Fallback text
-            this.noteHtml(updateData.noteText);
+            // Plain text is bound as HTML too, so it is escaped first.
+            this.noteHtml(SPOOLMANAGER_UTILS.noteTextToHtml(updateData.noteText));
         }
 
         // Calculate derived fields (these exists only in this view model)

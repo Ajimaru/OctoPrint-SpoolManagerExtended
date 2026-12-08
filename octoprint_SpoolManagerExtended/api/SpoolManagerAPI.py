@@ -39,6 +39,7 @@ from octoprint_SpoolManagerExtended.common import (
     UnverifiableSpoolId,
 )
 from octoprint_SpoolManagerExtended.common.EventBusKeys import EventBusKeys
+from octoprint_SpoolManagerExtended.common.NoteSanitizer import sanitizeNoteHtml
 from octoprint_SpoolManagerExtended.common.SettingsKeys import SettingsKeys
 from octoprint_SpoolManagerExtended.DatabaseManager import (
     CURRENT_DATABASE_SCHEME_VERSION,
@@ -444,8 +445,11 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 + " characters"
             )
         spoolModel.noteDeltaFormat = noteDeltaFormatJson
-        spoolModel.noteHtml = self._toStringFromJSONOrNone(
-            "noteHtml", jsonData, validationErrors, maxLength=maxTextLength
+        # Only the editor's formatting is stored: no scripts, handlers or other tags.
+        spoolModel.noteHtml = sanitizeNoteHtml(
+            self._toStringFromJSONOrNone(
+                "noteHtml", jsonData, validationErrors, maxLength=maxTextLength
+            )
         )
 
         # required-field checks (mirrors the client-side rules so a direct API call cannot bypass them),
