@@ -24,7 +24,7 @@ changelog:
     - title: "🧪 Tests"
       labels: ["test"]
     - title: "📦 Dependencies"
-      labels: ["dependencies", "depfu"]
+      labels: ["dependencies"]
     - title: "🔧 CI / Maintenance"
       labels: ["ci", "chore", "github_actions"]
     - title: "🧩 Other Changes"

@@ -1,10 +1,12 @@
 ---
-# Paths Codacy does not analyse; shared by all plugins.
+# Paths Codacy does not analyse; shared by all plugins. This file cannot switch
+# tools or rules on or off: that is done in the Codacy coding standard.
+# Codacy reads it from the default branch only. Globs use Java syntax.
 exclude_paths:
   - "tests/**"
   - "**/test/**"
   - "docs/**"
-  - "scripts/**"
+  - ".github/**"
   - "translations/**"
   - "**/translations/**"
   - "archive/**"
