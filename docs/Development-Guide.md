@@ -10,7 +10,7 @@ page.
 git clone https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended.git
 cd OctoPrint-SpoolManagerExtended
 python -m venv .venv && source .venv/bin/activate
-pip install --no-build-isolation -r requirements-dev.txt   # OctoPrint 2.0.2, the plugin (editable), pytest, pre-commit
+pip install --no-build-isolation -r requirements-dev.txt   # OctoPrint 2.x (>=2,<3), the plugin (editable), pytest, pre-commit
 pre-commit install                                         # lint and format hooks, the same ones CI runs
 
 pytest -q octoprint_SpoolManagerExtended/test
