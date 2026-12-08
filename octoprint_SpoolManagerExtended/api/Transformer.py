@@ -1,4 +1,5 @@
 from octoprint_SpoolManagerExtended.common import StringUtils
+from octoprint_SpoolManagerExtended.common.NoteSanitizer import sanitizeNoteHtml
 
 
 def calculateRemainingWeight(usedWeight, totalWeight):
@@ -49,6 +50,9 @@ def transformSpoolModelToDict(spoolModel):
     spoolAsDict["firstUse"] = StringUtils.formatDateTime(spoolModel.firstUse)
     spoolAsDict["lastUse"] = StringUtils.formatDateTime(spoolModel.lastUse)
     spoolAsDict["purchasedOn"] = StringUtils.formatDateTime(spoolModel.purchasedOn)
+
+    # Rendered as HTML in the browser; notes stored before cleaning existed are cleaned here.
+    spoolAsDict["noteHtml"] = sanitizeNoteHtml(spoolModel.noteHtml)
 
     spoolAsDict["created"] = StringUtils.formatDateTime(spoolModel.created)
     spoolAsDict["updated"] = StringUtils.formatDateTime(spoolModel.updated)

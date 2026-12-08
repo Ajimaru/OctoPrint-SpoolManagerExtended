@@ -449,6 +449,20 @@ SPOOLMANAGER_UTILS = {
         return delta;
     },
 
+    /** Plain note text as HTML: escaped, line breaks kept. */
+    noteTextToHtml: function (noteText) {
+        if (noteText == null) {
+            return noteText;
+        }
+        return String(noteText)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;")
+            .replace(/\r?\n/g, "<br>");
+    },
+
     /**
      * Repairs stored note markup before it reaches the "html:" binding in the spool table:
      * scheme-less hrefs get https://, and every link is forced to open in a new tab. Quill sets
@@ -459,7 +473,11 @@ SPOOLMANAGER_UTILS = {
         if (noteHtml == null || noteHtml.indexOf("<a") === -1) {
             return noteHtml;
         }
-        var container = document.createElement("div");
+        // Parsed in an inert document: markup set on an element of the page would already
+        // load images and run their handlers before it is ever attached.
+        var container = document.implementation
+            .createHTMLDocument("")
+            .createElement("div");
         container.innerHTML = noteHtml;
         var links = container.querySelectorAll("a[href]");
         for (var index = 0; index < links.length; index++) {
