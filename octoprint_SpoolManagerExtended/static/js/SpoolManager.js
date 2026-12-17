@@ -2263,7 +2263,11 @@ $(function () {
             );
         };
 
-        /** resize the sidebar spool slots to match the printer profile's extruder count */
+        /**
+         * Resizes the sidebar spool slots to match the printer profile's extruder count.
+         *
+         * @returns {boolean} True if empty slots were added.
+         */
         self.updateAvailableSpoolSlots = function () {
             var currentProfileData =
                     self.settingsViewModel.printerProfiles.currentProfileData(),
@@ -2285,6 +2289,7 @@ $(function () {
                 }
                 self.selectedSpoolsForSidebar.valueHasMutated();
             }
+            return diff > 0;
         };
 
         // fill the sidebar spool slots with the given selected-spools data
@@ -3700,10 +3705,13 @@ $(function () {
                 self.pluginSettings.qrCodeBackgroundColor(newColorValue);
             });
 
-            // needed after the tool-count is changed
+            // Needed after the tool-count is changed. The selection can arrive before the
+            // printer profile, when there is no slot to show it in, so new slots ask again.
             self.settingsViewModel.printerProfiles.currentProfileData.subscribe(
                 function () {
-                    self.updateAvailableSpoolSlots();
+                    if (self.updateAvailableSpoolSlots()) {
+                        self.loadCurrentSelectedSpoolsData();
+                    }
                 }
             );
         };
