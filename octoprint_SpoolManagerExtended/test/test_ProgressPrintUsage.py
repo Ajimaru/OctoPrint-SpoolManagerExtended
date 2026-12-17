@@ -361,10 +361,14 @@ class TestJobEndProgress(unittest.TestCase):
                 raise RuntimeError("no printer")
             return currentData
 
-        return types.SimpleNamespace(
+        plugin = types.SimpleNamespace(
             _printer=types.SimpleNamespace(get_current_data=get_current_data),
             _logger=logging.getLogger("test.jobendprogress"),
         )
+        plugin._printerCompletion = types.MethodType(
+            SpoolmanagerPlugin._printerCompletion, plugin
+        )
+        return plugin
 
     def test_theEventPayloadIsTakenFirst(self):
         # PRINT_CANCELLED carries int(progress * 100)

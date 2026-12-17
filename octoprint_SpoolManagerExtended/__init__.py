@@ -120,6 +120,14 @@ class SpoolmanagerPlugin(
         self._slicedUsageAlreadyBooked = False
         # own wall clock per print job - connectors may report time=0.0 in the PRINT_DONE payload
         self._printJobStartedTimestamp = None
+        # from PRINT_STARTED to the job's end event, and whether the printer did anything else
+        # than print since then - see _isRunningPrintJobStartedAgain()
+        self._printJobRunning = False
+        self._printerWasIdle = False
+        # the printer's pause as its state tells it, with the progress at that moment -
+        # see _notePrinterState()
+        self._printerPaused = False
+        self._pausedProgress = None
         # snapshot of the last booked print job's usage, taken before the odometer reset so
         # external consumers (e.g. PrintJobHistoryExtended) can read it race-free; see
         # api_getLastPrintJobUsage()
@@ -1891,6 +1899,50 @@ class SpoolmanagerPlugin(
         if reloadTable:
             self._sendDataToClient(dict(action="reloadTable"))
 
+    # OctoPrint's printer states of a print, from its start to its end
+    PRINTING_STATES = (
+        "STARTING",
+        "PRINTING",
+        "PAUSING",
+        "PAUSED",
+        "RESUMING",
+        "FINISHING",
+        "CANCELLING",
+    )
+    # the file of a print started at the printer, until the bambu connector knows it
+    UNKNOWN_FILE = "???"
+
+    def _isRunningPrintJobStartedAgain(self):
+        # Some connectors (bambu) report a resumed print as started again, and everything
+        # twice while a lost connection lingers. Without the printer being idle in between
+        # it is the same job: its start time and bookings have to survive that, or its
+        # report no longer matches the job.
+        if not self._printJobRunning or self._printerWasIdle:
+            return False
+        known = self._printJobStartFileLocation[1]
+        current = self._getCurrentJobFileLocation()[1]
+        return known == current or self.UNKNOWN_FILE in (known, current)
+
+    def _notePrinterState(self, stateId):
+        """
+        Follows a pause by the printer's state, which every connector reports, while some
+        (bambu) send no PRINT_PAUSED - and no end event at all for a print that is canceled
+        during a pause. Such a print is booked here: any other connector goes through
+        CANCELLING and reports the end before the printer is OPERATIONAL again.
+        """
+        wasPaused = self._printerPaused
+        self._printerPaused = stateId == "PAUSED"
+        if stateId not in self.PRINTING_STATES:
+            self._printerWasIdle = True
+        if self._printerPaused:
+            # gone once the printer has dropped the job
+            self._pausedProgress = self._printerCompletion()
+        elif wasPaused and stateId == "OPERATIONAL" and self._printJobRunning:
+            self._logger.info("The print was canceled during a pause")
+            self._printJobRunning = False
+            self.alreadyCanceled = True
+            self._on_printJobFinished("canceled", {"progress": self._pausedProgress})
+
     def _printJobFileLocation(self):
         # The job being booked: the current one while the printer still reports it, else the
         # one this job started with - a connector may clear the job before its end event.
@@ -2116,17 +2168,22 @@ class SpoolmanagerPlugin(
         """
         percent = payload.get("progress") if payload else None
         if percent is None:
-            try:
-                percent = (
-                    (self._printer.get_current_data() or {}).get("progress") or {}
-                ).get("completion")
-            except Exception:
-                self._logger.debug("Could not read the job's progress", exc_info=True)
+            percent = self._printerCompletion()
         try:
             progress = float(percent) / 100.0
         except (TypeError, ValueError):
             return None
         return min(max(progress, 0.0), 1.0)
+
+    def _printerCompletion(self):
+        # the printer's completion of the job in percent, or None
+        try:
+            return ((self._printer.get_current_data() or {}).get("progress") or {}).get(
+                "completion"
+            )
+        except Exception:
+            self._logger.debug("Could not read the job's progress", exc_info=True)
+            return None
 
     def _progressUsagePerTool(self):
         """
@@ -2974,21 +3031,32 @@ class SpoolmanagerPlugin(
             if u1RfidManager is not None:
                 u1RfidManager.refresh()
 
+        elif Events.PRINTER_STATE_CHANGED == event:
+            self._notePrinterState((payload or {}).get("state_id"))
+
         elif Events.PRINT_STARTED == event:
-            self.alreadyCanceled = False
-            self._on_printJobStarted()
+            if self._isRunningPrintJobStartedAgain():
+                self._logger.info("The running print was reported as started again")
+            else:
+                self.alreadyCanceled = False
+                self._printJobRunning = True
+                self._printerWasIdle = False
+                self._on_printJobStarted()
 
         elif Events.PRINT_PAUSED == event:
             self._on_printJobFinished("paused", payload)
 
         elif Events.PRINT_DONE == event:
+            self._printJobRunning = False
             self._on_printJobFinished("success", payload)
 
         elif Events.PRINT_FAILED == event:
+            self._printJobRunning = False
             if not self.alreadyCanceled:
                 self._on_printJobFinished("failed", payload)
 
         elif Events.PRINT_CANCELLED == event:
+            self._printJobRunning = False
             self.alreadyCanceled = True
             self._on_printJobFinished("canceled", payload)
 
