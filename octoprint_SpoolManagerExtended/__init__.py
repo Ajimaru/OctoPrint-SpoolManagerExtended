@@ -2685,11 +2685,12 @@ class SpoolmanagerPlugin(
     #### print job finished
     def _on_printJobFinished(self, printStatus, payload):
         printDuration = payload.get("time") if payload else None
-        if (
-            printDuration is None or printDuration <= 0.0
-        ) and self._printJobStartedTimestamp is not None:
-            # some connectors (e.g. bambu) always report time=0.0, so use our own clock
-            printDuration = time.time() - self._printJobStartedTimestamp
+        if self._printJobStartedTimestamp is not None:
+            # Our own clock where it knows better: some connectors (bambu) always report
+            # time=0.0, and OctoPrint starts counting again when it takes a late SD status
+            # report of a paused printer for a print started there.
+            ownDuration = time.time() - self._printJobStartedTimestamp
+            printDuration = max(printDuration or 0.0, ownDuration)
         if (
             printDuration is not None
             and printDuration < self.MINIMUM_PRINT_DURATION_FOR_SLICED_USAGE

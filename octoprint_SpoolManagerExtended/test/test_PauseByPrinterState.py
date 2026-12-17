@@ -47,6 +47,7 @@ class EventPlugin(FakePlugin):
     _jobEndProgress = SpoolmanagerPlugin._jobEndProgress
     _jobEndFilePosition = SpoolmanagerPlugin._jobEndFilePosition
     _logShortJobEnd = SpoolmanagerPlugin._logShortJobEnd
+    _isMoonrakerConnection = SpoolmanagerPlugin._isMoonrakerConnection
     _getCurrentJobFileLocation = SpoolmanagerPlugin._getCurrentJobFileLocation
 
     def __init__(self, spools):
@@ -191,6 +192,26 @@ class TestPauseByPrinterState(_ProgressBookingTestCase):
 
         self.assertEqual(self._report()["printStatus"], "canceled")
         self.assertAlmostEqual(self.spool.usedLength, SLICED_LENGTH * 0.45)
+
+    def test_aClockThatStartedAgainDoesNotHideTheJob(self):
+        # seen on a serial printer printing from its SD card: a status report that came
+        # after the pause made OctoPrint start the print again, with its time at zero
+        self._start()
+        self._state("PAUSED", 60)
+        self._fire(Events.PRINT_STARTED)
+        self._state("PRINTING")
+        self._state("CANCELLING", 25)
+        self._fire(Events.PRINT_CANCELLED, progress=26, time=25.2)
+
+        self.assertEqual(self._report()["printStatus"], "canceled")
+        self.assertAlmostEqual(self.spool.usedLength, SLICED_LENGTH * 0.26)
+
+    def test_aShortJobIsStillTakenForAFalseAlarm(self):
+        self._fire(Events.PRINT_STARTED)
+        self._state("STARTING")
+        self._fire(Events.PRINT_CANCELLED, 8, progress=55, time=0.0)
+
+        self.assertEqual(self.spool.usedLength, 0.0)
 
     def test_aPauseWithoutAJobBooksNothing(self):
         self._state("PAUSED")
