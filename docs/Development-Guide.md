@@ -89,6 +89,11 @@ flowchart LR
   (`sdPositionEstimated`), any other by the progress in the end event (`progressEstimated`).
   The `source` field of `spool_weight_updated_after_print` and `print_job_usage_booked`
   carries these names.
+- **Pauses:** the Bambu connector sends no `PrintPaused`, reports a resumed print as
+  `PrintStarted` again and no end at all for a print canceled during a pause. The printer's
+  state (`PrinterStateChanged`) tells all three: another start of the same file keeps the
+  job unless the printer was idle in between, and `PAUSED` straight to `OPERATIONAL` books
+  it as canceled, with the progress it had when it was paused.
 - **OctoScale through the backend:** the device serves plain HTTP without CORS headers, so the
   browser polls `/octoscale/*` and the plugin calls `/version`, `/weight`, `/tare`,
   `/nfcprobe`, `/nfcwritespool` and `/nfcwritestatus` on the device. The firmware version is
