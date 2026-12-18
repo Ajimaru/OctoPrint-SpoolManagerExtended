@@ -29,7 +29,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
 
         // Loop through the data object
         for (var key in data) {
-            if (data.hasOwnProperty(key)) {
+            if (Object.prototype.hasOwnProperty.call(data, key)) {
                 // Encode each key and value, concatenate them into a string, and push them to the array
                 query.push(encodeURIComponent(key) + "=" + encodeURIComponent(data[key]));
             }
