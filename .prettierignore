@@ -1,0 +1,12 @@
+# Same scope as the prettier hook in .pre-commit-config.yaml.
+*.md
+*.css
+*.min.js
+**/package.json
+**/package-lock.json
+**/translations/
+**/vendor/
+docs/
+scripts/
+archive/
+3rdPartySoftware/

@@ -1,0 +1,70 @@
+# Same hooks in every plugin repo, following OctoPrint core's setup.
+# Set up once with `pre-commit install`; CI runs them on every push.
+exclude: (^|/)(translations|vendor)/|^(scripts|archive|3rdPartySoftware)/|^docs/.+/|\.(css|svg|map|gcode)$|\.min\.js$
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: check-case-conflict
+      - id: check-json
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+      - id: check-executables-have-shebangs
+      - id: check-shebang-scripts-are-executable
+      - id: detect-private-key
+      # Changes go through feature branches and pull requests.
+      - id: no-commit-to-branch
+        args: [--branch, main, --branch, dev, --branch, master, --branch, testing]
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+  - repo: https://github.com/PyCQA/isort
+    rev: 9.0.2
+    hooks:
+      - id: isort
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+  - repo: https://github.com/djlint/djlint
+    rev: v1.54.2
+    hooks:
+      - id: djlint-reformat-jinja
+      - id: djlint-jinja
+  - repo: https://github.com/rbubley/mirrors-prettier
+    rev: v3.10.1
+    hooks:
+      - id: prettier
+        files: \.(js|json|less|ya?ml)$
+  - repo: https://github.com/codespell-project/codespell
+    rev: v2.4.3
+    hooks:
+      - id: codespell
+        # Identifiers, config keys and product names, not typos.
+        args:
+          - --ignore-words-list
+          - commitish,offsetp,colorfull,basf,paht,sme,unparseable,pre-selected
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.11.0.1-1
+    hooks:
+      - id: shellcheck
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint
+  - repo: https://github.com/python-jsonschema/check-jsonschema
+    rev: 0.39.0
+    hooks:
+      - id: check-github-workflows
+      - id: check-dependabot
+  - repo: https://github.com/abravalheri/validate-pyproject
+    rev: v0.27
+    hooks:
+      - id: validate-pyproject

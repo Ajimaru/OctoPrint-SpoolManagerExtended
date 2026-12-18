@@ -8,4 +8,3 @@ dist
 .DS_Store
 *.zip
 .venv
-.vscode

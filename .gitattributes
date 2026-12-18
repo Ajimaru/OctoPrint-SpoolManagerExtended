@@ -1,0 +1,41 @@
+# Store text files with LF in the repository and check them out with LF on all
+# platforms, matching .editorconfig (end_of_line = lf).
+* text=auto eol=lf
+
+# Windows-only scripts keep CRLF to stay runnable on Windows.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files: never normalise, never diff as text.
+*.mo binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.zip binary
+*.gz binary
+*.db binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.eot binary
+*.pdf binary
+*.xlsx binary
+
+# Minified third-party bundles stay byte-identical and out of language stats.
+*.min.js -text linguist-vendored
+*.min.css -text linguist-vendored
+
+# Jinja2 templates count as HTML in GitHub's language statistics.
+*.jinja2 linguist-language=HTML
+
+# Test fixtures are compared byte-for-byte, so keep them exactly as committed.
+testdata/** -text
+
+# Vendored third-party assets and their licenses.
+3rdPartySoftware/** linguist-vendored
+octoprint_SpoolManagerExtended/static/css/quill.snow.css -text linguist-vendored

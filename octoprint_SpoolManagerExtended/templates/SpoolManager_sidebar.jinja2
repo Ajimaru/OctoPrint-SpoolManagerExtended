@@ -1,0 +1,78 @@
+<div id="spmx-sidebar_spool_select" class="control-group">
+
+    <div data-bind="visible: schemeUpgradeNeeded()==true">
+        <font color="orange"><b>{{ _("Database scheme is outdated. Open Plugin Settings → Spool Manager Extended → Storage and press 'Upgrade database scheme'!") }}</b></font>
+    </div>
+
+    <div data-bind="visible: legacyMigrationPending()==true">
+        <font color="orange"><b>{{ _("Data from a previous SpoolManager installation was found. Open Plugin Settings → Spool Manager Extended to migrate it.") }}</b></font>
+        <a href="#"
+           data-bind="click: dismissLegacyMigrationAction"
+           title="{{ _('The migration stays available in the plugin settings') }}"><small>{{ _("Don't show again") }}</small></a>
+    </div>
+
+    <div id="spmx-selectedSpools"
+         data-bind="foreach: selectedSpoolsForSidebar">
+        <div>
+            <!-- ko if: $parent.selectedSpoolsForSidebar().length > 1 -->
+            <div>
+                <b><span data-bind="text: $index"></span>:</b>
+            </div>
+            <!-- /ko -->
+            <!-- ko ifnot: $data -->
+            <div class="spool-label">
+                <i>{{ _("No spool selected") }}</i>
+            </div>
+            <div>
+                <div class="btn-group">
+                    <button class="btn btn-mini"
+                            data-bind="click: $parent.sidebarOpenSelectSpoolDialog.bind($data, $index())"
+                            title="{{ _('Change Spool') }}">...</button>
+                </div>
+            </div>
+            <!-- /ko -->
+            <!-- ko if: $data -->
+            <div>
+                <span class="color-preview"
+                      data-bind="style: {'background': spmSpoolColorCss(color)}, attr: { title: colorName }"></span>
+            </div>
+            <div class="spool-label">
+                <!-- ko if: material -->
+                <span data-bind="text: material"></span><!-- ko if: finish --> (<span data-bind="text: finish"></span>)<!-- /ko --> -
+                <!-- /ko -->
+                <span data-bind="text: displayName"></span>
+                <!-- ko if: vendor -->
+                (<span data-bind="text: vendor"></span>)
+                <!-- /ko -->
+                <div class="spool-remaining-container">
+                    <div class="spool-remaining-text"
+                         data-bind="text: $root.remainingText($data), attr: {title: $root.buildTooltipForSpoolItem($data, '{{ _('Remaining weight:')|esq }} ', 'remainingWeight', 'g', ' {{ _('Remaining length:')|esq }} ', 'remainingLength', 'mm')}">
+                    </div>
+                    <div class="spool-remaining-bar-container">
+                        <div class="spool-remaining-bar"
+                             data-bind="style: { width: $root.calculateRemainingPercentage($data).width + '%' }, css: { 'low-amount': $root.calculateRemainingPercentage($data).isLow }">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <div class="btn-group">
+                    <button class="btn btn-mini"
+                            data-bind="click: $parent.editSpoolFromSidebar.bind($data, $index())"
+                            title="{{ _('Edit Spool') }}">
+                        <span class="icon-edit"></span>
+                    </button>
+                    <button class="btn btn-mini"
+                            data-bind="click: $parent.deselectSpoolForSidebar.bind($data, $index())"
+                            title="{{ _('Deselect Spool') }}">
+                        <span class="icon-remove"></span>
+                    </button>
+                    <button class="btn btn-mini"
+                            data-bind="click: $parent.sidebarOpenSelectSpoolDialog.bind($data, $index())"
+                            title="{{ _('Change Spool') }}">...</button>
+                </div>
+            </div>
+            <!-- /ko -->
+        </div>
+    </div>
+</div>

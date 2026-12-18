@@ -1,46 +1,50 @@
-# coding=utf-8
-
 ########################################################################################################################
 ### Do not forget to adjust the following variables to your own plugin.
 
 # The plugin's identifier, has to be unique
-plugin_identifier = "SpoolManager"
+plugin_identifier = "SpoolManagerExtended"
 
 # The plugin's python package, should be "octoprint_<plugin identifier>", has to be unique
-plugin_package = "octoprint_SpoolManager"
+plugin_package = "octoprint_SpoolManagerExtended"
 
 # The plugin's human readable name. Can be overwritten within OctoPrint's internal data via __plugin_name__ in the
 # plugin module
-plugin_name = "OctoPrint-SpoolManager"
+plugin_name = "OctoPrint-SpoolManagerExtended"
 
 # The plugin's version. Can be overwritten within OctoPrint's internal data via __plugin_version__ in the plugin module
 #
-plugin_version = "1.7.8"
+plugin_version = "2.0.0b1"
 
 # The plugin's description. Can be overwritten within OctoPrint's internal data via __plugin_description__ in the plugin
 # module
 plugin_description = """Plugin to manage Spools"""
 
 # The plugin's author. Can be overwritten within OctoPrint's internal data via __plugin_author__ in the plugin module
-plugin_author = "WildRikku"
+plugin_author = "Ajimaru, based on work of OllisGit"
 
 # The plugin's author's mail address.
-plugin_author_email = "octoprintspoolmanager@wildrikku.de"
+plugin_author_email = "ajimaru_gdr@pm.me"
 
 # The plugin's homepage URL. Can be overwritten within OctoPrint's internal data via __plugin_url__ in the plugin module
-plugin_url = "https://github.com/WildRikku/OctoPrint-SpoolManager"
+plugin_url = "https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended"
 
 # The plugin's license. Can be overwritten within OctoPrint's internal data via __plugin_license__ in the plugin module
 plugin_license = "AGPLv3"
 
-# Any additional requirements besides OctoPrint should be listed here
+# Any additional requirements besides OctoPrint should be listed here.
+# OctoPrint itself is left out on purpose: pip would upgrade a 1.x core to 2.x instead of
+# refusing the install. __plugin_check__ declines to load the plugin on 1.x.
 plugin_requires = [
-    "pillow", # since 7.0.0 no Python 2.7 Support, see https://github.com/python-pillow/Pillow/blob/master/CHANGES.rst
-    # "pillow >=6.2.0, <7.0.0", # since 7.0.0 no Python 2.7 Support, see https://github.com/python-pillow/Pillow/blob/master/CHANGES.rst
+    "pillow",
     "qrcode",
-    "peewee"
-    # "psycopg2-binary",  # postgres - driver
-    # "pymysql",    #mysql - driver
+    "reportlab",  # inventory report PDF export (issue #209)
+    "openpyxl",  # inventory report XLSX export (issue #209)
+    "peewee>=3.14,<5",
+    "psycopg2-binary",  # postgres - driver
+    "pymysql",  # mysql - driver
+    "cryptography",  # connecting to MySQL; HKDF key derivation for vendor RFID tags
+    "requests",  # talking to an OctoScale device (scale + NFC writer); ships with OctoPrint
+    "websocket-client",  # Moonraker JSON-RPC socket of the Snapmaker U1 (RFID reader)
 ]
 
 ### --------------------------------------------------------------------------------------------------------------------
@@ -51,7 +55,7 @@ plugin_requires = [
 # already be installed automatically if they exist. Note that if you add something here you'll also need to update
 # MANIFEST.in to match to ensure that python setup.py sdist produces a source distribution that contains all your
 # files. This is sadly due to how python's setup.py works, see also http://stackoverflow.com/a/14159430/2028598
-plugin_additional_data = []
+plugin_additional_data = ["common/tagdata"]
 
 # Any additional python packages you need to install with your plugin that are not contained in <plugin_package>.*
 plugin_additional_packages = []
@@ -67,7 +71,7 @@ plugin_ignored_packages = []
 # Example:
 #     plugin_requires = ["someDependency==dev"]
 #     additional_setup_parameters = {"dependency_links": ["https://github.com/someUser/someRepo/archive/master.zip#egg=someDependency-dev"]}
-additional_setup_parameters = {}
+additional_setup_parameters = {"python_requires": ">=3.9,<3.16"}
 
 ########################################################################################################################
 
@@ -75,10 +79,13 @@ from setuptools import setup
 
 try:
     import octoprint_setuptools
-except:
-    print("Could not import OctoPrint's setuptools, are you sure you are running that under "
-          "the same python installation that OctoPrint is installed under?")
+except ImportError:
+    print(
+        "Could not import OctoPrint's setuptools, are you sure you are running that under "
+        "the same python installation that OctoPrint is installed under?"
+    )
     import sys
+
     sys.exit(-1)
 
 setup_parameters = octoprint_setuptools.create_plugin_setup_parameters(
@@ -94,11 +101,12 @@ setup_parameters = octoprint_setuptools.create_plugin_setup_parameters(
     requires=plugin_requires,
     additional_packages=plugin_additional_packages,
     ignored_packages=plugin_ignored_packages,
-    additional_data=plugin_additional_data
+    additional_data=plugin_additional_data,
 )
 
 if len(additional_setup_parameters):
     from octoprint.util import dict_merge
+
     setup_parameters = dict_merge(setup_parameters, additional_setup_parameters)
 
 setup(**setup_parameters)

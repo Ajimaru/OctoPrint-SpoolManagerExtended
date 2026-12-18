@@ -1,0 +1,31 @@
+# Categories for GitHub's generated release notes, shared by all plugin repos.
+# A pull request lands in the first category whose labels it carries, so the order
+# matters; the catch-all `*` keeps unlabelled pull requests in the list.
+changelog:
+  exclude:
+    labels: ["skip-changelog"]
+  categories:
+    - title: "⚠️ Breaking Changes"
+      labels: ["breaking"]
+    - title: "🔒 Security"
+      labels: ["security"]
+    - title: "✨ New Features"
+      labels: ["enhancement"]
+    - title: "🐛 Bug Fixes"
+      labels: ["bug"]
+    - title: "⚡ Performance"
+      labels: ["performance"]
+    - title: "♻️ Refactoring"
+      labels: ["refactor"]
+    - title: "🌍 Translations"
+      labels: ["translation"]
+    - title: "📚 Documentation"
+      labels: ["documentation"]
+    - title: "🧪 Tests"
+      labels: ["test"]
+    - title: "📦 Dependencies"
+      labels: ["dependencies"]
+    - title: "🔧 CI / Maintenance"
+      labels: ["ci", "chore", "github_actions"]
+    - title: "🧩 Other Changes"
+      labels: ["*"]

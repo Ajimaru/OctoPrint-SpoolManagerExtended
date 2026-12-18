@@ -1,0 +1,38 @@
+# Dependency updates, shared by all plugin repos: once a month, one grouped pull
+# request per ecosystem with minor and major updates. Patch releases are skipped;
+# security fixes still arrive through Dependabot security updates.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - major
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-patch
+
+  - package-ecosystem: pip
+    directory: "/"
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      pip:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - major
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-patch

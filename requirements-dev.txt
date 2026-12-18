@@ -1,0 +1,32 @@
+# Development environment for this plugin.
+#
+# Python 3.13 is the development baseline. The plugin supports >=3.9,<3.16
+# (see python_requires in setup.py), the same range OctoPrint 2.x allows.
+#
+# Setup (macOS/Homebrew):
+#   brew install python@3.13
+#   /opt/homebrew/opt/python@3.13/bin/python3.13 -m venv .venv
+#   .venv/bin/pip install --upgrade pip
+#   .venv/bin/pip install "OctoPrint>=2,<3"
+#   .venv/bin/pip install --no-build-isolation -r requirements-dev.txt
+#   .venv/bin/pre-commit install
+#
+# `--no-build-isolation` is required for the editable install below: setup.py imports
+# octoprint_setuptools, which pip's isolated build environment cannot see. For the same
+# reason OctoPrint (and with it setuptools, which a fresh venv lacks) has to be installed
+# in a separate step first: pip builds the editable install before it installs the
+# requirements listed below.
+
+# OctoPrint 1.x is not supported - see __plugin_check__ in the plugin module.
+# 2.0.0rc1-rc6 carry a stored XSS (GHSA-p623-mxf7-qxjm) - never pin below 2.0.0rc7.
+# Range instead of a pin, the same one CI uses: the dev venv follows the current
+# stable (and stays above the vulnerable release candidates). Pin it in a local
+# file or on the command line to reproduce a bug on a specific release.
+OctoPrint>=2,<3
+
+# the plugin itself, editable, including its runtime dependencies from setup.py
+--editable .
+
+# test + hook runner
+pytest
+pre-commit

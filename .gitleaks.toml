@@ -1,0 +1,10 @@
+# Secret scan settings shared by all plugin repos (gitleaks pre-commit hook).
+[extend]
+useDefault = true
+# The generic rule flags settings key names and test IDs, not secrets, in these repos.
+disabledRules = ["generic-api-key"]
+
+[[allowlists]]
+description = "Third-party bundles and documentation placeholders"
+paths = ['''(^|/)(3rdPartySoftware|vendor)/''', '''\.min\.js$''']
+regexes = ['''YOUR_[A-Z_]+''']

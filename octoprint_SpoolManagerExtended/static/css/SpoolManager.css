@@ -1,0 +1,744 @@
+/* Small line on top of a div-box */
+.custom-divider {
+    border-top: solid 1px;
+    height: 1px;
+    margin-bottom: 1.5em;
+    opacity: 0.3;
+}
+
+.spmx-settings-disabled {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+.control-group.no-bottom-gap {
+    margin-bottom: 3px;
+}
+
+.qr-code {
+    width: 100px;
+    height: 100px;
+}
+
+.qr-code-large {
+    width: 300px;
+    height: 300px;
+}
+
+/* needed, because selection flyout was not fully visible, see #204 */
+/*#sidebar_plugin_SpoolManager.collapse.in {*/
+/*    overflow: visible;*/
+/*}*/
+
+#spmx-selectedSpools > div {
+    display: flex;
+    align-items: baseline;
+    min-height: 1.8em;
+    margin-top: 5px;
+}
+#spmx-selectedSpools > div > * {
+    flex-grow: 0;
+    /* the swatch sits in a wrapper div, which must not give up width to a long label */
+    flex-shrink: 0;
+}
+#spmx-selectedSpools > div > .spool-label {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+}
+#spmx-selectedSpools .spool-remaining {
+    white-space: nowrap;
+}
+#spmx-selectedSpools > div > div > .color-preview {
+    margin-right: 0;
+    vertical-align: middle;
+    margin-top: -3px;
+    cursor: auto;
+}
+#spmx-selectedSpools > div > div > .btn-group {
+    vertical-align: middle;
+    margin-top: -4px;
+}
+#spmx-selectedSpools > div > :not(:last-child) {
+    padding-right: 5px;
+}
+#spmx-selectedSpools .dropdown-menu {
+    max-height: 320px;
+    overflow: auto;
+}
+#spmx-selectedSpools .dropdown-menu .filament-label {
+    white-space: normal;
+    display: inline-block;
+    vertical-align: top;
+    max-width: 180px;
+    overflow: hidden;
+}
+#spmx-selectedSpools .dropdown-menu .filament-label > span {
+    white-space: nowrap;
+}
+
+.debug-blue {
+    outline: 1px solid blue;
+}
+.debug-red {
+    outline: 1px solid red;
+}
+.debug-magenta {
+    outline: 1px solid magenta;
+}
+.debug-green {
+    outline: 1px solid green;
+}
+
+.hack-flowbreak {
+    max-height: calc(100vh - 250px) !important;
+}
+
+/* The colored square used all over the plugin (sidebar, table, dialogs) and inside the
+   color picker's toggle button. Originally came from pick-a-color's stylesheet; kept here
+   after that library was dropped, because ~10 templates render such a swatch on their own. */
+.color-preview {
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-shadow: inset 0 0 2px 2px rgba(0, 0, 0, 0.075);
+    height: 1.429em;
+    width: 1.429em;
+    display: inline-block;
+    cursor: pointer;
+    margin-right: 5px;
+    /* Several parents are flex containers (sidebar rows, the select dialog's spool-label).
+       There `width` only acts as a flex-basis, so a long spool label used to squash the
+       swatch into a sliver - and with it the angled gradients of multi-color spools.
+       Pinning flex and the aspect ratio keeps it square no matter how long the text is. */
+    flex: 0 0 auto;
+    aspect-ratio: 1 / 1;
+    box-sizing: border-box;
+}
+/* swatch + material in a spool table cell */
+.spm-swatch-cell .color-preview {
+    margin-bottom: -5px;
+}
+
+.truncatedText {
+    white-space: nowrap;
+    width: 250px; /* OR as much space that allows */
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/*   use of own span elemenst so that no one can break it (e.g. UI Customizer) */
+.myspan12 {
+    width: 940px;
+}
+.myspan11 {
+    width: 860px;
+}
+.myspan10 {
+    width: 780px;
+}
+.myspan9 {
+    width: 700px;
+}
+.myspan8 {
+    width: 620px;
+}
+.myspan7 {
+    width: 540px;
+}
+.myspan6 {
+    width: 460px;
+}
+.myspan5 {
+    width: 380px;
+}
+.myspan4 {
+    width: 300px;
+}
+.myspan3 {
+    width: 220px;
+}
+.myspan2 {
+    width: 140px;
+}
+.myspan1 {
+    width: 60px;
+}
+
+/* styling for select dialog */
+#spmx-dialog_spool_selection .modal-body {
+    display: flex;
+    flex-direction: column;
+}
+
+#spmx-dialog_spool_selection .modal-body > *:nth-last-child(n + 2) {
+    margin-bottom: 0.5em;
+}
+
+#spmx-dialog_spool_selection .filter {
+    display: flex;
+}
+
+#spmx-dialog_spool_selection .filter > *:nth-last-child(n + 2) {
+    margin-right: 1.5em;
+}
+
+#spmx-dialog_spool_selection .table {
+    margin-bottom: 0;
+}
+
+#spmx-dialog_spool_selection .spool-label {
+    display: flex;
+    align-items: center;
+}
+
+/* let the long label wrap inside the cell instead of pushing against the swatch */
+#spmx-dialog_spool_selection .spool-label > span:not(.color-preview) {
+    min-width: 0;
+}
+
+/* ---------------------------------------------------------------- Dialog chrome
+   Shared rules for the plugin's own modals. OctoPrint ships Bootstrap 2, so a modal is
+   .modal > .modal-header/.modal-body/.modal-footer - there is NO .modal-dialog/.modal-content
+   wrapper (the previous rules here targeted those Bootstrap 3 elements and never applied). */
+
+/* Wide variant used by the spool edit dialog. Bootstrap 2 centers modals with a fixed
+   width + negative margin, so both have to be overridden together. */
+.modal.modal-wide {
+    width: 90%;
+    max-width: 1100px;
+    margin-left: -45%;
+}
+
+@media (max-width: 979px) {
+    .modal.modal-wide {
+        width: auto;
+        margin-left: 0;
+        left: 10px;
+        right: 10px;
+    }
+}
+
+/* Keep long dialogs inside the viewport instead of growing past the screen edge */
+.modal-wide .modal-body,
+#dialog_addSpoolWizard .modal-body {
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+/* Lists inside confirmation dialogs and toasts (SPOOLMANAGER_DIALOGS.buildHtmlList) */
+.spm-dialog-list {
+    margin: 0.5em 0 0 1.5em;
+}
+
+.spm-dialog-list li {
+    line-height: 1.5;
+}
+
+/* Error text inside a dialog body (replaces the obsolete <font color="red">) */
+.spm-dialog-error {
+    color: #b94a48;
+    text-align: center;
+}
+
+.spm-dialog-icon-warning {
+    color: #e0a049;
+}
+
+/* The wizard's step area; the markup used these classes without any rule existing */
+.spm-wizard-progress {
+    margin-top: 8px;
+}
+
+.spm-wizard-body {
+    min-height: 260px;
+}
+
+/*//////////// TESTZONE*/
+/*.multiselect {*/
+/*  width: 200px;*/
+/*}*/
+
+/*.selectBox {*/
+/*  position: relative;*/
+/*}*/
+
+/*.selectBox select {*/
+/*  width: 100%;*/
+/*  font-weight: bold;*/
+/*}*/
+
+/*.overSelect {*/
+/*  position: absolute;*/
+/*  left: 0;*/
+/*  right: 0;*/
+/*  top: 0;*/
+/*  bottom: 0;*/
+/*}*/
+
+/*#checkboxes {*/
+/*  display: none;*/
+/*  border: 1px #dadada solid;*/
+/*}*/
+
+/*#checkboxes label {*/
+/*  display: block;*/
+/*}*/
+
+/*#checkboxes label:hover {*/
+/*  background-color: #1e90ff;*/
+/*}*/
+
+/* Spool remaining bar styles */
+.spool-remaining-container {
+    margin-top: 5px;
+    width: 100%;
+}
+
+.spool-remaining-text {
+    font-size: 12px;
+    color: #666;
+    margin-bottom: 2px;
+}
+
+.spool-remaining-bar-container {
+    width: 100%;
+    height: 4px;
+    background-color: #eee;
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.spool-remaining-bar {
+    height: 100%;
+    background-color: #2196f3;
+    transition: width 0.3s ease;
+}
+
+/* Düşük miktar için kırmızı renk */
+.spool-remaining-bar.low-amount {
+    background-color: #f44336;
+}
+
+/* Template-combobox on the displayname field (issue #48) */
+.spm-template-combo {
+    position: relative;
+    display: inline-block;
+}
+.spm-template-combo-caret {
+    position: absolute;
+    right: 8px;
+    top: 5px;
+    cursor: pointer;
+    color: #555;
+}
+.spm-template-combo-list {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 1060;
+    min-width: 100%;
+    max-height: 220px;
+    overflow-y: auto;
+    margin: 2px 0 0;
+    padding: 4px 0;
+    list-style: none;
+    background-color: #fff;
+    border: 1px solid rgba(0, 0, 0, 0.2);
+    -webkit-border-radius: 4px;
+    -moz-border-radius: 4px;
+    border-radius: 4px;
+    -webkit-box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
+    -moz-box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
+}
+.spm-template-combo-list li {
+    padding: 4px 10px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.spm-template-combo-list li:hover {
+    background-color: #08c;
+    color: #fff;
+}
+.spm-template-combo-list li .color-preview {
+    margin-bottom: -4px;
+    cursor: pointer;
+}
+.spm-template-combo-meta {
+    color: #999;
+    font-size: 11px;
+    margin-left: 6px;
+}
+.spm-template-combo-list li:hover .spm-template-combo-meta {
+    color: #eee;
+}
+.spm-template-combo-empty {
+    color: #999;
+    cursor: default !important;
+}
+.spm-template-combo-empty:hover {
+    background-color: transparent !important;
+    color: #999 !important;
+}
+
+/* Invalid number input (see ko.bindingHandlers.numberField) - red border + warning message.
+   Fall A: the browser turns non-numeric input into an empty string, so we flag it here. */
+input.spm-number-invalid {
+    border-color: #b94a48 !important;
+    box-shadow: 0 0 4px rgba(185, 74, 72, 0.6) !important;
+    background-color: #fdf2f2;
+}
+/* visibility is toggled via knockout `visible:` binding, not CSS siblings */
+.spm-number-invalid-hint {
+    color: #b94a48;
+    font-size: 11px;
+    margin-top: 2px;
+}
+.spm-save-blocked-hint {
+    color: #b94a48;
+    font-size: 11px;
+    margin-right: 10px;
+}
+
+/* Legacy note lists (Quill 1.x).
+   Quill 1 wrote real <ul>/<ol> into noteHtml. Quill 2 renders every list as <ol> with
+   li[data-list] plus a .ql-ui span carrying the marker, so quill.snow.css v2 has no <ul>
+   rules at all and sets `list-style-type: none` on every <li>. Notes saved before this
+   upgrade would therefore lose their bullets/numbers.
+   These rules restore native markers for that stored markup. They are kept here rather
+   than patched into quill.snow.css so future Quill updates stay a plain file swap.
+   Scope: `.ql-editor ul` covers old content loaded back into the editor,
+   `.spool-note-html` the read-only render in the spool table (SpoolManager_tab.jinja2). */
+.ql-editor ul,
+.spool-note-html ul {
+    list-style-type: disc;
+    padding-left: 1.5em;
+}
+.ql-editor ol,
+.spool-note-html ol {
+    padding-left: 1.5em;
+}
+/* v2 zeroes these on every <li>; re-enable them for legacy <ul>/<ol> children.
+   li[data-list] (v2 markup) is untouched, so new notes keep rendering via .ql-ui. */
+.ql-editor ul > li:not([data-list]),
+.ql-editor ol > li:not([data-list]),
+.spool-note-html ul > li:not([data-list]),
+.spool-note-html ol > li:not([data-list]) {
+    list-style-type: inherit;
+    padding-left: 0;
+}
+.ql-editor ol > li:not([data-list]) {
+    list-style-type: decimal;
+}
+/* v1 drew its own bullet via ::before; suppress it so we don't get a double marker. */
+.ql-editor ul > li:not([data-list])::before,
+.spool-note-html ul > li:not([data-list])::before {
+    content: none;
+}
+
+/* ---------------------------------------------------------------- Quill theme neutrality
+   quill.snow.css hardcodes a light palette (#fff backgrounds, #444 text/icons, #ccc borders).
+   Under a dark OctoPrint theme that produced a bright box with near-invisible icons - the
+   same breakage existed in Quill 1.x.
+   Theme plugins generally restyle bare `body` without setting any marker class, so CSS
+   cannot detect which theme is active. Instead of guessing, these rules make the editor
+   inherit from whatever surrounds it: colors become `inherit`/`currentColor`, surfaces
+   become transparent, and borders use a neutral grey that reads on light and dark alike.
+   Deliberately NOT neutralised: .ql-color-* / .ql-bg-* content classes and the color-picker
+   swatches - those carry the user's actual colour choice and must stay literal. */
+#spmx-dialog_spool_edit .ql-toolbar.ql-snow,
+#spmx-dialog_spool_edit .ql-container.ql-snow {
+    border-color: rgba(128, 128, 128, 0.35) !important;
+}
+#spmx-dialog_spool_edit .ql-container.ql-snow,
+#spmx-dialog_spool_edit .ql-editor {
+    background-color: transparent !important;
+    color: inherit !important;
+}
+/* Toolbar glyphs are SVG paths filled/stroked with #444.
+   `!important` is required here, not a shortcut: other plugins (stickypad, PrintJobHistory)
+   ship their own quill.snow.css into the same packed_plugins.css bundle. OctoPrint concatenates
+   plugin CSS alphabetically, so SpoolManager's rules land BEFORE stickypad's and lose the
+   cascade at equal specificity. The #spmx-dialog_spool_edit scope keeps this off those plugins'
+   own editors - we only override inside our dialog. */
+#spmx-dialog_spool_edit .ql-snow .ql-stroke {
+    stroke: currentColor !important;
+}
+#spmx-dialog_spool_edit .ql-snow .ql-stroke-miter {
+    stroke: currentColor !important;
+}
+#spmx-dialog_spool_edit .ql-snow .ql-fill,
+#spmx-dialog_spool_edit .ql-snow .ql-stroke.ql-fill {
+    fill: currentColor !important;
+}
+#spmx-dialog_spool_edit .ql-snow .ql-empty {
+    fill: none !important;
+}
+/* Dropdown labels (colour/background pickers) */
+#spmx-dialog_spool_edit .ql-snow .ql-picker {
+    color: inherit;
+}
+#spmx-dialog_spool_edit .ql-snow .ql-picker-label {
+    color: inherit;
+}
+/* Placeholder shown while the note is empty */
+#spmx-dialog_spool_edit .ql-editor.ql-blank::before {
+    color: inherit;
+    opacity: 0.55;
+}
+/* Popovers need real opacity - they overlap the text behind them. Bootstrap 2's dropdown
+   background is the closest thing to a themed surface OctoPrint gives us here. */
+#spmx-dialog_spool_edit .ql-snow .ql-picker-options,
+#spmx-dialog_spool_edit .ql-snow .ql-tooltip {
+    background-color: #2b2f33;
+    color: #e6e6e6;
+    border-color: rgba(128, 128, 128, 0.35);
+    box-shadow: 0 5px 10px rgba(0, 0, 0, 0.35);
+}
+#spmx-dialog_spool_edit .ql-snow .ql-tooltip input[type="text"] {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: inherit;
+    border-color: rgba(128, 128, 128, 0.35);
+}
+#spmx-dialog_spool_edit .ql-snow .ql-tooltip a,
+#spmx-dialog_spool_edit .ql-snow .ql-tooltip a.ql-preview {
+    color: #74b8ff;
+}
+#spmx-dialog_spool_edit .ql-snow .ql-tooltip a.ql-action::after {
+    border-right-color: rgba(128, 128, 128, 0.35);
+}
+/* Blockquote / inline code inside the note body */
+#spmx-dialog_spool_edit .ql-snow .ql-editor blockquote {
+    border-left-color: rgba(128, 128, 128, 0.45);
+}
+#spmx-dialog_spool_edit .ql-snow .ql-editor code,
+#spmx-dialog_spool_edit .ql-snow .ql-editor .ql-code-block-container {
+    background-color: rgba(128, 128, 128, 0.18);
+    color: inherit;
+}
+/* Active/hover state: snow uses #06c, which is too dark on a dark surface */
+#spmx-dialog_spool_edit .ql-snow.ql-toolbar button:hover,
+#spmx-dialog_spool_edit .ql-snow.ql-toolbar button:focus,
+#spmx-dialog_spool_edit .ql-snow.ql-toolbar button.ql-active,
+#spmx-dialog_spool_edit .ql-snow.ql-toolbar .ql-picker-label:hover,
+#spmx-dialog_spool_edit .ql-snow.ql-toolbar .ql-picker-label.ql-active,
+#spmx-dialog_spool_edit .ql-snow.ql-toolbar .ql-picker-item:hover,
+#spmx-dialog_spool_edit .ql-snow.ql-toolbar .ql-picker-item.ql-selected {
+    color: #74b8ff;
+}
+#spmx-dialog_spool_edit .ql-snow.ql-toolbar button:hover .ql-stroke,
+#spmx-dialog_spool_edit .ql-snow.ql-toolbar button:focus .ql-stroke,
+#spmx-dialog_spool_edit .ql-snow.ql-toolbar button.ql-active .ql-stroke,
+#spmx-dialog_spool_edit .ql-snow.ql-toolbar button:hover .ql-stroke-miter,
+#spmx-dialog_spool_edit .ql-snow.ql-toolbar button:focus .ql-stroke-miter,
+#spmx-dialog_spool_edit .ql-snow.ql-toolbar button.ql-active .ql-stroke-miter,
+#spmx-dialog_spool_edit .ql-snow.ql-toolbar .ql-picker-label:hover .ql-stroke,
+#spmx-dialog_spool_edit .ql-snow.ql-toolbar .ql-picker-label.ql-active .ql-stroke {
+    stroke: #74b8ff !important;
+}
+#spmx-dialog_spool_edit .ql-snow.ql-toolbar button:hover .ql-fill,
+#spmx-dialog_spool_edit .ql-snow.ql-toolbar button:focus .ql-fill,
+#spmx-dialog_spool_edit .ql-snow.ql-toolbar button.ql-active .ql-fill,
+#spmx-dialog_spool_edit .ql-snow.ql-toolbar button:hover .ql-stroke.ql-fill,
+#spmx-dialog_spool_edit .ql-snow.ql-toolbar button.ql-active .ql-stroke.ql-fill {
+    fill: #74b8ff !important;
+}
+/* The expanded picker label goes #ccc in snow, which vanishes on light backgrounds */
+#spmx-dialog_spool_edit .ql-snow .ql-picker.ql-expanded .ql-picker-label {
+    color: inherit;
+    border-color: rgba(128, 128, 128, 0.35);
+}
+#spmx-dialog_spool_edit .ql-snow .ql-picker.ql-expanded .ql-picker-label .ql-stroke {
+    stroke: currentColor !important;
+}
+#spmx-dialog_spool_edit .ql-snow .ql-picker.ql-expanded .ql-picker-label .ql-fill {
+    fill: currentColor !important;
+}
+/* Swatch grid: keep the literal colours, only the selection outline is themed */
+#spmx-dialog_spool_edit .ql-toolbar.ql-snow .ql-color-picker .ql-picker-item.ql-selected,
+#spmx-dialog_spool_edit .ql-toolbar.ql-snow .ql-color-picker .ql-picker-item:hover {
+    border-color: #74b8ff;
+}
+
+/* ------------------------------------------------------------------ Changed-value rows
+   Bootstrap's `tr.info` background is a fixed light blue that dark themes leave in place.
+   A translucent tint keeps the theme's text colour readable on light and dark alike. */
+#dialog_read_tag_import .table tbody tr.info > td,
+#spmx-dialog_legacy_settings .table tbody tr.info > td {
+    background-color: rgb(58 135 173 / 25%);
+}
+
+/* ------------------------------------------------------------------------ Color picker
+   Styling for the component in common/colorPicker.js, which replaced the pick-a-color
+   widget (and its 30 KB of Bootstrap-2 stylesheet).
+   Same theme strategy as the Quill block above: no theme detection, instead surfaces
+   inherit and borders use a neutral grey that works on light and dark alike. The swatches
+   and the preview are the exception - they carry an actual colour and stay literal. */
+.spm-color-picker {
+    position: relative;
+    display: inline-block;
+    vertical-align: middle;
+}
+.spm-color-picker-toggle {
+    padding: 3px 6px;
+    line-height: 1.429em;
+}
+.spm-color-picker-toggle .color-preview {
+    cursor: pointer;
+    vertical-align: middle;
+    margin-right: 4px;
+}
+.spm-color-picker-toggle .caret {
+    vertical-align: middle;
+}
+.spm-color-picker-menu {
+    /* .dropdown-menu is display:none until opened */
+    padding: 8px;
+    min-width: 0;
+    width: 232px;
+    background-color: inherit;
+    border-color: rgba(128, 128, 128, 0.35);
+}
+.spm-color-picker.open > .spm-color-picker-menu {
+    display: block;
+}
+.spm-color-picker-tabs {
+    margin-bottom: 8px;
+    border-bottom-color: rgba(128, 128, 128, 0.35);
+}
+.spm-color-picker-tabs > li > a {
+    padding: 4px 8px;
+    font-size: 12px;
+    color: inherit;
+}
+.spm-color-picker-tabs > li.active > a {
+    background-color: transparent;
+    border-color: rgba(128, 128, 128, 0.35);
+    border-bottom-color: transparent;
+    color: inherit;
+}
+.spm-color-picker-panel {
+    display: none;
+}
+.spm-color-picker-panel.active {
+    display: block;
+}
+
+/* --- basic tab: swatch grid + hex field */
+.spm-color-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 4px;
+}
+.spm-color-picker-grid .spm-swatch {
+    /* a <button>, so it is focusable and keyboard-operable */
+    width: 100%;
+    height: 22px;
+    padding: 0;
+    border: 1px solid rgba(128, 128, 128, 0.45);
+    border-radius: 3px;
+    cursor: pointer;
+    box-shadow: inset 0 0 2px 1px rgba(0, 0, 0, 0.06);
+}
+.spm-color-picker-grid .spm-swatch:hover {
+    border-color: #74b8ff;
+}
+.spm-color-picker-grid .spm-swatch.selected {
+    border-color: #74b8ff;
+    box-shadow: 0 0 0 2px rgba(116, 184, 255, 0.55);
+}
+.spm-color-picker-hex-row {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.spm-color-picker-hex-label {
+    font-size: 11px;
+    opacity: 0.75;
+}
+input.spm-color-picker-hex {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    height: 20px;
+    padding: 2px 4px;
+    font-family: monospace;
+    font-size: 12px;
+    background-color: transparent;
+    color: inherit;
+    border-color: rgba(128, 128, 128, 0.35);
+    box-shadow: none;
+}
+
+/* --- advanced tab: HSL sliders + preview */
+.spm-color-picker-slider-row {
+    margin-bottom: 8px;
+}
+.spm-color-picker-slider-label {
+    display: block;
+    font-size: 11px;
+    opacity: 0.75;
+    margin-bottom: 2px;
+}
+input.spm-color-picker-slider {
+    /* the gradient is set inline per value; -webkit-appearance:none keeps the track visible */
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 14px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid rgba(128, 128, 128, 0.45);
+    border-radius: 3px;
+    cursor: pointer;
+}
+input.spm-color-picker-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 8px;
+    height: 18px;
+    margin-top: -3px;
+    background: #fff;
+    border: 1px solid #555;
+    border-radius: 2px;
+    cursor: pointer;
+}
+input.spm-color-picker-slider::-moz-range-thumb {
+    width: 8px;
+    height: 18px;
+    background: #fff;
+    border: 1px solid #555;
+    border-radius: 2px;
+    cursor: pointer;
+}
+input.spm-color-picker-slider::-moz-range-track {
+    background: transparent;
+}
+.spm-color-picker-preview-label {
+    font-size: 11px;
+    opacity: 0.75;
+    margin-bottom: 2px;
+}
+.spm-color-picker-preview {
+    height: 28px;
+    border: 1px solid rgba(128, 128, 128, 0.45);
+    border-radius: 3px;
+}
+
+/* Same width for the inventory report and add spool buttons, so both
+   btn-groups line up exactly below each other in the spool tab */
+.spool-action-buttons .btn-group {
+    display: block;
+    margin-bottom: 6px;
+}
+/* Bootstrap indents a btn-group that follows another one by 5px, which
+   offsets the stacked groups here */
+.spool-action-buttons .btn-group + .btn-group {
+    margin-left: 0;
+}
+.spool-action-buttons .btn-group > .btn:first-child {
+    width: 170px;
+    text-align: left;
+    box-sizing: border-box;
+}

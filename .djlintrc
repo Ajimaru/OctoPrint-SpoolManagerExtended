@@ -1,0 +1,6 @@
+{
+  "profile": "jinja",
+  "ignore": "H005,H007,H013,H019,H020,H021,H023,H026,H030,H036,H043,H047,H050,J018,T002",
+  "max_blank_lines": 1,
+  "use_gitignore": true
+}
