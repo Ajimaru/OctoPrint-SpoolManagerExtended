@@ -85,7 +85,7 @@ function SpoolManagerExtendedDatabaseConnectionProblemDialog() {
     /////////////////////////////////////////////////////////////////////////////////////////////////// CLOSE
     /** Confirms the message and closes the dialog. */
     self.closeDialog = function () {
-        self.apiClient.confirmDatabaseProblemMessage(function (_response) {
+        self.apiClient.confirmDatabaseProblemMessage(function () {
             // nothing special to do
         });
         self.problemDialog.modal("hide");

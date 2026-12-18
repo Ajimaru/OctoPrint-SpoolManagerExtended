@@ -20,7 +20,7 @@ ko.bindingHandlers.numberField = {
      * Binds a number input: marks typed or pasted garbage as invalid instead of letting it
      * vanish, and registers the field so Save stays blocked while it is invalid.
      */
-    init: function (element, valueAccessor, allBindings, _viewModel, _bindingContext) {
+    init: function (element, valueAccessor, allBindings) {
         var options = valueAccessor();
         var observable = options.value; // optional: only written in standalone mode
         var invalidFields = options.invalidFields; // ko.observableArray of field keys
@@ -1380,7 +1380,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
         svgIcon.children("rect").each(function (loopIndex) {
             $(this).attr("fill", rectColors[loopIndex % rectColors.length]);
         });
-        svgIcon.children("path").each(function (_loopIndex) {
+        svgIcon.children("path").each(function () {
             $(this).attr("stroke", strokeColor);
         });
     };
@@ -1837,7 +1837,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
 
         // Subscriptions for auto updates
 
-        totalWeightKo.subscribe(function (_newValue) {
+        totalWeightKo.subscribe(function () {
             var iAmRootChange = self.amIRootChange(totalWeightKo);
             if (drivenScopeKo() === SPOOL) {
                 self.updateSpoolWithScopes();
@@ -1855,7 +1855,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
             self.resetLocksIf(iAmRootChange);
         });
 
-        totalLengthKo.subscribe(function (_newValue) {
+        totalLengthKo.subscribe(function () {
             var iAmRootChange = self.amIRootChange(totalLengthKo);
             self.doUnitConversion(totalLengthKo, totalWeightKo, self.convertToWeight);
             self.updatePercentages(
@@ -1867,7 +1867,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
             self.resetLocksIf(iAmRootChange);
         });
 
-        usedWeightKo.subscribe(function (_newValue) {
+        usedWeightKo.subscribe(function () {
             var iAmRootChange = self.amIRootChange(usedWeightKo);
             self.doUnitConversion(usedWeightKo, usedLengthKo, self.convertToLength);
             self.updateFilamentRemainingWithStates();
@@ -1880,7 +1880,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
             self.resetLocksIf(iAmRootChange);
         });
 
-        usedLengthKo.subscribe(function (_newValue) {
+        usedLengthKo.subscribe(function () {
             var iAmRootChange = self.amIRootChange(usedLengthKo);
             self.doUnitConversion(usedLengthKo, usedWeightKo, self.convertToWeight);
             self.updatePercentages(
@@ -1892,7 +1892,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
             self.resetLocksIf(iAmRootChange);
         });
 
-        remainingWeightKo.subscribe(function (_newValue) {
+        remainingWeightKo.subscribe(function () {
             var iAmRootChange = self.amIRootChange(remainingWeightKo);
             if (drivenScopeKo() === COMBINED) {
                 self.updateCombinedRemainingWithScopes();
@@ -1912,7 +1912,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
             self.resetLocksIf(iAmRootChange);
         });
 
-        remainingLengthKo.subscribe(function (_newValue) {
+        remainingLengthKo.subscribe(function () {
             var iAmRootChange = self.amIRootChange(remainingLengthKo);
             self.doUnitConversion(
                 remainingLengthKo,
@@ -1928,19 +1928,19 @@ function SpoolManagerExtendedEditSpoolDialog() {
             self.resetLocksIf(iAmRootChange);
         });
 
-        densityKo.subscribe(function (_newValue) {
+        densityKo.subscribe(function () {
             var iAmRootChange = self.amIRootChange(densityKo);
             self.convertAllUnits();
             self.resetLocksIf(iAmRootChange);
         });
 
-        diameterKo.subscribe(function (_newValue) {
+        diameterKo.subscribe(function () {
             var iAmRootChange = self.amIRootChange(diameterKo);
             self.convertAllUnits();
             self.resetLocksIf(iAmRootChange);
         });
 
-        spoolWeightKo.subscribe(function (_newValue) {
+        spoolWeightKo.subscribe(function () {
             var iAmRootChange = self.amIRootChange(spoolWeightKo);
             if (drivenScopeKo() === FILAMENT) {
                 self.updateFilamentInitialWithScopes();
@@ -1951,7 +1951,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
             self.resetLocksIf(iAmRootChange);
         });
 
-        totalCombinedWeightKo.subscribe(function (_newValue) {
+        totalCombinedWeightKo.subscribe(function () {
             var iAmRootChange = self.amIRootChange(totalCombinedWeightKo);
             if (drivenScopeKo() === FILAMENT) {
                 self.updateFilamentInitialWithScopes();
@@ -1961,7 +1961,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
             self.resetLocksIf(iAmRootChange);
         });
 
-        remainingCombinedWeightKo.subscribe(function (_newValue) {
+        remainingCombinedWeightKo.subscribe(function () {
             var iAmRootChange = self.amIRootChange(remainingCombinedWeightKo);
             if (drivenScopeKo() === FILAMENT) {
                 self.updateFilamentRemainingWithScopes();
@@ -3410,7 +3410,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
             }
             self.apiClient.callDeleteSpool(
                 self.spoolItemForEditing.databaseId(),
-                function (_responseData) {
+                function () {
                     self.spoolItemForEditing.isSpoolVisible(false);
                     self._closeSpoolDialog();
                     self.closeDialogHandler(true);
@@ -3459,7 +3459,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
     };
 
     /** Shows or hides the template combo box next to the name. */
-    self.toggleTemplateCombo = function (_data, _event) {
+    self.toggleTemplateCombo = function () {
         if (self.isTemplateComboAvailable()) {
             self.templateComboFilter("");
             self.templateComboVisible(!self.templateComboVisible());

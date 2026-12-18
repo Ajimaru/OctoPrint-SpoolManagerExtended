@@ -176,7 +176,7 @@ function SpoolManagerExtendedTableItemHelper(
         self.isLoading(false);
     });
 
-    self.currentPage.subscribe(function (_newPageIndex) {
+    self.currentPage.subscribe(function () {
         self._loadItems();
     });
 
@@ -196,19 +196,19 @@ function SpoolManagerExtendedTableItemHelper(
     // The isUpdatingCatalogs guard skips the reload triggered by updateCatalogs() re-selecting
     // "all" into a grown catalog - that data is already fresh, a reload would be redundant.
     // Adopted from mdziekon PR #15.
-    self.selectedMaterialsForFilter.subscribe(function (_newValues) {
+    self.selectedMaterialsForFilter.subscribe(function () {
         if (self.isUpdatingCatalogs) {
             return;
         }
         self.reloadItems();
     });
-    self.selectedVendorsForFilter.subscribe(function (_newValues) {
+    self.selectedVendorsForFilter.subscribe(function () {
         if (self.isUpdatingCatalogs) {
             return;
         }
         self.reloadItems();
     });
-    self.selectedColorsForFilter.subscribe(function (_newValues) {
+    self.selectedColorsForFilter.subscribe(function () {
         if (self.isUpdatingCatalogs) {
             return;
         }
@@ -385,7 +385,7 @@ function SpoolManagerExtendedTableItemHelper(
         return self.selectedFilterNameArrayKO().includes(filterName);
     };
 
-    self.filterTextQuery.subscribe(function (_newValue) {
+    self.filterTextQuery.subscribe(function () {
         if (self._filterTextReloadTimer != null) {
             clearTimeout(self._filterTextReloadTimer);
         }

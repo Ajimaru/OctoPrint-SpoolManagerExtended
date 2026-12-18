@@ -33,7 +33,7 @@ function SpoolManagerExtendedSpoolSelectionTableComp() {
 
         ////////////////////////////////////////////////////////////////////// public field/functions variables
         self.allSpools = params.allSpoolsKOArray;
-        self.allSpools.subscribe(function (_neValue) {
+        self.allSpools.subscribe(function () {
             self._executeFilter();
         });
         self.allMaterials = params.allMaterialsKOArray;
@@ -71,7 +71,7 @@ function SpoolManagerExtendedSpoolSelectionTableComp() {
         self.clearFilterSelectionQuery = function () {
             self.filterSelectionQuery("");
         };
-        self.filterSelectionQuery.subscribe(function (_filterQuery) {
+        self.filterSelectionQuery.subscribe(function () {
             self._executeFilter();
         });
         self.hideEmptySpools = ko.observable(true);
@@ -166,11 +166,11 @@ function SpoolManagerExtendedSpoolSelectionTableComp() {
         self._loadFilterSelectionsFromBrowserStorage();
 
         ///////////////////////////////////////////////////////////////////// subscribe listeners
-        self.hideEmptySpools.subscribe(function (_newValues) {
+        self.hideEmptySpools.subscribe(function () {
             self._executeFilter();
             self._storeFilterSelectionsToBrowserStorage();
         });
-        self.hideInActiveSpools.subscribe(function (_newValues) {
+        self.hideInActiveSpools.subscribe(function () {
             self._executeFilter();
             self._storeFilterSelectionsToBrowserStorage();
         });
@@ -179,21 +179,21 @@ function SpoolManagerExtendedSpoolSelectionTableComp() {
         // isUpdatingCatalogs skips the re-filter/storage-write triggered by the catalog-growth
         // subscriptions below re-selecting "all" - that data is already current.
         // Adopted from mdziekon PR #15.
-        self.selectedMaterialsForFilter.subscribe(function (_newValues) {
+        self.selectedMaterialsForFilter.subscribe(function () {
             if (self.isUpdatingCatalogs) {
                 return;
             }
             self._executeFilter();
             self._storeFilterSelectionsToBrowserStorage();
         });
-        self.selectedVendorsForFilter.subscribe(function (_newValues) {
+        self.selectedVendorsForFilter.subscribe(function () {
             if (self.isUpdatingCatalogs) {
                 return;
             }
             self._executeFilter();
             self._storeFilterSelectionsToBrowserStorage();
         });
-        self.selectedColorsForFilter.subscribe(function (_newValues) {
+        self.selectedColorsForFilter.subscribe(function () {
             if (self.isUpdatingCatalogs) {
                 return;
             }
