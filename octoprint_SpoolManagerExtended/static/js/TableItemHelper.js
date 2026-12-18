@@ -17,6 +17,7 @@
  * @param {string} defaultFilterName - Result filter.
  * @param {string} storageKeyPrefix - Prefix of the browser storage keys.
  */
+// eslint-disable-next-line no-unused-vars -- used by the plugin's other JS files
 function SpoolManagerExtendedTableItemHelper(
     loadItemsFunction,
     defaultPageSize,
@@ -175,7 +176,7 @@ function SpoolManagerExtendedTableItemHelper(
         self.isLoading(false);
     });
 
-    self.currentPage.subscribe(function (newPageIndex) {
+    self.currentPage.subscribe(function (_newPageIndex) {
         self._loadItems();
     });
 
@@ -195,19 +196,19 @@ function SpoolManagerExtendedTableItemHelper(
     // The isUpdatingCatalogs guard skips the reload triggered by updateCatalogs() re-selecting
     // "all" into a grown catalog - that data is already fresh, a reload would be redundant.
     // Adopted from mdziekon PR #15.
-    self.selectedMaterialsForFilter.subscribe(function (newValues) {
+    self.selectedMaterialsForFilter.subscribe(function (_newValues) {
         if (self.isUpdatingCatalogs) {
             return;
         }
         self.reloadItems();
     });
-    self.selectedVendorsForFilter.subscribe(function (newValues) {
+    self.selectedVendorsForFilter.subscribe(function (_newValues) {
         if (self.isUpdatingCatalogs) {
             return;
         }
         self.reloadItems();
     });
-    self.selectedColorsForFilter.subscribe(function (newValues) {
+    self.selectedColorsForFilter.subscribe(function (_newValues) {
         if (self.isUpdatingCatalogs) {
             return;
         }
@@ -384,7 +385,7 @@ function SpoolManagerExtendedTableItemHelper(
         return self.selectedFilterNameArrayKO().includes(filterName);
     };
 
-    self.filterTextQuery.subscribe(function (newValue) {
+    self.filterTextQuery.subscribe(function (_newValue) {
         if (self._filterTextReloadTimer != null) {
             clearTimeout(self._filterTextReloadTimer);
         }

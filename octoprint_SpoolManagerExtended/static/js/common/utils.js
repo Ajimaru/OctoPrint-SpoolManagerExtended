@@ -478,6 +478,7 @@ SPOOLMANAGER_UTILS = {
         var container = document.implementation
             .createHTMLDocument("")
             .createElement("div");
+        // eslint-disable-next-line no-unsanitized/property -- inert document, see above
         container.innerHTML = noteHtml;
         var links = container.querySelectorAll("a[href]");
         for (var index = 0; index < links.length; index++) {

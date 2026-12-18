@@ -1,5 +1,6 @@
 import csv
 import datetime
+import html
 import os
 import re
 
@@ -80,16 +81,19 @@ class CSVColumn:
             errorMessage = re.sub(
                 r"[^a-zA-Z0-9()]", " ", errorMessage
             )  # fix for: #32 'invalid literal for float(): 0.00 <k> '
+            # Shown as HTML in the import dialog; the value comes from the CSV.
             errorCollection.append(
-                "["
-                + str(lineNumber)
-                + "]"
-                + "Error parsing value '"
-                + fieldValue
-                + "' for field '"
-                + self.columnLabel
-                + "': "
-                + errorMessage
+                html.escape(
+                    "["
+                    + str(lineNumber)
+                    + "]"
+                    + "Error parsing value '"
+                    + fieldValue
+                    + "' for field '"
+                    + self.columnLabel
+                    + "': "
+                    + errorMessage
+                )
             )
 
 
@@ -543,7 +547,8 @@ def parseCSV(
             + csvFile4Import
             + "'"
         )
-        errorCollection.append(errorMessage)
+        # Shown as HTML in the import dialog; exception text and file name are no markup.
+        errorCollection.append(html.escape(errorMessage))
         logger.error(errorMessage)
     finally:
         if deleteAfterParsing:

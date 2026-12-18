@@ -13,6 +13,7 @@
  * @param {string} pluginId - Plugin identifier.
  * @param {string} baseUrl - OctoPrint's base URL.
  */
+// eslint-disable-next-line no-unused-vars -- used by the plugin's other JS files
 function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     this.pluginId = pluginId;
     this.baseUrl = baseUrl;
@@ -29,7 +30,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
 
         // Loop through the data object
         for (var key in data) {
-            if (data.hasOwnProperty(key)) {
+            if (Object.prototype.hasOwnProperty.call(data, key)) {
                 // Encode each key and value, concatenate them into a string, and push them to the array
                 query.push(encodeURIComponent(key) + "=" + encodeURIComponent(data[key]));
             }
@@ -892,7 +893,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         _callApi(
             _buildPluginUrl("deleteSpool/" + databaseId),
             {method: "DELETE"},
-            function (data) {
+            function (_data) {
                 responseHandler();
             }
         );
@@ -979,7 +980,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
 
     ////////////////////////////////////////////////////////////////////////////////////////////////// DOWNLOAD Database
     /** URL to download the local database file. */
-    this.getDownloadDatabaseUrl = function (exportType) {
+    this.getDownloadDatabaseUrl = function (_exportType) {
         return _addApiKeyIfNecessary("./plugin/" + this.pluginId + "/downloadDatabase");
     };
 

@@ -457,7 +457,12 @@ def render_js_file(path: Path) -> list[str]:
     header = ""
     groups: list[tuple[str, str, list[str]]] = []
     for match in JSDOC.finditer(text):
-        rest = [line for line in text[match.end() :].splitlines() if line.strip()]
+        # ESLint directives between a JSDoc block and its symbol are not code.
+        rest = [
+            line
+            for line in text[match.end() :].splitlines()
+            if line.strip() and not line.strip().startswith("// eslint-")
+        ]
         following = rest[0] if rest else ""
         # A parameter list spread over several lines is joined into one.
         index = 1

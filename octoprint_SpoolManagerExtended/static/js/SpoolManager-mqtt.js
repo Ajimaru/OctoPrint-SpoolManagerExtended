@@ -7,7 +7,6 @@
  * Author: Ajimaru
  * License: AGPLv3
  */
-/* global module */
 (function (root) {
     "use strict";
 
@@ -49,6 +48,8 @@
      */
     function cleanTopic(value, fallback) {
         var topic = String(value === undefined || value === null ? "" : value)
+            // MQTT does not allow NUL in topic names.
+            // eslint-disable-next-line no-control-regex
             .replace(/[+#\u0000]/g, "")
             .trim()
             .replace(/^\/+|\/+$/g, "")

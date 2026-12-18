@@ -756,7 +756,7 @@ $(function () {
                 var databaseSettings = self.buildDatabaseSettings();
                 self.apiClient.callCopyDatabase(
                     databaseSettings,
-                    function (responseData) {
+                    function (_responseData) {
                         self.spoolItemTableHelper.reloadItems();
                         self.apiClient.loadDatabaseMetaData(function (responseData) {
                             self.handleDatabaseMetaDataResponse(responseData);
@@ -1952,12 +1952,12 @@ $(function () {
                 self.csvFileUploadName(data.files[0].name);
                 self.csvImportUploadData = data;
             },
-            done: function (e, data) {
+            done: function (_e, _data) {
                 self.csvImportInProgress(false);
                 self.csvFileUploadName(undefined);
                 self.csvImportUploadData = undefined;
             },
-            error: function (response, data, errorMessage) {
+            error: function (response, _data, _errorMessage) {
                 self.csvImportInProgress(false);
                 // e.g. 400 / BAD REQUEST / Invalid request
                 console.error(
@@ -2239,9 +2239,9 @@ $(function () {
          * Removes the spool from a tool.
          *
          * @param {number} toolIndex - Tool.
-         * @param {Object} item - Sidebar item.
+         * @param {Object} _item - Sidebar item.
          */
-        self.deselectSpoolForSidebar = function (toolIndex, item) {
+        self.deselectSpoolForSidebar = function (toolIndex, _item) {
             self.selectSpoolForSidebar(toolIndex, null);
         };
 
@@ -3523,7 +3523,7 @@ $(function () {
                             return;
                         }
                         // we are ready to go. Inform the backend and after that START PRINT
-                        self.apiClient.startPrintConfirmed(function (responseData) {
+                        self.apiClient.startPrintConfirmed(function (_responseData) {
                             origStartPrintFunction();
                         });
                     });
@@ -3660,7 +3660,7 @@ $(function () {
             // resetSettings-Stuff
             new SpoolManagerExtendedResetSettingsUtilV3(
                 self.pluginSettings
-            ).assignResetSettingsFeature(PLUGIN_ID, function (data) {
+            ).assignResetSettingsFeature(PLUGIN_ID, function (_data) {
                 // the reset writes straight into pluginSettings, so push the new values back into
                 // the pickers (they render themselves from their observable)
                 self.qrCodeFillColor(self.pluginSettings.qrCodeFillColor());
@@ -3901,9 +3901,9 @@ $(function () {
          * Loads the table on the first visit when lazy loading is on.
          *
          * @param {string} next - Tab shown next.
-         * @param {string} current - Tab shown now.
+         * @param {string} _current - Tab shown now.
          */
-        self.onTabChange = function (next, current) {
+        self.onTabChange = function (next, _current) {
             if ("#tab_plugin_SpoolManagerExtended" == next) {
                 // with lazy table loading this is the first (deferred) load,
                 // afterwards it behaves like the previous reloadItems() call
@@ -3965,10 +3965,10 @@ $(function () {
         /**
          * Handles a QR code call: selects the spool named in the URL and reports the outcome.
          *
-         * @param {string} current - Tab shown now.
-         * @param {string} previous - Tab shown before.
+         * @param {string} _current - Tab shown now.
+         * @param {string} _previous - Tab shown before.
          */
-        self.onAfterTabChange = function (current, previous) {
+        self.onAfterTabChange = function (_current, _previous) {
             var tabHashCode = window.location.hash;
             // QR-Code-Call: We can only contain -spoolId on the very first page.
             // The hash carries only the spool id (#tab_plugin_SpoolManagerExtended-spoolId<id>);
