@@ -17,6 +17,7 @@
  * Saving goes through POST /spool (callCreateSpool), not /saveSpool, because only that route
  * answers with the new database id - which the NFC step needs to put on the tag.
  */
+// eslint-disable-next-line no-unused-vars -- used by the plugin's other JS files
 function SpoolManagerAddSpoolWizard() {
     var FORMAT_DATE = SPOOLMANAGER_CONSTANTS.DATES.DISPLAY_FORMATS.DATE;
     var COMBINED = SPOOLMANAGER_CONSTANTS.FILAMENT_STATS_CALC_MODES.COMBINED;

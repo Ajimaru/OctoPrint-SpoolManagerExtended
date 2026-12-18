@@ -29,8 +29,8 @@ function SpoolManagerExtendedComponentFactory(pluginId) {
  * the edit dialog binds against.
  */
 SpoolManagerExtendedComponentFactory.createDateTimePicker = function (
-    elementId,
-    showTimePicker
+    _elementId,
+    _showTimePicker
 ) {
     var componentViewModel = {
         currentDateTime: ko.observable(),

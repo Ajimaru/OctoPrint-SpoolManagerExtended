@@ -10,6 +10,7 @@
  *
  * @constructor
  */
+// eslint-disable-next-line no-unused-vars -- used by the plugin's other JS files
 function SpoolManagerExtendedDatabaseConnectionProblemDialog() {
     var self = this;
 
@@ -84,7 +85,7 @@ function SpoolManagerExtendedDatabaseConnectionProblemDialog() {
     /////////////////////////////////////////////////////////////////////////////////////////////////// CLOSE
     /** Confirms the message and closes the dialog. */
     self.closeDialog = function () {
-        self.apiClient.confirmDatabaseProblemMessage(function (response) {
+        self.apiClient.confirmDatabaseProblemMessage(function (_response) {
             // nothing special to do
         });
         self.problemDialog.modal("hide");

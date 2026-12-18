@@ -20,7 +20,7 @@ ko.bindingHandlers.numberField = {
      * Binds a number input: marks typed or pasted garbage as invalid instead of letting it
      * vanish, and registers the field so Save stays blocked while it is invalid.
      */
-    init: function (element, valueAccessor, allBindings, viewModel, bindingContext) {
+    init: function (element, valueAccessor, allBindings, _viewModel, _bindingContext) {
         var options = valueAccessor();
         var observable = options.value; // optional: only written in standalone mode
         var invalidFields = options.invalidFields; // ko.observableArray of field keys
@@ -149,6 +149,7 @@ ko.bindingHandlers.numberField = {
  *
  * @constructor
  */
+// eslint-disable-next-line no-unused-vars -- used by the plugin's other JS files
 function SpoolManagerExtendedEditSpoolDialog() {
     var self = this;
 
@@ -1379,7 +1380,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
         svgIcon.children("rect").each(function (loopIndex) {
             $(this).attr("fill", rectColors[loopIndex % rectColors.length]);
         });
-        svgIcon.children("path").each(function (loopIndex) {
+        svgIcon.children("path").each(function (_loopIndex) {
             $(this).attr("stroke", strokeColor);
         });
     };
@@ -1836,7 +1837,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
 
         // Subscriptions for auto updates
 
-        totalWeightKo.subscribe(function (newValue) {
+        totalWeightKo.subscribe(function (_newValue) {
             var iAmRootChange = self.amIRootChange(totalWeightKo);
             if (drivenScopeKo() === SPOOL) {
                 self.updateSpoolWithScopes();
@@ -1854,7 +1855,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
             self.resetLocksIf(iAmRootChange);
         });
 
-        totalLengthKo.subscribe(function (newValue) {
+        totalLengthKo.subscribe(function (_newValue) {
             var iAmRootChange = self.amIRootChange(totalLengthKo);
             self.doUnitConversion(totalLengthKo, totalWeightKo, self.convertToWeight);
             self.updatePercentages(
@@ -1866,7 +1867,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
             self.resetLocksIf(iAmRootChange);
         });
 
-        usedWeightKo.subscribe(function (newValue) {
+        usedWeightKo.subscribe(function (_newValue) {
             var iAmRootChange = self.amIRootChange(usedWeightKo);
             self.doUnitConversion(usedWeightKo, usedLengthKo, self.convertToLength);
             self.updateFilamentRemainingWithStates();
@@ -1879,7 +1880,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
             self.resetLocksIf(iAmRootChange);
         });
 
-        usedLengthKo.subscribe(function (newValue) {
+        usedLengthKo.subscribe(function (_newValue) {
             var iAmRootChange = self.amIRootChange(usedLengthKo);
             self.doUnitConversion(usedLengthKo, usedWeightKo, self.convertToWeight);
             self.updatePercentages(
@@ -1891,7 +1892,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
             self.resetLocksIf(iAmRootChange);
         });
 
-        remainingWeightKo.subscribe(function (newValue) {
+        remainingWeightKo.subscribe(function (_newValue) {
             var iAmRootChange = self.amIRootChange(remainingWeightKo);
             if (drivenScopeKo() === COMBINED) {
                 self.updateCombinedRemainingWithScopes();
@@ -1911,7 +1912,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
             self.resetLocksIf(iAmRootChange);
         });
 
-        remainingLengthKo.subscribe(function (newValue) {
+        remainingLengthKo.subscribe(function (_newValue) {
             var iAmRootChange = self.amIRootChange(remainingLengthKo);
             self.doUnitConversion(
                 remainingLengthKo,
@@ -1927,19 +1928,19 @@ function SpoolManagerExtendedEditSpoolDialog() {
             self.resetLocksIf(iAmRootChange);
         });
 
-        densityKo.subscribe(function (newValue) {
+        densityKo.subscribe(function (_newValue) {
             var iAmRootChange = self.amIRootChange(densityKo);
             self.convertAllUnits();
             self.resetLocksIf(iAmRootChange);
         });
 
-        diameterKo.subscribe(function (newValue) {
+        diameterKo.subscribe(function (_newValue) {
             var iAmRootChange = self.amIRootChange(diameterKo);
             self.convertAllUnits();
             self.resetLocksIf(iAmRootChange);
         });
 
-        spoolWeightKo.subscribe(function (newValue) {
+        spoolWeightKo.subscribe(function (_newValue) {
             var iAmRootChange = self.amIRootChange(spoolWeightKo);
             if (drivenScopeKo() === FILAMENT) {
                 self.updateFilamentInitialWithScopes();
@@ -1950,7 +1951,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
             self.resetLocksIf(iAmRootChange);
         });
 
-        totalCombinedWeightKo.subscribe(function (newValue) {
+        totalCombinedWeightKo.subscribe(function (_newValue) {
             var iAmRootChange = self.amIRootChange(totalCombinedWeightKo);
             if (drivenScopeKo() === FILAMENT) {
                 self.updateFilamentInitialWithScopes();
@@ -1960,7 +1961,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
             self.resetLocksIf(iAmRootChange);
         });
 
-        remainingCombinedWeightKo.subscribe(function (newValue) {
+        remainingCombinedWeightKo.subscribe(function (_newValue) {
             var iAmRootChange = self.amIRootChange(remainingCombinedWeightKo);
             if (drivenScopeKo() === FILAMENT) {
                 self.updateFilamentRemainingWithScopes();
@@ -3409,7 +3410,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
             }
             self.apiClient.callDeleteSpool(
                 self.spoolItemForEditing.databaseId(),
-                function (responseData) {
+                function (_responseData) {
                     self.spoolItemForEditing.isSpoolVisible(false);
                     self._closeSpoolDialog();
                     self.closeDialogHandler(true);
@@ -3458,7 +3459,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
     };
 
     /** Shows or hides the template combo box next to the name. */
-    self.toggleTemplateCombo = function (data, event) {
+    self.toggleTemplateCombo = function (_data, _event) {
         if (self.isTemplateComboAvailable()) {
             self.templateComboFilter("");
             self.templateComboVisible(!self.templateComboVisible());

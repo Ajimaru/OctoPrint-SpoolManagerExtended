@@ -10,6 +10,7 @@
  *
  * @constructor
  */
+// eslint-disable-next-line no-unused-vars -- used by the plugin's other JS files
 function SpoolManagerExtendedSpoolSelectionTableComp() {
     let self = this;
     //////////////////////////////////////////////////////////////////// browser storage
@@ -32,7 +33,7 @@ function SpoolManagerExtendedSpoolSelectionTableComp() {
 
         ////////////////////////////////////////////////////////////////////// public field/functions variables
         self.allSpools = params.allSpoolsKOArray;
-        self.allSpools.subscribe(function (neValue) {
+        self.allSpools.subscribe(function (_neValue) {
             self._executeFilter();
         });
         self.allMaterials = params.allMaterialsKOArray;
@@ -70,7 +71,7 @@ function SpoolManagerExtendedSpoolSelectionTableComp() {
         self.clearFilterSelectionQuery = function () {
             self.filterSelectionQuery("");
         };
-        self.filterSelectionQuery.subscribe(function (filterQuery) {
+        self.filterSelectionQuery.subscribe(function (_filterQuery) {
             self._executeFilter();
         });
         self.hideEmptySpools = ko.observable(true);
@@ -165,11 +166,11 @@ function SpoolManagerExtendedSpoolSelectionTableComp() {
         self._loadFilterSelectionsFromBrowserStorage();
 
         ///////////////////////////////////////////////////////////////////// subscribe listeners
-        self.hideEmptySpools.subscribe(function (newValues) {
+        self.hideEmptySpools.subscribe(function (_newValues) {
             self._executeFilter();
             self._storeFilterSelectionsToBrowserStorage();
         });
-        self.hideInActiveSpools.subscribe(function (newValues) {
+        self.hideInActiveSpools.subscribe(function (_newValues) {
             self._executeFilter();
             self._storeFilterSelectionsToBrowserStorage();
         });
@@ -178,21 +179,21 @@ function SpoolManagerExtendedSpoolSelectionTableComp() {
         // isUpdatingCatalogs skips the re-filter/storage-write triggered by the catalog-growth
         // subscriptions below re-selecting "all" - that data is already current.
         // Adopted from mdziekon PR #15.
-        self.selectedMaterialsForFilter.subscribe(function (newValues) {
+        self.selectedMaterialsForFilter.subscribe(function (_newValues) {
             if (self.isUpdatingCatalogs) {
                 return;
             }
             self._executeFilter();
             self._storeFilterSelectionsToBrowserStorage();
         });
-        self.selectedVendorsForFilter.subscribe(function (newValues) {
+        self.selectedVendorsForFilter.subscribe(function (_newValues) {
             if (self.isUpdatingCatalogs) {
                 return;
             }
             self._executeFilter();
             self._storeFilterSelectionsToBrowserStorage();
         });
-        self.selectedColorsForFilter.subscribe(function (newValues) {
+        self.selectedColorsForFilter.subscribe(function (_newValues) {
             if (self.isUpdatingCatalogs) {
                 return;
             }

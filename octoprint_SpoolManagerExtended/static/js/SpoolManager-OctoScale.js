@@ -178,6 +178,7 @@ function octoScaleAttachFirmwareVerdict(self) {
  * @param {Object} apiClient - SpoolManagerExtendedAPIClient.
  * @param {Object} pluginSettings - The plugin's settings observables.
  */
+// eslint-disable-next-line no-unused-vars -- used by the plugin's other JS files
 function SpoolManagerOctoScaleWeighing(apiClient, pluginSettings) {
     var self = this;
 
@@ -790,6 +791,7 @@ function octoScaleFormatDiffValue(value, unit) {
  * @param {Object} apiClient - SpoolManagerExtendedAPIClient.
  * @param {Object} pluginSettings - The plugin's settings observables.
  */
+// eslint-disable-next-line no-unused-vars -- used by the plugin's other JS files
 function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
     var self = this;
 
