@@ -754,15 +754,12 @@ $(function () {
                     return;
                 }
                 var databaseSettings = self.buildDatabaseSettings();
-                self.apiClient.callCopyDatabase(
-                    databaseSettings,
-                    function (_responseData) {
-                        self.spoolItemTableHelper.reloadItems();
-                        self.apiClient.loadDatabaseMetaData(function (responseData) {
-                            self.handleDatabaseMetaDataResponse(responseData);
-                        });
-                    }
-                );
+                self.apiClient.callCopyDatabase(databaseSettings, function () {
+                    self.spoolItemTableHelper.reloadItems();
+                    self.apiClient.loadDatabaseMetaData(function (responseData) {
+                        self.handleDatabaseMetaDataResponse(responseData);
+                    });
+                });
             });
         };
 
@@ -1952,12 +1949,12 @@ $(function () {
                 self.csvFileUploadName(data.files[0].name);
                 self.csvImportUploadData = data;
             },
-            done: function (_e, _data) {
+            done: function () {
                 self.csvImportInProgress(false);
                 self.csvFileUploadName(undefined);
                 self.csvImportUploadData = undefined;
             },
-            error: function (response, _data, _errorMessage) {
+            error: function (response) {
                 self.csvImportInProgress(false);
                 // e.g. 400 / BAD REQUEST / Invalid request
                 console.error(
@@ -2239,9 +2236,8 @@ $(function () {
          * Removes the spool from a tool.
          *
          * @param {number} toolIndex - Tool.
-         * @param {Object} _item - Sidebar item.
          */
-        self.deselectSpoolForSidebar = function (toolIndex, _item) {
+        self.deselectSpoolForSidebar = function (toolIndex) {
             self.selectSpoolForSidebar(toolIndex, null);
         };
 
@@ -3523,7 +3519,7 @@ $(function () {
                             return;
                         }
                         // we are ready to go. Inform the backend and after that START PRINT
-                        self.apiClient.startPrintConfirmed(function (_responseData) {
+                        self.apiClient.startPrintConfirmed(function () {
                             origStartPrintFunction();
                         });
                     });
@@ -3660,7 +3656,7 @@ $(function () {
             // resetSettings-Stuff
             new SpoolManagerExtendedResetSettingsUtilV3(
                 self.pluginSettings
-            ).assignResetSettingsFeature(PLUGIN_ID, function (_data) {
+            ).assignResetSettingsFeature(PLUGIN_ID, function () {
                 // the reset writes straight into pluginSettings, so push the new values back into
                 // the pickers (they render themselves from their observable)
                 self.qrCodeFillColor(self.pluginSettings.qrCodeFillColor());
@@ -3901,9 +3897,8 @@ $(function () {
          * Loads the table on the first visit when lazy loading is on.
          *
          * @param {string} next - Tab shown next.
-         * @param {string} _current - Tab shown now.
          */
-        self.onTabChange = function (next, _current) {
+        self.onTabChange = function (next) {
             if ("#tab_plugin_SpoolManagerExtended" == next) {
                 // with lazy table loading this is the first (deferred) load,
                 // afterwards it behaves like the previous reloadItems() call
@@ -3965,10 +3960,8 @@ $(function () {
         /**
          * Handles a QR code call: selects the spool named in the URL and reports the outcome.
          *
-         * @param {string} _current - Tab shown now.
-         * @param {string} _previous - Tab shown before.
          */
-        self.onAfterTabChange = function (_current, _previous) {
+        self.onAfterTabChange = function () {
             var tabHashCode = window.location.hash;
             // QR-Code-Call: We can only contain -spoolId on the very first page.
             // The hash carries only the spool id (#tab_plugin_SpoolManagerExtended-spoolId<id>);

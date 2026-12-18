@@ -893,7 +893,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         _callApi(
             _buildPluginUrl("deleteSpool/" + databaseId),
             {method: "DELETE"},
-            function (_data) {
+            function () {
                 responseHandler();
             }
         );
@@ -980,7 +980,7 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
 
     ////////////////////////////////////////////////////////////////////////////////////////////////// DOWNLOAD Database
     /** URL to download the local database file. */
-    this.getDownloadDatabaseUrl = function (_exportType) {
+    this.getDownloadDatabaseUrl = function () {
         return _addApiKeyIfNecessary("./plugin/" + this.pluginId + "/downloadDatabase");
     };
 

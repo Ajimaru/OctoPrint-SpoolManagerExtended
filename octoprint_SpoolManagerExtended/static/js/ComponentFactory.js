@@ -28,10 +28,7 @@ function SpoolManagerExtendedComponentFactory(pluginId) {
  * The dialog uses native date/datetime-local inputs; this only provides the observables
  * the edit dialog binds against.
  */
-SpoolManagerExtendedComponentFactory.createDateTimePicker = function (
-    _elementId,
-    _showTimePicker
-) {
+SpoolManagerExtendedComponentFactory.createDateTimePicker = function () {
     var componentViewModel = {
         currentDateTime: ko.observable(),
         isEnabled: ko.observable(true)
