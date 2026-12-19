@@ -9,6 +9,8 @@
 # already resolves to a different spool (or a different key already on the target spool)
 # unless explicitly forced.
 
+"""Decide whether to teach a spool its RFID tag key after an OpenPrintTag write."""
+
 REASON_NO_UID = "noUid"
 REASON_UNCHANGED = "unchanged"
 REASON_EXISTING_KEY_DIFFERS = "existingKeyDiffers"

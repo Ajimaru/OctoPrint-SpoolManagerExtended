@@ -47,6 +47,8 @@
 #  - OpenSpoolTagParser also reads additional_color_hexes, which upstream ignores
 #    (as of 2026-11-08).
 
+"""Vendor filament tag parsers and the dispatch that runs them."""
+
 from __future__ import annotations
 
 import json
@@ -151,6 +153,7 @@ class OpenSpoolTagParser:
     requiresKey = False
 
     def parseTag(self, scanResult, data):
+        """Parse raw tag data into a filament, or None if the tag is not this format."""
         if scanResult.tag_type != self.tagClass:
             return None
 
@@ -289,6 +292,7 @@ class OpenPrintTagParser:
     requiresKey = False
 
     def parseTag(self, scanResult, data):
+        """Parse raw tag data into a filament, or None if the tag is not this format."""
         if scanResult.tag_type != TagType.NFCV:
             return None
 
@@ -377,6 +381,7 @@ class SpoolEaseTagParser:
     requiresKey = False
 
     def parseTag(self, scanResult, data):
+        """Parse raw tag data into a filament, or None if the tag is not this format."""
         if scanResult.tag_type != TagType.MIFARE_ULTRALIGHT:
             return None
 
@@ -501,6 +506,7 @@ class AnycubicTagParser:
     MAGIC = b"\x7b\x00\x65\x00"
 
     def parseTag(self, scanResult, data):
+        """Parse raw tag data into a filament, or None if the tag is not this format."""
         if scanResult.tag_type != TagType.MIFARE_ULTRALIGHT:
             return None
         if data is None or len(data) < 0x7C:
@@ -579,6 +585,7 @@ class ElegooTagParser:
     MAGIC = b"\xee\xee\xee\xee"
 
     def parseTag(self, scanResult, data):
+        """Parse raw tag data into a filament, or None if the tag is not this format."""
         if scanResult.tag_type != TagType.MIFARE_ULTRALIGHT:
             return None
 
@@ -674,6 +681,7 @@ class QidiTagParser:
     TEMP_OFFSET = 0x48
 
     def parseTag(self, scanResult, data):
+        """Parse raw tag data into a filament, or None if the tag is not this format."""
         if scanResult.tag_type != TagType.MIFARE_CLASSIC_1K:
             return None
         # Sector 1 has to be present; a partial dump that stopped earlier cannot be
@@ -866,6 +874,7 @@ class TigerTagTagParser:
     MIN_DATA_LEN = 80
 
     def parseTag(self, scanResult, data):
+        """Parse raw tag data into a filament, or None if the tag is not this format."""
         if scanResult.tag_type != TagType.MIFARE_ULTRALIGHT:
             return None
         if data is None:
@@ -1055,6 +1064,10 @@ class BambuTagParser:
         return Keys.deriveBambuKeys(scanResult.uid, self._keyStore.get(self.keyName))
 
     def parseTag(self, scanResult, data):
+        """Parse raw tag data into a filament, or None if the tag is not this format.
+
+        Only active when the Bambu key is configured.
+        """
         if not self.enabled:
             return None
         if scanResult.tag_type != TagType.MIFARE_CLASSIC_1K:
@@ -1180,6 +1193,7 @@ class SnapmakerTagParser:
         return Keys.deriveSnapmakerKeys(scanResult.uid, "a")
 
     def parseTag(self, scanResult, data):
+        """Parse raw tag data into a filament, or None if the tag is not this format."""
         if scanResult.tag_type != TagType.MIFARE_CLASSIC_1K:
             return None
         # Everything through the bed temperature has to be present.
@@ -1561,6 +1575,7 @@ class OctoScaleExtendedTagParser:
         return absoluteOffset
 
     def parseTag(self, scanResult, data):
+        """Parse raw tag data into a filament, or None if the tag is not this format."""
         if scanResult.tag_type != TagType.MIFARE_CLASSIC_1K:
             return None
         if data is None or len(data) < self.BLOCK_10_BED_RANGE + 16:
@@ -1948,6 +1963,7 @@ class OctoScaleExtendedNtagTagParser:
     MAX_MARKER_SCAN_PAGES = 222  # NTAG216's full user area, generous upper bound
 
     def parseTag(self, scanResult, data):
+        """Parse raw tag data into a filament, or None if the tag is not this format."""
         if scanResult.tag_type != TagType.MIFARE_ULTRALIGHT:
             return None
         if data is None or len(data) < self.PAGE_13_CRC + 4:
@@ -2243,6 +2259,7 @@ class OctoScaleExtendedNfcvTagParser:
     PHYSBUF_COLOR_OFFSET = BLOCK_9_PHYSICAL3 + 2  # = 38, spans into block 10
 
     def parseTag(self, scanResult, data):
+        """Parse raw tag data into a filament, or None if the tag is not this format."""
         if scanResult.tag_type != TagType.NFCV:
             return None
         if data is None or len(data) < self.BLOCK_10_PHYSICAL4 + 4:
@@ -2603,6 +2620,7 @@ FILAMENT_TAG_PARSERS = {
 
 
 def getParser(parserId):
+    """Return the parser with the given id, or None."""
     return FILAMENT_TAG_PARSERS.get(parserId)
 
 

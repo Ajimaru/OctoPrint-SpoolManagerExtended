@@ -1,3 +1,5 @@
+"""Export spools to CSV and import them back."""
+
 import csv
 import datetime
 import html
@@ -46,6 +48,8 @@ COLUMN_NOTE = "Note"
 
 ##########################################################################################
 class CSVColumn:
+    """A CSV column: model field, label, description and its formatter/parser."""
+
     fieldName = ""
     columnLabel = ""
     description = ""
@@ -58,6 +62,7 @@ class CSVColumn:
         self.formattorParser = formattorParser
 
     def getCSV(self, spoolModel):
+        """Return the column value of a spool as CSV text."""
         columnValue = self.formattorParser.formatValue(spoolModel, self.fieldName)
 
         columnValue = StringUtils.to_native_str(columnValue)
@@ -67,6 +72,7 @@ class CSVColumn:
     def parseAndAssignFieldValue(
         self, fieldValue, printJobModel, errorCollection, lineNumber
     ):
+        """Parse a CSV value and assign it to the spool; errors go to the collection."""
         try:
             self.formattorParser.parseAndAssignFieldValue(
                 self.columnLabel,
@@ -101,7 +107,10 @@ class CSVColumn:
 
 
 class DefaultCSVFormattorParser:
+    """Formatter/parser for plain text fields."""
+
     def formatValue(self, printJob, fieldName):
+        """Return the field of a spool as CSV text, or "-" if it is missing."""
         if not hasattr(printJob, fieldName):
             return "-"
         valueToFormat = getattr(printJob, fieldName)
@@ -128,6 +137,10 @@ class DefaultCSVFormattorParser:
         errorCollection,
         lineNumber,
     ):
+        """Parse a CSV value and set the field of the spool.
+
+        Parse errors are added to ``errorCollection`` with the line number.
+        """
         if "" == fieldValue or "-" == fieldValue or fieldValue is None:
             # check if mandatory
             return
@@ -140,7 +153,10 @@ class DefaultCSVFormattorParser:
 
 
 class DateTimeCSVFormattorParser:
+    """Formatter/parser for date and time fields."""
+
     def formatValue(self, printJob, fieldName):
+        """Return the field of a spool as CSV text, or "-" if it is missing."""
         if not hasattr(printJob, fieldName):
             return "-"
         valueToFormat = getattr(printJob, fieldName)
@@ -160,6 +176,10 @@ class DateTimeCSVFormattorParser:
         errorCollection,
         lineNumber,
     ):
+        """Parse a CSV value and set the field of the spool.
+
+        Parse errors are added to ``errorCollection`` with the line number.
+        """
         if "" == fieldValue or "-" == fieldValue or fieldValue is None:
             # check if mandatory
             return
@@ -176,7 +196,10 @@ class DateTimeCSVFormattorParser:
 
 
 class NumberCSVFormattorParser:
+    """Formatter/parser for number fields."""
+
     def formatValue(self, printJob, fieldName):
+        """Return the field of a spool as CSV text, or "-" if it is missing."""
         if not hasattr(printJob, fieldName):
             return "-"
         valueToFormat = getattr(printJob, fieldName)
@@ -196,6 +219,10 @@ class NumberCSVFormattorParser:
     def parseAndAssignFieldValue(
         self, fieldLabel, fieldName, fieldValue, spoolModel, errorCollection, lineNumber
     ):
+        """Parse a CSV value and set the field of the spool.
+
+        Parse errors are added to ``errorCollection`` with the line number.
+        """
         if "" == fieldValue or "-" == fieldValue or fieldValue is None:
             # check if mandatory
             return
@@ -390,6 +417,7 @@ ALL_COLUMNS = {
 
 
 def transform2CSV(allJobs):
+    """Return the given spools as CSV text, header line first."""
     #  Write HEADER
     headerList = list()
     csvLine = ""
@@ -438,6 +466,13 @@ def parseCSV(
     logger,
     deleteAfterParsing=True,
 ):
+    """Parse a CSV file into spool models.
+
+    Args:
+        csvFile4Import: Path of the CSV file.
+        updateParsingStatus: Callback that reports the progress.
+        errorCollection: List that collects parse errors.
+    """
 
     result = list()  # List with printJobModels
     lineNumber = 0
@@ -566,6 +601,7 @@ def parseCSV(
 
 ########################################################################## -> SAMPLE SPOOL
 def createSampleSpoolModel():
+    """Return a sample spool for the sample CSV file."""
     # DisplayName, Vendor, Material, Color[# code], Diameter [mm], Density [g/cm³],
     # Temperature [°C], TotalWeight [g], UsedWeight [g], UsedLength [mm], FirstUse
     # [dd.mm.yyyy hh:mm], LastUse [dd.mm.yyyy hh:mm], PurchasedFrom, PurchasedOn

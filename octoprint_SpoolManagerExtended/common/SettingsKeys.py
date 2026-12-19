@@ -1,4 +1,9 @@
+"""Keys of the plugin settings and their fixed values."""
+
+
 class SettingsKeys:
+    """Constants for the plugin's settings keys and values."""
+
     SETTINGS_KEY_SELECTED_SPOOLS_DATABASE_IDS = "selectedSpoolsDatabaseIds"
 
     SETTINGS_KEY_REMINDER_SELECTING_SPOOL = "reminderSelectingSpool"

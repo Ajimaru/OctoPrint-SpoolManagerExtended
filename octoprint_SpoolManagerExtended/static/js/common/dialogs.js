@@ -78,6 +78,11 @@ SPOOLMANAGER_DIALOGS = {
             }
 
             var settled = false;
+            /**
+             * Resolve the dialog's promise once.
+             *
+             * @param {*} value - Result.
+             */
             var settle = function (value) {
                 if (settled == true) {
                     return;

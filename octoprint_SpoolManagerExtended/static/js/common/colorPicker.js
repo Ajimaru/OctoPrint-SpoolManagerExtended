@@ -114,6 +114,13 @@ SPOOLMANAGER_COLOR_PICKER = {
                 advancedTabId +
                 '"></div>'
         );
+        /**
+         * Build a labelled slider of the color picker.
+         *
+         * @param {string} label - Label.
+         * @param {number} max - Maximum value.
+         * @returns {Object} Row and input elements.
+         */
         var buildSlider = function (label, max) {
             var $row = $('<div class="spm-color-picker-slider-row"></div>');
             var $label = $('<span class="spm-color-picker-slider-label"></span>').text(
@@ -146,6 +153,12 @@ SPOOLMANAGER_COLOR_PICKER = {
         // Pushes a color into every part of the UI. Called for programmatic changes as well as
         // for user input, so the swatch grid, hex field, sliders and both previews never drift
         // apart - the old widget only updated the part the user touched.
+        /**
+         * Show a color in the picker's swatch, hex input and sliders.
+         *
+         * @param {string} hexValue - Color.
+         * @param {Object} [options] - \`skipHexInput\`, \`skipSliders\`.
+         */
         var renderColor = function (hexValue, options) {
             var skipHexInput = options != null && options.skipHexInput === true;
             var skipSliders = options != null && options.skipSliders === true;
@@ -203,6 +216,12 @@ SPOOLMANAGER_COLOR_PICKER = {
         };
 
         // single funnel for every user-driven change
+        /**
+         * Take a color: normalize it, show it and pass it to the observable.
+         *
+         * @param {string} hexValue - Color.
+         * @param {Object} [renderOptions] - Options for renderColor.
+         */
         var commitColor = function (hexValue, renderOptions) {
             var normalized = SPOOLMANAGER_COLOR_PICKER._normalizeHex(hexValue);
             if (normalized == null) {
@@ -240,6 +259,7 @@ SPOOLMANAGER_COLOR_PICKER = {
 
         ///////////////////////////////////////////////////////////////////////////////// EVENTS
 
+        /** Close the color picker menu. */
         var closeMenu = function () {
             $root.removeClass("open");
         };
@@ -298,6 +318,7 @@ SPOOLMANAGER_COLOR_PICKER = {
             }
         });
 
+        /** Take the color set with the HSL sliders. */
         var onSliderInput = function () {
             var hexValue = tinycolor({
                 h: parseInt(hueSlider.input.val(), 10),

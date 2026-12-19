@@ -20,6 +20,12 @@ const OCTOSCALE_TAG_KEY_CLEAR_WORD = "clear";
 
 // Attached to window because OctoPrint wraps packed plugin JS in a closure,
 // but the knockout bindings in the templates need global access.
+/**
+ * Return the CSS background of a spool color, multi-color as gradient.
+ *
+ * @param {*} color - Color code or observable.
+ * @returns {string} CSS value.
+ */
 window.spmSpoolColorCss = function (color) {
     var colorValue = ko.utils.unwrapObservable(color);
     if (!colorValue) {
@@ -93,6 +99,11 @@ $(function () {
 
         //////////////////////////////////////////////////////////////////////////////////////////////// HELPER FUNCTION
 
+        /**
+         * Load the table settings stored in the browser.
+         *
+         * @returns {boolean} False without local storage.
+         */
         var loadSettingsFromBrowserStore = function () {
             // TODO maybe in a separate js-file
             // load all settings from browser storage
@@ -136,6 +147,12 @@ $(function () {
         self.printerFileAnalysisElapsedTimer = null;
         self.printerFileAnalysisVisible = false;
 
+        /**
+         * Format a file size for the upload analysis list.
+         *
+         * @param {number} bytes - Size.
+         * @returns {string} Size text.
+         */
         var formatAnalysisFileSize = function (bytes) {
             if (bytes == null || isNaN(bytes)) {
                 return "";
@@ -211,6 +228,12 @@ $(function () {
         };
 
         // found here: https://stackoverflow.com/questions/19491336/how-to-get-url-parameter-using-jquery-or-plain-javascript?rq=1
+        /**
+         * Return a parameter of the page URL.
+         *
+         * @param {string} sParam - Parameter name.
+         * @returns {string|boolean|undefined} Value; true without value.
+         */
         var getUrlParameter = function getUrlParameter(sParam) {
             var sPageURL = window.location.search.substring(1),
                 sURLVariables = sPageURL.split("&"),
@@ -489,6 +512,11 @@ $(function () {
             );
         });
 
+        /**
+         * Take the OctoScale firmware check result.
+         *
+         * @param {Object} responseData - Server response.
+         */
         var applyFirmwareVerdict = function (responseData) {
             if (responseData == null) {
                 return;
@@ -973,11 +1001,21 @@ $(function () {
         };
 
         // Actual upgrade routine, split off so the confirmation above can stay asynchronous.
+        /**
+         * Upgrade the database schema after downloading a backup.
+         *
+         * @param {boolean} isExternal - Whether the external database is upgraded.
+         */
         self._runDatabaseSchemeUpgrade = function (isExternal) {
             self.resetDatabaseMessages();
             self.schemeUpgradeResultText("");
             self.schemeUpgradeInProgress(true);
 
+            /**
+             * Show the result of the schema upgrade.
+             *
+             * @param {Object} responseData - Server response.
+             */
             var handleUpgradeResponse = function (responseData) {
                 self.schemeUpgradeInProgress(false);
                 var result = responseData != null ? responseData["result"] : null;
@@ -1033,6 +1071,11 @@ $(function () {
             // shared helper (self.downloadBackupFile): downloads a URL, rejects on empty/failed download
             var downloadBackupFile = self.downloadBackupFile;
 
+            /**
+             * Stop the upgrade because the backup download failed.
+             *
+             * @param {*} error - Error.
+             */
             var handleDownloadError = function (error) {
                 self.schemeUpgradeInProgress(false);
                 self.showExternalDatabaseErrorMessage(true);
@@ -1075,6 +1118,12 @@ $(function () {
 
             // external: download the backup dump; the migration only starts after a successful download
             var now = new Date();
+            /**
+             * Pad a number below ten with a leading zero.
+             *
+             * @param {number} value - Number to pad.
+             * @returns {string} Two-digit number.
+             */
             var pad = function (value) {
                 return (value < 10 ? "0" : "") + value;
             };
@@ -1113,6 +1162,12 @@ $(function () {
             return Math.round(preview.totalRemainingWeight * 100) / 100 + " g";
         });
 
+        /**
+         * Format a file size in B, KB or MB.
+         *
+         * @param {number} bytes - Size.
+         * @returns {string} Size text.
+         */
         var formatFileSize = function (bytes) {
             if (bytes == null) {
                 return "";
@@ -1269,6 +1324,12 @@ $(function () {
 
         // Actual copy call, split off so both the initial run and the
         // "overwrite existing database" retry can reuse it.
+        /**
+         * Migrate the data of the previous SpoolManager install.
+         *
+         * @param {boolean} overwriteExisting - Replace existing spools.
+         * @param {Array<string>} fileNames - Files to migrate.
+         */
         self._runLegacyMigration = function (overwriteExisting, fileNames) {
             self.resetDatabaseMessages();
             self.legacyMigrationInProgress(true);
@@ -1472,6 +1533,13 @@ $(function () {
             );
         };
 
+        /**
+         * Ask, then undo the legacy migration.
+         *
+         * @param {string} undoKind - "database" or "settings".
+         * @param {string} title - Dialog title.
+         * @param {string} message - Dialog message.
+         */
         self._undoLegacyMigration = function (undoKind, title, message) {
             SPOOLMANAGER_DIALOGS.confirmDanger({
                 title: title,
@@ -1611,12 +1679,14 @@ $(function () {
             });
         };
 
+        /** Restore the local database from the uploaded file, after a backup. */
         self._runDBRestoreFromUpload = function () {
             self.resetDatabaseMessages();
             self.dbRestoreResultText(undefined);
             self.dbRestoreInProgress(true);
             self.showLocalBusyIndicator(true);
 
+            /** Send the uploaded database file to the server. */
             var runDbRestore = function () {
                 self.apiClient.callImportDatabaseFile(
                     self.dbRestoreFile,
@@ -1701,12 +1771,14 @@ $(function () {
             });
         };
 
+        /** Import the uploaded SQL dump into the external database, after a backup. */
         self._runSQLImportFromUpload = function () {
             self.resetDatabaseMessages();
             self.sqlImportResultText(undefined);
             self.sqlImportInProgress(true);
             self.showExternalBusyIndicator(true);
 
+            /** Send the uploaded SQL dump to the server. */
             var runSqlImport = function () {
                 self.apiClient.callImportDatabaseDump(
                     self.sqlDumpFile,
@@ -2014,6 +2086,7 @@ $(function () {
             });
         };
 
+        /** Import the uploaded CSV file, after a backup. */
         self._runCSVImportFromUpload = function () {
             self.csvImportInProgress(true);
 
@@ -2140,6 +2213,12 @@ $(function () {
         };
 
         self.printerStateViewModel.formatSpoolsWithWeight =
+            /**
+             * Format the required filament of a tool for the sidebar.
+             *
+             * @param {Object} filament - Filament of a tool.
+             * @returns {string} Text.
+             */
             function formatSpoolsWithWeightInSidebar(filament) {
                 if (!filament) return "-";
 
@@ -2168,6 +2247,7 @@ $(function () {
                 return result;
             };
 
+        /** Replace OctoPrint's filament list in the state panel by the plugin's view. */
         self.replaceFilamentView = function replaceFilamentViewInSidebar() {
             $("#state")
                 .find(".accordion-inner")
@@ -2180,6 +2260,13 @@ $(function () {
                         ) {
                             item.nodeValue = " ko foreach: [] ";
                             // labels go into knockout string literals inside an HTML attribute
+                            /**
+                             * Escape a text for a Knockout string literal inside an HTML
+                             * attribute.
+                             *
+                             * @param {string} text - Text.
+                             * @returns {string} Escaped text.
+                             */
                             var koText = function (text) {
                                 return String(text)
                                     .replace(/\\/g, "\\\\")
@@ -2251,6 +2338,11 @@ $(function () {
         // including on API failure, so the spinner can never hang.
         self.isLoadingSpoolsSelectorData = ko.observable(false);
 
+        /**
+         * Check whether the lazy spool selector is enabled.
+         *
+         * @returns {boolean} True if enabled.
+         */
         self._isLazySelectorEnabled = function () {
             return (
                 self.pluginSettings != null &&
@@ -2289,6 +2381,11 @@ $(function () {
         };
 
         // fill the sidebar spool slots with the given selected-spools data
+        /**
+         * Show the selected spools in the sidebar.
+         *
+         * @param {Array<Object>} spoolsData - Spool per tool.
+         */
         self._applySelectedSpoolsData = function (spoolsData) {
             var slot, spoolData, spoolItem;
             for (var i = 0; i < self.selectedSpoolsForSidebar().length; i++) {
@@ -2449,6 +2546,12 @@ $(function () {
         };
         // ----------------- end: display units
 
+        /**
+         * Build the remaining filament text of a spool.
+         *
+         * @param {Object} spoolItem - Spool.
+         * @returns {string} Text.
+         */
         var _buildRemainingText = function (spoolItem) {
             var remainingInfo = "";
             // if (  spoolItem.remainingWeight() != null && spoolItem.remainingWeight().length != 0
@@ -2481,12 +2584,24 @@ $(function () {
         };
 
         // attribute-name -> value/unit conversion for tooltips (values are stored in mm/g)
+        /**
+         * Check whether a tooltip attribute is a length.
+         *
+         * @param {string} attribute - Attribute name.
+         * @returns {boolean} True for lengths.
+         */
         var _isLengthAttribute = function (attribute) {
             return (
                 typeof attribute === "string" &&
                 attribute.toLowerCase().indexOf("length") !== -1
             );
         };
+        /**
+         * Check whether a tooltip attribute is a weight.
+         *
+         * @param {string} attribute - Attribute name.
+         * @returns {boolean} True for weights.
+         */
         var _isWeightAttribute = function (attribute) {
             return (
                 typeof attribute === "string" &&
@@ -2495,6 +2610,14 @@ $(function () {
         };
         // format a single attribute value honoring the configured display units;
         // falls back to the raw value plus the passed-in unit for non-length/weight attributes
+        /**
+         * Format a tooltip value according to its attribute.
+         *
+         * @param {*} rawValue - Value.
+         * @param {string} attribute - Attribute name.
+         * @param {string} fallback - Text for missing values.
+         * @returns {string} Text.
+         */
         var _formatTooltipAttribute = function (rawValue, attribute, fallbackUnit) {
             if (_isLengthAttribute(attribute)) {
                 return self.formatLengthForDisplay(rawValue);
@@ -2536,6 +2659,12 @@ $(function () {
         };
 
         // Which spool currently sits in a tool slot (null if the slot is empty)?
+        /**
+         * Return the spool selected for a tool.
+         *
+         * @param {number} toolIndex - Tool index.
+         * @returns {?Object} Spool, or null.
+         */
         self._currentSpoolInTool = function (toolIndex) {
             var slots = self.selectedSpoolsForSidebar();
             if (toolIndex == null || toolIndex < 0 || toolIndex >= slots.length) {
@@ -2546,6 +2675,12 @@ $(function () {
 
         // Which tool currently holds this spool (-1 if none)? A spool can only ever be
         // assigned to a single tool, so selecting it for another one moves it.
+        /**
+         * Return the tool a spool is selected for.
+         *
+         * @param {number} databaseId - Spool id.
+         * @returns {number} Tool index, or -1.
+         */
         self._findToolHoldingSpool = function (databaseId) {
             if (databaseId == null) {
                 return -1;
@@ -2805,6 +2940,7 @@ $(function () {
         //////////////////////////////////////////////////////////////////////////////////////////////////// TABLE / TAB
 
         // Shared hint for the two entry points that are blocked by an outdated database scheme.
+        /** Tell the user that the database schema is outdated. */
         self._notifySchemeUpgradeNeeded = function () {
             SPOOLMANAGER_DIALOGS.notify({
                 title: gettext("Database scheme is outdated"),
@@ -2841,6 +2977,11 @@ $(function () {
         // own here: the backend pushes this to every connected client, so an
         // auto-opening dialog would appear in all of them - including where someone is
         // in the middle of editing a spool. Same reasoning as the QR notfound popup.
+        /**
+         * Offer to assign an unknown tag read by the U1 to a spool.
+         *
+         * @param {Object} data - Tag data.
+         */
         self._showU1RfidUnknownTagPopUp = function (data) {
             if (data == null || !data.uid) {
                 return;
@@ -2980,6 +3121,13 @@ $(function () {
 
         // Opens the spool selected for `toolIndex` with the unknown tag already assigned in
         // the form - the user only checks it and saves (nothing is stored before Save).
+        /**
+         * Open the spool dialog to assign a U1 tag.
+         *
+         * @param {number} toolIndex - Tool index.
+         * @param {?Object} selectedSpool - Spool to assign the tag to.
+         * @param {Object} data - Tag data.
+         */
         self._openSpoolToAssignU1Tag = function (toolIndex, selectedSpool, tagEntry) {
             var sidebarEntry = self.selectedSpoolsForSidebar()[toolIndex];
             var spoolItem = sidebarEntry != null ? sidebarEntry() : null;
@@ -3000,6 +3148,11 @@ $(function () {
         };
 
         // A known tag resolved to a spool - report the outcome of the selection.
+        /**
+         * Show which spool the U1 selected from its tag.
+         *
+         * @param {Object} data - Selection data.
+         */
         self._showU1RfidSelectionPopUp = function (data) {
             if (data == null) {
                 return;
@@ -3078,6 +3231,11 @@ $(function () {
             window.open(reportUrl, "_newTab");
         };
 
+        /**
+         * Visibility of the spool table columns.
+         *
+         * @class
+         */
         var TableAttributeVisibility = function () {
             this.databaseId = ko.observable(false);
             this.displayName = ko.observable(true);
@@ -3097,6 +3255,11 @@ $(function () {
                 return false;
             }
 
+            /**
+             * Load the visibility of a table column, default visible.
+             *
+             * @param {string} attributeName - Column attribute.
+             */
             var assignVisibility = function (attributeName) {
                 var storageKey = "spoolmanager.table.visible." + attributeName;
                 if (localStorage[storageKey] == null) {
@@ -3268,6 +3431,7 @@ $(function () {
 
         ///////////////////////////////////////////////////////////////////////////////////////// OCTOPRINT PRINT-BUTTON
         const origStartPrintFunction = self.printerStateViewModel.print;
+        /** Replacement of the print button action: check the spools before printing. */
         const newStartPrintFunction = function confirmSpoolSelectionBeforeStartPrint() {
             // api-call
             self.apiClient.allowedToPrint(function (responseData) {
@@ -3318,6 +3482,13 @@ $(function () {
                 // `withToolPrefix` defaults to true so the existing "<tool>: '<spool>'" callers
                 // stay untouched; the unused-tool hint names the tool in its own sentence and
                 // would otherwise repeat it.
+                /**
+                 * Build the label of a spool in a warning.
+                 *
+                 * @param {Object} item - Warning item.
+                 * @param {boolean} [withToolPrefix] - Prefix the tool index.
+                 * @returns {string} Label.
+                 */
                 var buildSpoolLabel = function (item, withToolPrefix) {
                     var prefix = withToolPrefix === false ? "" : item.toolIndex + ": ";
                     var label = prefix + "'" + item.material + " - " + item.spoolName;
@@ -3337,6 +3508,11 @@ $(function () {
                     return SPOOLMANAGER_DIALOGS.escapeHtml(label);
                 };
 
+                /**
+                 * Ask whether to print although tools have no spool.
+                 *
+                 * @returns {Promise<boolean>} True to go on.
+                 */
                 var askNoSpoolSelected = function () {
                     if (!result.noSpoolSelected.length) {
                         return Promise.resolve(true);
@@ -3415,6 +3591,11 @@ $(function () {
                     });
                 };
 
+                /**
+                 * Ask whether to print although a spool has too little filament.
+                 *
+                 * @returns {Promise<boolean>} True to go on.
+                 */
                 var askFilamentNotEnough = function () {
                     if (!result.filamentNotEnough.length) {
                         return Promise.resolve(true);
@@ -3453,6 +3634,11 @@ $(function () {
                     });
                 };
 
+                /**
+                 * Remind the user to check the selected spools.
+                 *
+                 * @returns {Promise<boolean>} True to go on.
+                 */
                 var askReminderSpoolSelection = function () {
                     if (!result.reminderSpoolSelection.length) {
                         return Promise.resolve(true);
@@ -3627,6 +3813,7 @@ $(function () {
         };
 
         //////////////////////////////////////////////////////////////////////////////////////////////// OCTOPRINT HOOKS
+        /** Replace the filament view once OctoPrint has started. */
         self.onStartup = function onStartupCallback() {
             // Replace Filementview in sidebar to show weight instead of volume
             self.replaceFilamentView();
@@ -3913,6 +4100,12 @@ $(function () {
         // Feedback for the QR-code selection outcome, reported by /selectSpoolByQRCode
         // via the "spmQrStatus" fragment parameter.
         // See https://github.com/mdziekon/OctoPrint-SpoolManager/issues/41 (@mdziekon)
+        /**
+         * Show the result of a spool selection by QR code.
+         *
+         * @param {string} status - Selection status.
+         * @param {?Object} spoolData - Selected spool.
+         */
         self._showQRCodeSelectionPopUp = function (status, spoolData) {
             var spoolName =
                 spoolData != null && spoolData["displayName"]

@@ -41,6 +41,8 @@
 #    *status* per key (missing / invalid / ok) so the settings UI can show it: a typo
 #    otherwise looks exactly like no entry at all, since both end in a silent parser.
 
+"""Keys for vendor tags whose sectors are not protected by the factory key."""
+
 from __future__ import annotations
 
 import hashlib
@@ -156,6 +158,7 @@ class FilamentTagKeyStore:
         return self._keys.get(name)
 
     def has(self, name):
+        """Return whether a valid key with this name is configured."""
         return name in self._keys
 
     def statuses(self):

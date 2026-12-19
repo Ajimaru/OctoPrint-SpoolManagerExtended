@@ -1,3 +1,5 @@
+"""Database model of a spool."""
+
 from peewee import (
     BooleanField,
     CharField,
@@ -12,6 +14,10 @@ from octoprint_SpoolManagerExtended.models.BaseModel import BaseModel
 
 
 class SpoolModel(BaseModel):
+    """A filament spool: material, vendor, color, weights, costs, temperatures and tag
+    data.
+    """
+
     ########################################################
     ## SPOOL, MATERIAL, FILAMENT, PRINTER SETTINGS - FIELDS
     ########################################################

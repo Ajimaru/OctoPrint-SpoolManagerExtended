@@ -1,3 +1,7 @@
+"""Publish the selected spool per tool via MQTT, with optional Home Assistant
+discovery. Read-only: the plugin takes no commands over MQTT.
+"""
+
 import json
 import threading
 import time
@@ -32,6 +36,8 @@ INTERVAL_MAX = 3600.0
 # connection, its own status and discovery topics) to publish again; nothing received
 # over MQTT can change a spool.
 class MqttManager:
+    """Publish the selected spools and their state via OctoPrint-MQTT."""
+
     # object-id -> (display name, extra discovery config attributes)
     SENSOR_DEFINITIONS = {
         "spool_name": (
@@ -103,9 +109,11 @@ class MqttManager:
         return self._boolean(SettingsKeys.SETTINGS_KEY_MQTT_ENABLED)
 
     def isOperational(self):
+        """Return whether OctoPrint-MQTT is available and publishing is enabled."""
         return self._core.available and self._core.enabled
 
     def isMqttPluginAvailable(self):
+        """Return whether the OctoPrint-MQTT plugin is available."""
         return self._core.available
 
     def _defaultInstanceName(self):
@@ -114,12 +122,14 @@ class MqttManager:
         )
 
     def instanceName(self):
+        """Return the configured MQTT instance name, or the default."""
         name = self._setting(SettingsKeys.SETTINGS_KEY_MQTT_INSTANCE_NAME)
         if name and name.strip():
             return name.strip()
         return self._defaultInstanceName()
 
     def ensureInstanceName(self):
+        """Store the default instance name once, so topics survive a later rename."""
         # Stored once, so the topics and entity ids don't follow a later rename of the
         # instance title by themselves.
         if not (
@@ -132,6 +142,7 @@ class MqttManager:
             self._plugin._settings.save()
 
     def identity(self):
+        """Return the MQTT identity (topics, instance name) built from the settings."""
         return Identity(
             NODE,
             cleanTopic(
@@ -196,12 +207,14 @@ class MqttManager:
         )
 
     def shutdown(self):
+        """Stop the timer and publishing."""
         if self._timer is not None:
             self._timer.cancel()
             self._timer = None
         self._core.shutdown()
 
     def statusInfo(self):
+        """Return the MQTT connection status for the settings dialog."""
         return self._core.statusInfo()
 
     ############################################################### topic/payload building
@@ -310,6 +323,7 @@ class MqttManager:
             self._pendingPayloads[toolIndex] = payload
 
     def publishAllStates(self, force=False):
+        """Publish the state of every tool's spool."""
         if not self.isOperational():
             return
         try:
@@ -334,6 +348,7 @@ class MqttManager:
             self.publishToolState(toolIndex, eventPayload, force=force)
 
     def handleEvent(self, eventKey, eventPayload):
+        """Publish the changed spool after selection or weight events."""
         if not self.isOperational():
             return
         if eventKey in (

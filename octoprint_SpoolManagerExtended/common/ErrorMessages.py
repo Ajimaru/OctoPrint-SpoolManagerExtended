@@ -19,6 +19,8 @@
 # Pure module - no flask, no OctoPrint - so it can be unit-tested on a bare interpreter,
 # same as OctoScaleUrl.py.
 
+"""Turn caught exceptions into messages that are safe to show in the browser."""
+
 # Connection problems, in the order they are checked. Each entry is (marker substrings,
 # message) - the first entry whose markers all appear in the lower-cased exception text
 # wins.

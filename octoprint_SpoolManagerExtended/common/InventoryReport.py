@@ -3,6 +3,8 @@
 # Notes. All three formatters share the same column/row extraction (extract_report_rows)
 # so the report content stays identical across formats. See GitHub issue #209 / #141.
 
+"""Build the spool inventory report as PDF, CSV or XLSX."""
+
 import csv
 import datetime
 import socket

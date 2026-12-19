@@ -1,3 +1,5 @@
+"""Database access of the plugin: local SQLite or external MySQL."""
+
 import contextlib
 import copy
 import datetime
@@ -67,6 +69,8 @@ class _ReconnectingMySQLDatabase(ReconnectMixin, MySQLDatabase):
 
 
 class DatabaseManager:
+    """Open the spool database, upgrade its schema and run all spool queries."""
+
     class DatabaseSettings:
         # Internal stuff
         baseFolder = ""
@@ -256,6 +260,7 @@ class DatabaseManager:
         )
 
     def readSchemeVersion(self, databaseSettings):
+        """Return the schema version of the given database, or None if unreadable."""
         # The scheme version of the database the settings point at, over a connection of
         # its own - see _separateDatabase(). None when it cannot be read or is no number.
         try:
@@ -1145,10 +1150,17 @@ class DatabaseManager:
     ##################################################################### public functions
     @staticmethod
     def buildDefaultDatabaseFileLocation(pluginDataBaseFolder):
+        """Return the default path of the local database file."""
         databaseFileLocation = os.path.join(pluginDataBaseFolder, DATABASE_FILE_NAME)
         return databaseFileLocation
 
     def initDatabase(self, databaseSettings, sendMessageToClient):
+        """Open the database and create or upgrade its schema.
+
+        Args:
+            databaseSettings: Connection settings.
+            sendMessageToClient: Callback that shows messages in the UI.
+        """
 
         self._logger.info("Init DatabaseManager")
         self._currentErrorMessageDict = None
@@ -1193,12 +1205,14 @@ class DatabaseManager:
         return self._currentErrorMessageDict
 
     def assignNewDatabaseSettings(self, databaseSettings):
+        """Use new database settings; they apply on the next connect."""
         # For a change of the configured database (settings saved) only. Work on another
         # database goes through _separateDatabase() instead: the active settings apply to
         # every request of this instance at once.
         self._databaseSettings = databaseSettings
 
     def getDatabaseSettings(self):
+        """Return a copy of the database settings, or None."""
         # Return a shallow COPY, not the live object. Callers change it to describe
         # another database (e.g. useExternal for an export), and on the live object that
         # change switched the active database in place for every request, until the next
@@ -1209,6 +1223,7 @@ class DatabaseManager:
         return copy.copy(self._databaseSettings)
 
     def getLocalDatabaseSettings(self):
+        """Return a copy of the settings pointing to the local SQLite database."""
         # The local SQLite file, whichever database is active - as a copy.
         localSettings = copy.copy(self._databaseSettings)
         localSettings.type = "sqlite"
@@ -1216,11 +1231,13 @@ class DatabaseManager:
         return localSettings
 
     def isActiveDatabase(self, databaseSettings):
+        """Return whether the settings point to the database in use."""
         return self._connectionSignature(databaseSettings) == self._connectionSignature(
             self._databaseSettings
         )
 
     def testDatabaseConnection(self, databaseSettings=None):
+        """Try to connect with the given settings and return any error."""
         if databaseSettings is not None:
             # Candidate settings get a throwaway connection of their own. Switching
             # self._databaseSettings for the test sent every request running in the
@@ -1260,10 +1277,16 @@ class DatabaseManager:
         return result
 
     def getCurrentErrorMessageDict(self):
+        """Return the current database error message, or None."""
         return self._currentErrorMessageDict
 
     # connect to the current database
     def connectoToDatabase(self, withMetaCheck=False, sendErrorPopUp=True):
+        """Connect to the database, optionally checking its metadata.
+
+        Returns:
+            Whether the connection succeeded.
+        """
         # reset current errorDict
         self._currentErrorMessageDict = None
 
@@ -1325,6 +1348,7 @@ class DatabaseManager:
     def closeDatabase(
         self,
     ):
+        """Close the database connection."""
         self._currentErrorMessageDict = None
         try:
             # closes the calling thread's connection only - peewee keeps one per thread
@@ -1335,14 +1359,18 @@ class DatabaseManager:
         self._isConnected = False
 
     def isConnected(self):
+        """Return whether the database is connected."""
         return self._isConnected
 
     def isSchemeUpgradeNeeded(self):
+        """Return whether the database schema needs an upgrade."""
         return self._schemeUpgradeNeeded
 
     # re-reads the scheme version from the database; the startup check goes stale
     # when the (external) database is replaced at runtime, e.g. after a dump restore
     def recheckSchemeUpgradeNeeded(self, withReusedConnection=False):
+        """Read the schema version again and update the upgrade flag."""
+
         def databaseCallMethode():
             schemeVersionFromDatabase = int(
                 str(
@@ -1370,6 +1398,7 @@ class DatabaseManager:
             return self._schemeUpgradeNeeded
 
     def showSQLLogging(self, enabled):
+        """Switch the logging of peewee's SQL statements on or off."""
         import logging
 
         logger = logging.getLogger("peewee")
@@ -1382,6 +1411,7 @@ class DatabaseManager:
             self._sqlLogger.setLevel(logging.ERROR)
 
     def backupDatabaseFile(self, databaseSettings=None):
+        """Copy the local database file to the backup folder; not for external ones."""
         # Backs up the local SQLite file the settings point at (default: the active
         # database). Scheme version and copy go straight to the file, so it works for a
         # database other than the active one as well, without a connection through the
@@ -1444,6 +1474,7 @@ class DatabaseManager:
         return None
 
     def readLocalDatabaseSnapshot(self):
+        """Return a consistent copy of the local database file, or None."""
         # The local SQLite file's content, taken through the backup API (see
         # _copySQLiteFile) - streamed as the live file, a download could come out torn.
         # None when there is no local database file.
@@ -1460,6 +1491,7 @@ class DatabaseManager:
             os.remove(snapshotFile.name)
 
     def reCreateDatabase(self, databaseSettings=None):
+        """Drop all tables and create them again."""
         # Drops and recreates all tables of the database the settings point at (default:
         # the active one), over a connection of its own - see _separateDatabase(). Raises
         # when that database cannot be reached.
@@ -1473,6 +1505,7 @@ class DatabaseManager:
             self._createDatabaseTables(database)
 
     def insertSpools(self, spoolModels, databaseSettings, onProgress=None):
+        """Insert spools with their ids into the given database."""
         # Stores new spools in the database the settings point at, over a connection of
         # its own and in one transaction - all of them or, on an error, none. Raises on
         # failure. Each insert is what save() does for a new spool; save() itself would go
@@ -1489,6 +1522,7 @@ class DatabaseManager:
         return len(spoolModels)
 
     def copySpoolData(self, databaseSettings=None):
+        """Copy all local spools into the external database, replacing what is there."""
         # Copies all spools of the local SQLite file into the external database the
         # settings describe (default: the active settings' external database), replacing
         # what is there. Both sides get a connection of their own: this used to switch the
@@ -1582,6 +1616,11 @@ class DatabaseManager:
     #       database.
     # Only valid for the internal SQLite database (never touches an external DB).
     def restoreFromSQLiteFile(self, uploadedDbPath, mode):
+        """Replace the local spools with those of an uploaded SQLite file.
+
+        Returns:
+            A dict with ``success``, ``importedSpoolCount`` and ``errorMessage``.
+        """
         result = {"success": False, "importedSpoolCount": 0, "errorMessage": None}
 
         if self._databaseSettings is None or self._databaseSettings.useExternal:
@@ -1759,6 +1798,7 @@ class DatabaseManager:
         return "\n".join(dumpLines)
 
     def exportMySQLDatabaseDump(self):
+        """Return a dump of the external MySQL database, if one is in use."""
 
         if not self._isExternalMySQL():
             return {
@@ -1798,6 +1838,11 @@ class DatabaseManager:
             self.closeDatabase()
 
     def createLocalDatabaseBackup(self):
+        """Back up the local SQLite database file.
+
+        Returns:
+            A dict with ``success``, ``backupFilePath`` and ``errorMessage``.
+        """
         # creates a .db file copy of the local SQLite database WITHOUT migrating it.
         # Used by the local scheme-upgrade flow so the frontend can download the backup
         # BEFORE the migration runs (mirrors the external dump-download-first behaviour).
@@ -1829,6 +1874,10 @@ class DatabaseManager:
         return result
 
     def upgradeExternalDatabaseScheme(self, createBackupFile=True, useExternal=None):
+        """Upgrade the schema of the local or external database on user request.
+
+        An external database needs a dump backup first; a local one a file copy.
+        """
         # user-triggered scheme upgrade (Settings dialog). Local SQLite databases are
         # normally upgraded automatically during plugin startup, but the auto-upgrade can
         # be skipped (e.g. the database file was restored/replaced at an old scheme
@@ -2020,6 +2069,7 @@ class DatabaseManager:
         return result
 
     def importMySQLDatabaseDump(self, dumpText, importMode):
+        """Run the statements of a dump against the external MySQL database."""
 
         result = {
             "success": False,
@@ -2421,6 +2471,7 @@ class DatabaseManager:
         return schemeVersion, spoolItemCount
 
     def loadDatabaseMetaInformations(self, databaseSettings=None):
+        """Return metadata of the local and external database: schema and spool count."""
         # Works on copies and never assigns self._databaseSettings. It used to switch the
         # active settings to the local SQLite file for the local half - with no argument
         # (the Storage tab) by rewriting the live settings object in place - and connect
@@ -2490,6 +2541,8 @@ class DatabaseManager:
         }
 
     def loadFirstSingleSpool(self, withReusedConnection=False):
+        """Return the first spool."""
+
         def databaseCallMethode():
             return SpoolModel.select().limit(1)[0]
 
@@ -2498,6 +2551,8 @@ class DatabaseManager:
         )
 
     def loadSpool(self, databaseId, withReusedConnection=False):
+        """Return a spool by id, or None."""
+
         def databaseCallMethode():
             try:
                 result = SpoolModel.get_by_id(databaseId)
@@ -2510,6 +2565,8 @@ class DatabaseManager:
         )
 
     def loadSpoolByCode(self, code, withReusedConnection=False):
+        """Return the spool with the given code (such as an RFID tag UID), or None."""
+
         # Resolves a spool by its `code` field, used to map an RFID tag UID onto a spool
         # (see U1RfidManager). Templates are excluded: a template describes a product,
         # not the physical spool carrying the tag. Newest match wins if a UID was
@@ -2538,6 +2595,8 @@ class DatabaseManager:
         )
 
     def loadSpoolByRfidTagKey(self, rfidTagKey, withReusedConnection=False):
+        """Return the newest spool with the given RFID tag key, or None."""
+
         # Resolves a spool by its `rfidTagKey` field - the stable per-spool key derived
         # from a tag's UID: its last 4 hex chars for a 4-byte UID, the whole UID for a
         # 7/8-byte one (see U1RfidManager.deriveRfidTagKey()). Separate from
@@ -2562,6 +2621,11 @@ class DatabaseManager:
         )
 
     def loadOwnWriteSpoolByRfidTagKey(self, rfidTagKey, withReusedConnection=False):
+        """Return the spool whose tag key the plugin taught in after writing the tag.
+
+        Only spools with the source ``ownWrite`` count; returns None if there is none.
+        """
+
         # The spool whose rfidTagKey the plugin taught in after writing that very tag
         # itself (rfidTagKeySource "ownWrite", see common/RfidKeyCollision.py), or None.
         # Unlike loadSpoolByRfidTagKey() it only considers such spools: when a typed-in
@@ -2591,6 +2655,8 @@ class DatabaseManager:
     def markRfidTagKeySource(
         self, databaseId, rfidTagKey, rfidTagKeySource, withReusedConnection=False
     ):
+        """Record where a spool's RFID tag key came from, without a spool version bump."""
+
         # Records where a spool's rfidTagKey came from (SpoolModel.rfidTagKeySource)
         # without going through saveSpool(): the source is bookkeeping, not spool content,
         # so it neither bumps the version nor counts as a concurrent edit. An edit dialog
@@ -2616,6 +2682,8 @@ class DatabaseManager:
         )
 
     def countSpoolsByRfidTagKey(self, rfidTagKey, withReusedConnection=False):
+        """Return the number of spools with the given RFID tag key."""
+
         # How many spools loadSpoolByRfidTagKey() had to choose between. That method
         # returns the newest match and says nothing about the others, so a caller cannot
         # tell an unambiguous hit from an arbitrary pick - see common/RfidKeyCollision.py
@@ -2641,6 +2709,8 @@ class DatabaseManager:
         )
 
     def loadSpoolTemplates(self, withReusedConnection=False):
+        """Return the spools marked as templates."""
+
         def databaseCallMethode():
             return SpoolModel.select().where(SpoolModel.isTemplate == True)
 
@@ -2649,6 +2719,8 @@ class DatabaseManager:
         )
 
     def getMaxSpoolDatabaseId(self, withReusedConnection=False):
+        """Return the highest spool id, or None if there are no spools."""
+
         def databaseCallMethode():
             return SpoolModel.select(fn.MAX(SpoolModel.databaseId)).scalar()
 
@@ -2659,6 +2731,7 @@ class DatabaseManager:
     def loadAllSpoolsByQuery(
         self, tableQuery=None, withReusedConnection=False, databaseSettings=None
     ):
+        """Return the spools matching the table query (filter, sort and page)."""
         # With databaseSettings: the spools of that database, read over a connection of
         # its own (see _separateDatabase) and returned as a list, since the connection is
         # gone afterwards. Unlike the default path, errors are raised to the caller.
@@ -2835,6 +2908,10 @@ class DatabaseManager:
     def saveSpool(
         self, spoolModel, withReusedConnection=False, suppressConflictMessage=False
     ):
+        """Insert or update a spool, detecting concurrent edits by its version.
+
+        The outcome is available afterwards from ``getLastSaveOutcome``.
+        """
 
         def databaseCallMethode():
             # databaseId = model.get_id()
@@ -2960,12 +3037,15 @@ class DatabaseManager:
         )
 
     def getLastSaveOutcome(self):
+        """Return the outcome of this thread's last ``saveSpool`` call."""
         # Why the calling thread's last saveSpool() returned what it did - one of the
         # SAVE_OUTCOME_* values, or None before the first save. Per thread, like the
         # connection state, so a parallel save cannot overwrite the answer.
         return getattr(self._threadState, "lastSaveOutcome", None)
 
     def countSpoolsByQuery(self, tableQuery=None, withReusedConnection=False):
+        """Return the number of spools matching the table query filters."""
+
         def databaseCallMethode():
             myQuery = SpoolModel.select()
             myQuery = self._applyTableQueryFilters(myQuery, tableQuery)
@@ -2976,6 +3056,8 @@ class DatabaseManager:
         )
 
     def countAllSpools(self, withReusedConnection=False):
+        """Return the number of spools."""
+
         # Grand total of every row in the table - spools, inactive spools and templates -
         # with no filters applied. Used for the "(N Spools in Database)" display.
         def databaseCallMethode():
@@ -2986,6 +3068,8 @@ class DatabaseManager:
         )
 
     def loadCatalogVendors(self, withReusedConnection=False):
+        """Return the vendors used by the spools."""
+
         def databaseCallMethode():
             result = set()
             result.add("")
@@ -3001,6 +3085,8 @@ class DatabaseManager:
         )
 
     def loadCatalogMaterials(self, withReusedConnection=False):
+        """Return the materials used by the spools."""
+
         def databaseCallMethode():
             result = set()
             myQuery = SpoolModel.select(SpoolModel.material).distinct()
@@ -3015,6 +3101,8 @@ class DatabaseManager:
         )
 
     def loadCatalogLabels(self, tableQuery, withReusedConnection=False):
+        """Return the labels used by the spools."""
+
         def databaseCallMethode():
             result = set()
             myQuery = SpoolModel.select(SpoolModel.labels).distinct()
@@ -3043,6 +3131,8 @@ class DatabaseManager:
         )
 
     def loadCatalogColors(self, withReusedConnection=False):
+        """Return the colors and color names used by the spools."""
+
         def databaseCallMethode():
             result = []
             myQuery = SpoolModel.select(SpoolModel.color, SpoolModel.colorName).distinct()
@@ -3061,6 +3151,12 @@ class DatabaseManager:
         )
 
     def deleteSpool(self, databaseId, withReusedConnection=False):
+        """Delete a spool.
+
+        Returns:
+            The id of the deleted spool, or None on failure.
+        """
+
         def databaseCallMethode():
             with self._database.atomic() as transaction:  # Opens new transaction.
                 try:

@@ -1,3 +1,9 @@
+"""OctoPrint-SpoolManagerExtended: manage filament spools and track their use.
+
+Keeps spools in a database, books the filament each print uses, warns before a
+print without enough filament and reads or writes spool RFID/NFC tags.
+"""
+
 import copy
 import json
 import logging
@@ -100,7 +106,10 @@ class SpoolmanagerPlugin(
     octoprint.plugin.ShutdownPlugin,
     octoprint.plugin.EventHandlerPlugin,
 ):
+    """OctoPrint plugin that manages filament spools."""
+
     def initialize(self):
+        """Set up the database, odometer, tag services and managers after injection."""
         self._logger.info("Start initializing")
 
         # cache for filament usage parsed from printer-storage files (3mf container or
@@ -882,6 +891,12 @@ class SpoolmanagerPlugin(
         return requiredWeightResult
 
     def set_temp_offsets(self, toolIndex, spoolModel):
+        """Apply the temperature offsets of a spool to its tool, bed and enclosure.
+
+        Args:
+            toolIndex: Tool index.
+            spoolModel: Selected spool.
+        """
         toolOffsetEnabled = self._settings.get_boolean(
             [SettingsKeys.SETTINGS_KEY_TOOL_OFFSET_ENABLED]
         )
@@ -909,6 +924,9 @@ class SpoolmanagerPlugin(
             self._printer.set_temperature_offset(offset_dict)
 
     def clear_temp_offsets(self):
+        """Reset the temperature offsets a spool applied to its tool, bed and
+        enclosure.
+        """
         toolOffsetEnabled = self._settings.get_boolean(
             [SettingsKeys.SETTINGS_KEY_TOOL_OFFSET_ENABLED]
         )
@@ -2303,6 +2321,14 @@ class SpoolmanagerPlugin(
     MINIMUM_PRINT_DURATION_FOR_SLICED_USAGE = 60
 
     def commitOdometerData(self, printStatus=None, printDuration=None):
+        """Book the filament used by the print to the selected spools.
+
+        Uses the sliced lengths when they are plausible, else the measured extrusion.
+
+        Args:
+            printStatus: Final print status.
+            printDuration: Print duration in seconds.
+        """
         reload = False
         slicedLengthsRead = False
         slicedUsageBooked = False
@@ -2918,6 +2944,7 @@ class SpoolmanagerPlugin(
     ########################################################### Hooks and public functions
 
     def on_after_startup(self):
+        """Announce the selected spools and start the managers after startup."""
         # check if needed plugins were available
         self._checkForMissingPluginInfos()
 
@@ -2962,6 +2989,7 @@ class SpoolmanagerPlugin(
         ).start()
 
     def on_shutdown(self):
+        """Stop the U1 RFID and MQTT managers."""
         u1RfidManager = getattr(self, "_u1RfidManager", None)
         if u1RfidManager is not None:
             u1RfidManager.shutdown()
@@ -2970,6 +2998,7 @@ class SpoolmanagerPlugin(
             mqttManager.shutdown()
 
     def get_sorting_key(self, context=None):
+        """Shut down before OctoPrint-MQTT, so the offline status still goes out."""
         # Before OctoPrint-MQTT disconnects, so the offline status still goes out.
         if context == "ShutdownPlugin.on_shutdown":
             return 1
@@ -2985,6 +3014,11 @@ class SpoolmanagerPlugin(
         *args,
         **kwargs,
     ):
+        """File preprocessor hook: analyse uploads to the printer for filament use.
+
+        Returns:
+            The file object, wrapped for the analysis where applicable.
+        """
         # Every upload passes through here, whatever storage it goes to. A copy is only
         # taken while the connected printer's storage takes files but cannot hand them
         # back (the serial connector declares read_file=False for an SD card) - where it
@@ -3012,6 +3046,7 @@ class SpoolmanagerPlugin(
     def on_sentGCodeHook(
         self, comm_instance, phase, cmd, cmd_type, gcode, *args, **kwargs
     ):
+        """G-code sent hook: feed the command to the filament odometer."""
 
         # TODO maybe later via a queue
         # self._filamentOdometer.parse(gcode, cmd)
@@ -3028,6 +3063,11 @@ class SpoolmanagerPlugin(
     )
 
     def on_receivedGCodeHook(self, comm_instance, line, *args, **kwargs):
+        """G-code received hook: track the SD print progress from status reports.
+
+        Returns:
+            The unchanged line.
+        """
         if "SD printing byte" in line:
             match = self.SD_STATUS_REPORT.search(line)
             if match:
@@ -3039,6 +3079,7 @@ class SpoolmanagerPlugin(
         return line
 
     def on_event(self, event, payload):
+        """Track prints, clients and files from OctoPrint events."""
 
         # if (event != "RegisteredMessageReceived"):
         #   print("*** EVENT: " + event)
@@ -3118,6 +3159,7 @@ class SpoolmanagerPlugin(
         pass
 
     def get_settings_restricted_paths(self):
+        """Restrict the database password and the tag keys in the settings to admins."""
         # Settings that must not be handed to clients without admin rights. OctoPrint
         # keeps these out of the settings payload it serves, so an anonymous or read-only
         # session cannot read them back out of the browser.
@@ -3137,6 +3179,7 @@ class SpoolmanagerPlugin(
         }
 
     def on_settings_save(self, data):
+        """Save the settings and apply changed offsets, database and MQTT settings."""
         # Enable cleaning up any offsets that are turned off
         oldToolOffsetEnabled = self._settings.get_boolean(
             [SettingsKeys.SETTINGS_KEY_TOOL_OFFSET_ENABLED]
@@ -3227,10 +3270,14 @@ class SpoolmanagerPlugin(
     # explicitly declare the API protection status, will become the default in a future
     # OctoPrint version
     def is_api_protected(self):
+        """Restrict the simple API to logged-in users."""
         return True
 
     # to allow the frontend to trigger an update
     def on_api_get(self, request):
+        """Return the default settings or additional settings values; requires settings
+        permission.
+        """
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
 
@@ -3258,6 +3305,7 @@ class SpoolmanagerPlugin(
 
     ##~~ SettingsPlugin mixin
     def get_settings_defaults(self):
+        """Return the default plugin settings."""
 
         settings = dict(installed_version=self._plugin_version)
 
@@ -3390,6 +3438,7 @@ class SpoolmanagerPlugin(
 
     ##~~ TemplatePlugin mixin
     def get_template_configs(self):
+        """Register the plugin's tab, settings and sidebar templates."""
         # The template files keep their original "SpoolManager_" prefix after the plugin
         # was renamed to SpoolManagerExtended, so every entry names its template
         # explicitly - otherwise OctoPrint derives the filename from the identifier and
@@ -3411,6 +3460,7 @@ class SpoolmanagerPlugin(
         ]
 
     def is_template_autoescaped(self):
+        """Enable autoescaping for the plugin's templates."""
         # Without this OctoPrint wraps the templates in "autoesc false" and logs a warning
         # on every start; OctoPrint 2.1 enforces autoescaping anyway. The templates output
         # only _() strings (Markup under autoescape), macros, element ids and url_for()
@@ -3419,6 +3469,7 @@ class SpoolmanagerPlugin(
 
     ##~~ AssetPlugin mixin
     def get_assets(self):
+        """Return the plugin's JavaScript and CSS assets."""
         # Define your plugin's asset files to automatically include in the
         # core UI here.
         return dict(
@@ -3454,6 +3505,7 @@ class SpoolmanagerPlugin(
 
     ##~~ Softwareupdate hook
     def get_update_information(self):
+        """Provide the softwareupdate check configuration for this plugin."""
         # Define the configuration for your plugin to use with the Software Update Plugin
         # here. See
         # https://docs.octoprint.org/en/master/bundledplugins/softwareupdate.html for
@@ -3484,6 +3536,7 @@ class SpoolmanagerPlugin(
         )
 
     def register_custom_events(*args, **kwargs):
+        """Register the plugin's custom events."""
         return [
             EventBusKeys.EVENT_BUS_SPOOL_WEIGHT_UPDATED_AFTER_PRINT,
             EventBusKeys.EVENT_BUS_PRINT_JOB_USAGE_BOOKED,

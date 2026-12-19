@@ -587,6 +587,12 @@ SPOOLMANAGER_U1RFID = {
         }
         options = options || {};
 
+        /**
+         * Set a spool field unless the tag value is empty.
+         *
+         * @param {string} fieldName - Field.
+         * @param {*} value - Tag value.
+         */
         var setIfPresent = function (fieldName, value) {
             if (value == null || value === "") {
                 return;
@@ -695,6 +701,12 @@ SPOOLMANAGER_U1RFID = {
         }
         options = options || {};
 
+        /**
+         * Set a spool field unless the tag value is empty.
+         *
+         * @param {string} fieldName - Field.
+         * @param {*} value - Tag value.
+         */
         var setIfPresent = function (fieldName, value) {
             if (value == null || value === "") {
                 return;
@@ -822,15 +834,33 @@ SPOOLMANAGER_U1RFID = {
 
         var isSelected;
         if (Array.isArray(selectedKeys)) {
+            /**
+             * Check whether a field is in the selected list.
+             *
+             * @param {string} key - Field.
+             * @returns {boolean} True if selected.
+             */
             isSelected = function (key) {
                 return selectedKeys.indexOf(key) !== -1;
             };
         } else {
+            /**
+             * Check whether a field is selected in the selection map.
+             *
+             * @param {string} key - Field.
+             * @returns {boolean} True if selected.
+             */
             isSelected = function (key) {
                 return selectedKeys[key] === true;
             };
         }
 
+        /**
+         * Set a spool field if it is selected and the tag value is not empty.
+         *
+         * @param {string} fieldName - Field.
+         * @param {*} value - Tag value.
+         */
         var setIfSelected = function (fieldName, value) {
             if (!isSelected(fieldName) || value == null || value === "") {
                 return;

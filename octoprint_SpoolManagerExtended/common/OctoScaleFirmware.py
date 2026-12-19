@@ -19,6 +19,8 @@
 #
 # Raising the requirement later is a one-line change to MINIMUM_FIRMWARE below.
 
+"""Parse the OctoScale firmware version and check it against the minimum."""
+
 import re
 
 # The version this plugin requires, as (major, minor, patch). Suffixes are accepted: a
@@ -53,6 +55,7 @@ MAX_VERSION_BODY_LENGTH = 256
 
 
 def formatVersion(numbers, suffix=None):
+    """Format version numbers and suffix as ``v1.2.3-suffix``."""
     # "v0.0.6" / "v0.0.6-dev1" - the form used in every user-facing message.
     display = "v" + ".".join(str(part) for part in numbers)
     if suffix:
@@ -64,6 +67,11 @@ MINIMUM_FIRMWARE_DISPLAY = formatVersion(MINIMUM_FIRMWARE)
 
 
 def parseVersionBody(body):
+    """Parse the body of the device's GET /version.
+
+    Returns:
+        ``(version, error)``; exactly one of them is None.
+    """
     # Returns (version, errorMessage). version is a dict on success, None on failure:
     #   numbers   tuple (major, minor, patch) of ints
     #   suffix    str or None - "dev32", "rc1", ...
@@ -102,6 +110,7 @@ def parseVersionBody(body):
 
 
 def compareToMinimum(version):
+    """Return STATUS_OK, STATUS_TOO_OLD or STATUS_UNKNOWN for a parsed version."""
     # Returns one of the STATUS_* constants. A version that could not be parsed is
     # STATUS_UNKNOWN, never STATUS_TOO_OLD - see evaluateVersionBody for why that
     # distinction carries the whole fail-open behaviour.
@@ -120,6 +129,12 @@ def compareToMinimum(version):
 
 
 def evaluateVersionBody(body):
+    """Evaluate a /version body into a cacheable result for the frontend.
+
+    Returns:
+        A dict with ``status``, ``firmwareVersion``, ``requiredVersion``, ``raw``
+        and ``message``.
+    """
     # The one entry point the API layer uses. Returns a dict that is safe to cache and to
     # hand to the frontend as-is:
     #   status           STATUS_OK | STATUS_TOO_OLD | STATUS_UNKNOWN
@@ -158,6 +173,7 @@ def evaluateVersionBody(body):
 
 
 def evaluateUnreachable(errorMessage):
+    """Return the result for an OctoScale that could not be reached."""
     # Same shape as evaluateVersionBody, for the case where the device never answered.
     # Kept here rather than built ad hoc in the API layer so both paths cache identical
     # dicts.

@@ -1,3 +1,7 @@
+"""Blueprint API mixin: spools, selection, database, import/export, OctoScale,
+RFID/NFC tags, QR codes and the legacy migration.
+"""
+
 import base64
 import datetime
 import json
@@ -89,7 +93,10 @@ def _labelsFromJson(value):
 
 
 class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
+    """Blueprint routes of the plugin, mixed into the plugin class."""
+
     def is_blueprint_csrf_protected(self):
+        """Enable CSRF protection for the blueprint routes."""
         return True
 
     def _sendCSVUploadStatusToClient(
@@ -182,6 +189,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/spoolmanDbVendors", methods=["GET"])
     @no_firstrun_access
     def spoolmanDbVendors(self):
+        """Return the vendors of the SpoolmanDB filament database."""
         if not self._spoolman_db_is_enabled():
             return self._spoolman_db_disabled_response()
         vendors, status = self._filamentDatabaseService.vendors(
@@ -192,6 +200,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/spoolmanDbMaterials", methods=["GET"])
     @no_firstrun_access
     def spoolmanDbMaterials(self):
+        """Return the materials of a vendor in the SpoolmanDB filament database."""
         if not self._spoolman_db_is_enabled():
             return self._spoolman_db_disabled_response()
         vendor = request.args.get("vendor", "").strip()
@@ -207,6 +216,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/spoolmanDbProducts", methods=["GET"])
     @no_firstrun_access
     def spoolmanDbProducts(self):
+        """Return the products of a vendor and material in the SpoolmanDB database."""
         if not self._spoolman_db_is_enabled():
             return self._spoolman_db_disabled_response()
         vendor = request.args.get("vendor", "").strip()
@@ -223,6 +233,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/spoolmanDbRefresh", methods=["POST"])
     @no_firstrun_access
     def spoolmanDbRefresh(self):
+        """Download the SpoolmanDB filament database again."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         if not self._spoolman_db_is_enabled():
@@ -237,12 +248,14 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/tigerTagIdsStatus", methods=["GET"])
     @no_firstrun_access
     def tigerTagIdsStatus(self):
+        """Return the status of the cached TigerTag id lists."""
         _data, status = self._tigerTagIdService.ensure_index()
         return flask.jsonify({"status": status})
 
     @octoprint.plugin.BlueprintPlugin.route("/tigerTagIdsRefresh", methods=["POST"])
     @no_firstrun_access
     def tigerTagIdsRefresh(self):
+        """Download the TigerTag id lists again."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         _data, status = self._tigerTagIdService.ensure_index(force=True)
@@ -671,6 +684,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     #   return None
 
     def loadSelectedSpools(self):
+        """Return the spool models selected per tool, None for tools without a spool."""
         spoolModelList = []
         databaseIds = self._settings.get(
             [SettingsKeys.SETTINGS_KEY_SELECTED_SPOOLS_DATABASE_IDS]
@@ -860,6 +874,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
     @octoprint.plugin.BlueprintPlugin.route("/sampleCSV", methods=["GET"])
     def sampleCSV(self):
+        """Download a sample CSV file for the spool import."""
 
         allSpoolModels = list()
 
@@ -877,6 +892,11 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/allowedToPrint", methods=["GET"])
     @no_firstrun_access
     def allowed_to_print(self):
+        """Check whether the print may start with the selected spools.
+
+        Reports tools without a spool, too little filament, spools on unused tools and
+        selection reminders, so the UI can warn before the print starts.
+        """
 
         checkForSelectedSpool = self._settings.get_boolean(
             [SettingsKeys.SETTINGS_KEY_WARN_IF_SPOOL_NOT_SELECTED]
@@ -1084,6 +1104,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/startPrintConfirmed", methods=["GET"])
     @no_firstrun_access
     def start_print_confirmed(self):
+        """Apply the temperature offsets of the selected spools once the start is
+        confirmed.
+        """
         spoolModels = self.loadSelectedSpools()
         printer_profile = self._printer_profile_manager.get_current_or_default()
         printerProfileToolCount = printer_profile["extruder"]["count"]
@@ -1115,6 +1138,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/selectSpool", methods=["PUT"])
     @no_firstrun_access
     def select_spool(self):
+        """Select a spool for a tool, or clear the tool's selection."""
         jsonData = request.json
 
         databaseId = self._toIntFromJSONOrNone("databaseId", jsonData)
@@ -1161,6 +1185,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/spool/<int:databaseId>", methods=["GET"])
     @no_firstrun_access
     def getSpoolById(self, databaseId):
+        """Return a spool by database id; 404 if it does not exist."""
         spoolModel = self._databaseManager.loadSpool(databaseId)
 
         if spoolModel is None:
@@ -1217,6 +1242,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def getSpoolByCode(self, code):
+        """Return a spool by its code or RFID tag key; 404 if none matches."""
         # Resolves a spool by its `code` field (an RFID tag UID, e.g. a
         # foreign/manufacturer tag such as a Snapmaker U1 tag) instead of databaseId.
         # Mirrors getSpoolById's response shape so callers (e.g. OctoScale) can treat both
@@ -1350,6 +1376,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def updateMeasuredWeight(self, databaseId):
+        """Set the measured weight of a spool and update its remaining filament."""
         # Write back a weight measured by an external scale (e.g. an ESP32 + load cell).
         # Deliberately *not* handled by /saveSpool: that route is a full replace built for
         # the edit dialog and nulls every field the caller omits, which a scale has no way
@@ -1483,6 +1510,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/spool", methods=["POST"])
     @no_firstrun_access
     def createSpool(self):
+        """Create a spool from the request body."""
         # Create a spool and answer with its new database id, so an external device
         # (scale, NFC writer) can put that id on a tag right away. /saveSpool could create
         # spools too, but it answers with an empty body - the caller would have to guess
@@ -1687,6 +1715,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         return entry
 
     def invalidateOctoScaleFirmwareCache(self):
+        """Forget the cached OctoScale firmware check."""
         # Called when the address or the enabled flag changes - see on_settings_save.
         with self._octoScaleFirmwareLock:
             self._octoScaleFirmwareState = None
@@ -1714,6 +1743,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         return self._setOctoScaleFirmwareCache(baseUrl, verdict)
 
     def getOctoScaleFirmwareVerdict(self, baseUrl, forceRecheck=False):
+        """Return whether the OctoScale firmware is supported, cached unless rechecked."""
         # Returns the cache entry, probing when there is nothing usable cached for this
         # address. A cached "unknown" is re-probed rather than reused: it means the device
         # was unreachable at the time, and the whole point is that the user gets back in
@@ -1827,6 +1857,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/octoscale/testConnection", methods=["PUT"])
     @no_firstrun_access
     def testOctoScaleConnection(self):
+        """Test the connection to an OctoScale at the given or configured URL."""
         # Takes the address from the request body, not from the stored settings, so the
         # user can test what they just typed without saving first (same idea as
         # testDatabaseConnection). That makes the server fetch any URL it is given:
@@ -1880,6 +1911,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/octoscale/firmwareStatus", methods=["GET"])
     @no_firstrun_access
     def getOctoScaleFirmwareStatus(self):
+        """Return the OctoScale firmware status; \\`\\`recheck\\`\\` forces a new
+        check.
+        """
         # Lets the dialogs learn the verdict without triggering a weighing or a tag write.
         # Answers 200 in every case, including "not configured" - this is a status report,
         # not an attempt to use the device, so a disabled OctoScale is an answer, not an
@@ -1922,6 +1956,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/octoscale/weight", methods=["GET"])
     @no_firstrun_access
     def getOctoScaleWeight(self):
+        """Return the current weight measured by the OctoScale."""
         # Polled roughly once per second while a weighing panel is open, so it stays quiet
         # in the log.
         baseUrl, errorResponse = self._getOctoScaleBaseUrlChecked()
@@ -1951,6 +1986,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/octoscale/tare", methods=["POST"])
     @no_firstrun_access
     def tareOctoScale(self):
+        """Tare the OctoScale."""
         baseUrl, errorResponse = self._getOctoScaleBaseUrlChecked()
         if errorResponse is not None:
             return errorResponse
@@ -1965,6 +2001,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/octoscale/nfc", methods=["GET"])
     @no_firstrun_access
     def getOctoScaleNfcStatus(self):
+        """Return the NFC reader status of the OctoScale."""
         # Talks to /nfcprobe (there is no "/nfc" endpoint on the device, see the class
         # comment above). /nfcprobe answers roughly:
         # {debug, ready, present, type, typeName, product, uid, idParsed, idText,
@@ -2256,6 +2293,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/octoscale/writeTag", methods=["POST"])
     @no_firstrun_access
     def writeOctoScaleTag(self):
+        """Write a spool's data to the NFC tag on the OctoScale."""
         # Fires the write and returns as soon as OctoScale accepts it (202) - the actual
         # write+verify happens on the device's own task and is polled via
         # getOctoScaleWriteStatus below. Treating this call as synchronous (the previous
@@ -2480,6 +2518,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/octoscale/writeStatus", methods=["GET"])
     @no_firstrun_access
     def getOctoScaleWriteStatus(self):
+        """Return the status of a running OctoScale tag write."""
         # Proxies /nfcwritestatus: {pending, done, ok, error/msg, format, bytesWritten,
         # droppedFields, warning}. The device self-clears "done" once it has been read
         # once, so the frontend must stop polling as soon as done=true comes back (see
@@ -2651,6 +2690,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/octoscale/tagKeyStatus", methods=["GET"])
     @no_firstrun_access
     def getOctoScaleTagKeyStatus(self):
+        """Return which RFID tag keys are configured for the OctoScale."""
         # Per-key status for the settings dialog: "missing", "invalid" or "ok". Never the
         # key itself - the values are restricted (see get_settings_restricted_paths) and
         # there is no reason to send them back to a browser.
@@ -2689,6 +2729,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/octoscale/readTag", methods=["POST"])
     @no_firstrun_access
     def readOctoScaleTag(self):
+        """Read the NFC tag on the OctoScale and match it to a spool."""
         # Reads a vendor tag (Bambu, Anycubic, Elegoo, ...) off the reader and returns the
         # spool fields it describes. Nothing is written to the database here: the answer
         # is a suggestion the user confirms in the wizard or the edit dialog.
@@ -2993,6 +3034,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def teachOctoScaleRfidTagKey(self):
+        """Assign the RFID tag key read by the OctoScale to a spool."""
         # Auto-teach-in after a successful OpenPrintTag write: OPT tags carry no database
         # id (see the TagFormats.TAG_FORMAT_NFCV_OPENPRINTTAG docstring), so reading one
         # back falls to a UID lookup (GET /spool/byCode/<uid>) that resolves via
@@ -3139,6 +3181,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def getOpenPrintTagPayload(self, databaseId):
+        """Return the OpenPrintTag payload of a spool."""
         # Read-only preview of what an OpenPrintTag for this spool would contain (issue
         # #56). Writing is not possible yet, see the notes in common/OpenPrintTag.py, so
         # this exists so the mapping can be checked against real spools and an NFC-V
@@ -3219,6 +3262,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def getTigerTagResolution(self, databaseId):
+        """Return how the spool's data map to TigerTag ids."""
         # Read-only preview of whether this spool's fields would resolve against
         # TigerTag's curated id tables - lets the edit dialog warn *before* a write is
         # attempted, rather than the user only finding out from an error on the
@@ -3266,6 +3310,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/u1Rfid/status", methods=["GET"])
     @no_firstrun_access
     def getU1RfidStatus(self):
+        """Return the status of the Snapmaker U1 RFID integration."""
         manager = getattr(self, "_u1RfidManager", None)
         if manager is None:
             return flask.jsonify({"supported": False, "chainMessage": "not initialized"})
@@ -3277,6 +3322,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/u1Rfid/test", methods=["POST"])
     @no_firstrun_access
     def testU1RfidConnection(self):
+        """Test the connection to the Snapmaker U1 RFID readers."""
         manager = getattr(self, "_u1RfidManager", None)
         if manager is None:
             return flask.jsonify(
@@ -3289,6 +3335,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/u1Rfid/unknownTags", methods=["GET"])
     @no_firstrun_access
     def getU1RfidUnknownTags(self):
+        """Return the RFID tags the U1 read that match no spool."""
         manager = getattr(self, "_u1RfidManager", None)
         if manager is None:
             return flask.jsonify({})
@@ -3304,6 +3351,12 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     # Returns {"status": ..., "spoolModel": ..., "toolIndex": ...} with status being one
     # of "selected", "printing", "notfound" or "invalid".
     def selectSpoolForTool(self, toolIndex, databaseId, source="request"):
+        """Select a spool for a tool and send the change to the clients.
+
+        Args:
+            databaseId: Id of the spool, or None to clear the tool.
+            toolIndex: Tool index.
+        """
         try:
             databaseId = int(databaseId)
         except (TypeError, ValueError):
@@ -3382,6 +3435,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def selectSpoolByQRCode(self, databaseId):  # noqa: C901
+        """Select the spool of a scanned QR code and redirect to the plugin page."""
         self._logger.info("API select spool by QR code" + str(databaseId))
 
         if "qrPreviewId" == databaseId:
@@ -3427,6 +3481,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def generateSpoolQRCode(self, databaseId):
+        """Return the QR code image of a spool."""
 
         if (
             databaseId == "qrPreviewId"
@@ -3585,6 +3640,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def generateSpoolQRCodeHTMLView(self, databaseId):
+        """Return an HTML page with the QR code of a spool, for printing."""
         htmlContent = ""
         spoolModel = self._databaseManager.loadSpool(databaseId)
         if spoolModel is not None:
@@ -3698,6 +3754,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/importCSV", methods=["POST"])
     @no_firstrun_access
     def importSpoolData(self):
+        """Import spools from an uploaded CSV file."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
 
@@ -3890,6 +3947,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/downloadDatabase", methods=["GET"])
     @no_firstrun_access
     def downloadDatabase(self):
+        """Download a consistent snapshot of the local SQLite database."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         # a consistent snapshot, not the live file - see readLocalDatabaseSnapshot()
@@ -3911,6 +3969,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/createDatabaseBackup", methods=["PUT"])
     @no_firstrun_access
     def createDatabaseBackup(self):
+        """Create a backup of the local database."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         backupResult = self._databaseManager.createLocalDatabaseBackup()
@@ -3928,6 +3987,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/downloadDatabaseBackup", methods=["GET"])
     @no_firstrun_access
     def downloadDatabaseBackup(self):
+        """Download a database backup file."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         backupFileName = flask.request.args.get("fileName")
@@ -3965,6 +4025,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/createImportBackup", methods=["PUT"])
     @no_firstrun_access
     def createImportBackup(self):
+        """Back up the database before an import."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         databaseSettings = self._databaseManager.getDatabaseSettings()
@@ -4066,6 +4127,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/exportDatabaseDump", methods=["GET"])
     @no_firstrun_access
     def exportDatabaseDump(self):
+        """Download a dump of the external MySQL database."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
 
@@ -4095,6 +4157,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/importDatabaseDump", methods=["POST"])
     @no_firstrun_access
     def importDatabaseDump(self):
+        """Import a dump into the external MySQL database."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
 
@@ -4157,6 +4220,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/importDatabaseFile", methods=["POST"])
     @no_firstrun_access
     def importDatabaseFile(self):
+        """Replace the local SQLite database with an uploaded file."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
 
@@ -4212,6 +4276,11 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def deleteDatabase(self, databaseType):
+        """Delete all data by recreating the local or external database.
+
+        Args:
+            databaseType: \\`\\`local\\`\\` or \\`\\`external\\`\\`.
+        """
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
 
@@ -4234,6 +4303,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/copyDatabase", methods=["POST"])
     @no_firstrun_access
     def copyDatabase(self):
+        """Copy the spool data to the database given in the request."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         # metaDataResult = self._databaseManager.loadDatabaseMetaInformations(None)
@@ -4248,6 +4318,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/loadDatabaseMetaData", methods=["GET"])
     @no_firstrun_access
     def loadDatabaseMetaData(self):
+        """Return the database metadata such as schema version and spool count."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
 
@@ -4260,6 +4331,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/databaseInfo", methods=["GET"])
     @no_firstrun_access
     def getDatabaseInfo(self):
+        """Return whether an external database is in use and its identity."""
         # Returns a DB IDENTITY (no password!) so an external client (e.g. OctoScale)
         # can detect which OctoPrint instances share the same spool DB: same dbId ==
         # shared DB == interchangeable as a lookup fallback for each other.
@@ -4298,6 +4370,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/upgradeDatabaseScheme", methods=["PUT"])
     @no_firstrun_access
     def upgradeDatabaseScheme(self):
+        """Upgrade the database schema to the current version."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
 
@@ -4327,6 +4400,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def migrateFromLegacySpoolManager(self):
+        """Adopt the data of a previous SpoolManager install, on user request only."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         # Adopts data/settings of a previous "SpoolManager" install. Explicitly user
@@ -4357,6 +4431,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/legacyDatabasePreview", methods=["GET"])
     @no_firstrun_access
     def legacyDatabasePreview(self):
+        """Return what the previous SpoolManager install holds."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         # What the old install holds, shown before anything is copied.
@@ -4380,6 +4455,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/legacySettingsComparison", methods=["GET"])
     @no_firstrun_access
     def legacySettingsComparison(self):
+        """Compare the previous SpoolManager settings with the current ones."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         rows = self._getLegacySettingsComparison()
@@ -4389,6 +4465,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/applyLegacySettings", methods=["PUT"])
     @no_firstrun_access
     def applyLegacySettings(self):
+        """Apply the selected settings of the previous SpoolManager install."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         jsonData = request.json if request.is_json else {}
@@ -4405,6 +4482,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/dismissLegacyMigration", methods=["PUT"])
     @no_firstrun_access
     def dismissLegacyMigration(self):
+        """Stop offering the migration from the previous SpoolManager."""
         # "no thanks" - the hint is about an offer, and an offer has to be refusable.
         # The migration buttons stay in the settings for anyone who changes their mind.
         self._settings.set_boolean(
@@ -4421,6 +4499,11 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def undoLegacyMigration(self, undoKind):
+        """Undo the legacy migration of the database or the settings.
+
+        Args:
+            undoKind: \\`\\`database\\`\\` or \\`\\`settings\\`\\`.
+        """
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         if undoKind not in ("database", "settings"):
@@ -4441,6 +4524,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/testDatabaseConnection", methods=["PUT"])
     @no_firstrun_access
     def testDatabaseConnection(self):
+        """Test the given database connection settings."""
         # Connects to whatever host the request names: settings editors only.
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
@@ -4462,6 +4546,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def confirmDatabaseConnectionProblem(self):
+        """Remember that the user saw the database connection problem."""
 
         self.databaseConnectionProblemConfirmed = True
 
@@ -4476,6 +4561,11 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def exportSpoolsData(self, exportType):
+        """Export all spools as file.
+
+        Args:
+            exportType: Export format such as \\`\\`CSV\\`\\`.
+        """
 
         if exportType == "CSV":
             exportDatabaseSettings = self._databaseManager.getDatabaseSettings()
@@ -4562,6 +4652,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/exportInventoryReport", methods=["GET"])
     @no_firstrun_access
     def exportInventoryReport(self):
+        """Download the spool inventory report as PDF, CSV or XLSX (``format``)."""
         from octoprint_SpoolManagerExtended.common import InventoryReport
 
         reportFormat = flask.request.values.get("format", "pdf").lower()
@@ -4624,6 +4715,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/loadSpoolsByQuery", methods=["GET"])
     @no_firstrun_access
     def loadAllSpoolsByQuery(self):
+        """Return a page of spools matching the filter and sort query parameters."""
 
         self._logger.debug("API Load all spool")
         # sp1 = SpoolModel()
@@ -4698,6 +4790,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/loadSelectedSpools", methods=["GET"])
     @no_firstrun_access
     def getSelectedSpools(self):
+        """Return the spools selected per tool."""
 
         self._logger.debug("API Load selected spools")
 
@@ -4901,6 +4994,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/nextSpoolId", methods=["GET"])
     @no_firstrun_access
     def loadNextSpoolId(self):
+        """Return the id the next new spool will get."""
         # prospective databaseId of the next created spool, used for the {id} display name
         # variable preview
         maxDatabaseId = self._databaseManager.getMaxSpoolDatabaseId()
@@ -4938,6 +5032,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/saveSpool", methods=["PUT"])
     @no_firstrun_access
     def saveSpool(self):
+        """Validate and save a spool from the request body."""
         self._logger.info("API Save spool")
         jsonData = request.json
 
@@ -5105,6 +5200,11 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def deleteSpool(self, databaseId):
+        """Delete a spool.
+
+        Args:
+            databaseId: Id of the spool.
+        """
         self._logger.info("API Delete spool with database id '" + str(databaseId) + "'")
         databaseId = self._databaseManager.deleteSpool(databaseId)
         if databaseId is not None:
