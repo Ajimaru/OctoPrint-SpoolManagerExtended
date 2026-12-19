@@ -21,6 +21,12 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     var self = this;
 
     // see https://gomakethings.com/how-to-build-a-query-string-from-an-object-with-vanilla-js/
+    /**
+     * Build a URL query string from a data object; a string is returned as-is.
+     *
+     * @param {Object|string} data - Query values.
+     * @returns {string} Query string.
+     */
     var _buildRequestQuery = function (data) {
         // If the data is already a string, return it as-is
         if (typeof data === "string") return data;
@@ -39,6 +45,12 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         return query.join("&");
     };
 
+    /**
+     * Append the UI API key to a URL, if there is one.
+     *
+     * @param {string} urlContext - URL.
+     * @returns {string} URL with the API key.
+     */
     var _addApiKeyIfNecessary = function (urlContext) {
         if (UI_API_KEY) {
             urlContext = urlContext + "?apikey=" + UI_API_KEY;
@@ -52,6 +64,12 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     // The implementation deliberately differs: the callback-style contracts of the
     // existing consumers are preserved instead of porting his Result/safeAsync
     // pattern, so no call site had to change.
+    /**
+     * Return the URL of a plugin route.
+     *
+     * @param {string} path - Route path.
+     * @returns {string} URL.
+     */
     var _buildPluginUrl = function (path) {
         return self.baseUrl + "plugin/" + self.pluginId + "/" + path;
     };
@@ -61,6 +79,12 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     // requests would fail with HTTP 400 on OctoPrint >= 1.8.3. Content-Type is only
     // set for string bodies; FormData must set its own multipart boundary, so it
     // gets no manual Content-Type.
+    /**
+     * Build fetch() options with OctoPrint's request headers.
+     *
+     * @param {Object} options - Method, body and headers.
+     * @returns {Object} Fetch options.
+     */
     var _buildFetchOptions = function (options) {
         var method = options.method || "GET";
         // the method MUST be passed: getRequestHeaders(method, ...) only adds the
@@ -83,6 +107,14 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     // fires for response.ok and onFail handles error statuses. Network-level failures
     // still invoke the callback (with undefined body), so busy indicators and error
     // handling in the consumers never silently stall.
+    /**
+     * Call a plugin route with fetch() and hand the JSON result to the callbacks.
+     *
+     * @param {string} url - URL.
+     * @param {Object} options - Request options.
+     * @param {Function} onDone - Called with the response data.
+     * @param {Function} onFail - Called on failure.
+     */
     var _callApi = function (url, options, onDone, onFail) {
         fetch(url, _buildFetchOptions(options))
             .then(function (response) {
@@ -111,6 +143,12 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     };
 
     var _spoolmanDbRequestCache = {};
+    /**
+     * Call a SpoolmanDB route once for all callers waiting on the same path.
+     *
+     * @param {string} path - Route path with query.
+     * @param {Function} callback - Called with the response.
+     */
     var _callSpoolmanDb = function (path, callback) {
         if (_spoolmanDbRequestCache[path]) {
             _spoolmanDbRequestCache[path].push(callback);

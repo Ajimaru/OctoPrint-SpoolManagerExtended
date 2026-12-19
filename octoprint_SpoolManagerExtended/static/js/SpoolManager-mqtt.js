@@ -202,6 +202,13 @@
             };
         var self = {};
 
+        /**
+         * Return the value of an MQTT setting by its logical key.
+         *
+         * @param {string} key - Logical key, mapped to a setting name by
+         *     \`options.keys\`.
+         * @returns {*} The setting observable, or null if it is missing.
+         */
         function setting(key) {
             var settings = options.settings();
             var name = options.keys[key];
@@ -279,6 +286,7 @@
             }
             self.refreshing(true);
             var request = options.fetchStatus();
+            /** Clear the refreshing flag once the status request has finished. */
             var done = function () {
                 self.refreshing(false);
             };

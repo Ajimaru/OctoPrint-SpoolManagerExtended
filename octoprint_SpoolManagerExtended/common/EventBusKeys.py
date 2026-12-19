@@ -1,4 +1,9 @@
+"""Names of the plugin's custom OctoPrint events."""
+
+
 class EventBusKeys:
+    """Names of the plugin's custom events."""
+
     EVENT_BUS_SPOOL_WEIGHT_UPDATED_AFTER_PRINT = "spool_weight_updated_after_print"
     # once per job end (success, failed, canceled), after the usage snapshot is written -
     # payload: the api_getLastPrintJobUsage() snapshot, also when nothing was booked

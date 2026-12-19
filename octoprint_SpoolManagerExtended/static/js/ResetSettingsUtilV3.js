@@ -45,6 +45,12 @@ function SpoolManagerExtendedResetSettingsUtilV3(pluginSettings) {
     // observable threw a TypeError on the very first iteration, so the whole reset silently
     // did nothing (the previous implementation had no try/catch, so the throw disappeared
     // inside jQuery's .done()). Anything that is not an observable is therefore skipped.
+    /**
+     * Write new values into the plugin settings observables, one level of nesting deep.
+     *
+     * @param {Object} pluginSettingsStorage - Settings observables.
+     * @param {Object} newSettings - New values.
+     */
     const resetPluginSettings = (pluginSettingsStorage, newSettings) => {
         Object.entries(newSettings).forEach(([key, value]) => {
             const target = pluginSettingsStorage[key];

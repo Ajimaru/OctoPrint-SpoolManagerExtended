@@ -60,6 +60,11 @@ const OCTOSCALE_ZERO_STATE_WARNINGS = {
 // Shown wherever a firmware that is too old blocks something. The required version is
 // filled in from the backend answer rather than hardcoded, so raising the minimum stays a
 // one-line change in common/OctoScaleFirmware.py.
+/**
+ * Return the message for an OctoScale firmware that is too old.
+ *
+ * @returns {string} Message.
+ */
 function octoscaleFirmwareTooOldReason() {
     return gettext(
         "The OctoScale firmware is too old for this plugin. Update the device firmware, then" +
@@ -70,6 +75,11 @@ function octoscaleFirmwareTooOldReason() {
 // Shown when no version could be read at all. States the situation and its consequence
 // without demanding anything: nothing is blocked here, and the most common cause is a
 // device that is simply switched off.
+/**
+ * Return the message for an OctoScale firmware that could not be checked.
+ *
+ * @returns {string} Message.
+ */
 function octoscaleFirmwareUnverifiedReason() {
     return gettext(
         "OctoScale firmware not verified - the device did not answer. Weighing and NFC may not" +

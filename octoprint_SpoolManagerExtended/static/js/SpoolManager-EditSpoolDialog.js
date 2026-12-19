@@ -35,6 +35,11 @@ ko.bindingHandlers.numberField = {
         // accepts optional sign, digits, one decimal separator (. or ,) and scientific notation
         var numericPattern = /^[-+]?(\d+([.,]\d*)?|[.,]\d+)([eE][-+]?\d+)?$/;
 
+        /**
+         * Mark the input as invalid and track it in the invalid fields.
+         *
+         * @param {boolean} isInvalid - Whether the input is invalid.
+         */
         var setInvalidFlag = function (isInvalid) {
             $(element).toggleClass("spm-number-invalid", isInvalid);
             var current = invalidFields();
@@ -46,6 +51,7 @@ ko.bindingHandlers.numberField = {
             }
         };
 
+        /** Update the invalid flag from the input's validity and rejected pastes. */
         var updateValidity = function () {
             // element.validity.valid is false for badInput, rangeUnderflow, stepMismatch, ...
             var isInvalid =
@@ -242,6 +248,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
     // Display name variables (issue #49): prospective databaseId of the next created spool for the {id} preview
     self.nextSpoolId = ko.observable(null);
 
+    /** Load the id a new spool will get. */
     self._refreshNextSpoolId = function () {
         if (self.apiClient == null) {
             return;
@@ -254,8 +261,20 @@ function SpoolManagerExtendedEditSpoolDialog() {
     };
 
     // replaces all variables except {id} (only known server-side after saving) with the current field values
+    /**
+     * Replace the \`{...}\` variables of a display name with spool values.
+     *
+     * @param {string} displayName - Name with variables.
+     * @returns {string} Name with values.
+     */
     self._substituteDisplayNameVariables = function (displayName) {
         var spoolItem = self.spoolItemForEditing;
+        /**
+         * Return a value as text; empty for null or undefined.
+         *
+         * @param {*} value - Value.
+         * @returns {string} Text.
+         */
         var asText = function (value) {
             if (
                 value === null ||
@@ -305,9 +324,19 @@ function SpoolManagerExtendedEditSpoolDialog() {
     self._spoolmanApplyingFinish = false;
     self._spoolmanFinishEdited = false;
 
+    /**
+     * Check whether the SpoolmanDB catalog is enabled.
+     *
+     * @returns {boolean} True if enabled.
+     */
     self._spoolmanEnabled = function () {
         return self.pluginSettings && self.pluginSettings.spoolmanDbEnabled();
     };
+    /**
+     * Group the vendor choices into local vendors and SpoolmanDB vendors.
+     *
+     * @param {Array<string>} spoolmanVendors - Vendors from SpoolmanDB.
+     */
     self._updateVendorGroups = function (spoolmanVendors) {
         var localVendors = self._localVendors.filter(function (vendor) {
             return vendor;
@@ -337,6 +366,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
         self.spoolItemForEditing.vendor(vendor);
         return false;
     };
+    /** Load the SpoolmanDB vendors, if the catalog is enabled. */
     self._loadSpoolmanVendors = function () {
         if (!self._spoolmanEnabled()) {
             return;
@@ -353,6 +383,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
             self._loadSpoolmanMaterials();
         });
     };
+    /** Load the SpoolmanDB products of the spool's vendor and material. */
     self._loadSpoolmanProducts = function () {
         var vendor = self.spoolItemForEditing.vendor();
         var material = self.spoolItemForEditing.material();
@@ -371,6 +402,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
             self.spoolmanProducts(response.products || []);
         });
     };
+    /** Load the SpoolmanDB materials of the spool's vendor. */
     self._loadSpoolmanMaterials = function () {
         var vendor = self.spoolItemForEditing.vendor();
         var isSpoolmanVendor =
@@ -392,6 +424,11 @@ function SpoolManagerExtendedEditSpoolDialog() {
     // principle still change programmatically - the tag's per-spool values must never
     // lose to generic catalog data in that case either. Same reasoning as the wizard's
     // equivalent guards.
+    /**
+     * Take the temperatures of a SpoolmanDB product, unless the U1 drives the flow.
+     *
+     * @param {Object} product - SpoolmanDB product.
+     */
     self._applySpoolmanTemperatures = function (product) {
         if (!product || product.ambiguous || self.isU1RfidFlow()) {
             return;
@@ -405,6 +442,11 @@ function SpoolManagerExtendedEditSpoolDialog() {
         }
         self._spoolmanApplyingTemperatures = false;
     };
+    /**
+     * Take the color of a SpoolmanDB product, unless the color was edited.
+     *
+     * @param {Object} product - SpoolmanDB product.
+     */
     self._applySpoolmanColor = function (product) {
         if (!product || self._spoolmanColorEdited || self.isU1RfidFlow()) {
             return;
@@ -442,6 +484,11 @@ function SpoolManagerExtendedEditSpoolDialog() {
             }, 0);
         }
     };
+    /**
+     * Take the finish of a SpoolmanDB product.
+     *
+     * @param {Object} product - SpoolmanDB product.
+     */
     self._applySpoolmanFinish = function (product) {
         if (
             !product ||
@@ -495,6 +542,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
     });
     // Applied once pluginSettings is available (see initBinding): honour the configured default
     // only when the user has not yet made a per-browser choice in this browser.
+    /** Use the configured default view mode unless the user chose one in this browser. */
     this._applyDefaultViewMode = function () {
         if (storedSimpleModeRaw !== null) {
             return; // user already toggled in this browser -> keep their choice
@@ -538,6 +586,12 @@ function SpoolManagerExtendedEditSpoolDialog() {
     // observableArray of labels for hidden fields that currently hold data (drives the warning list)
     this.simpleModeHiddenFieldsWithData = ko.observableArray([]);
 
+    /**
+     * Check whether a field value counts as filled.
+     *
+     * @param {*} rawValue - Value.
+     * @returns {boolean} True if filled.
+     */
     this._hasValue = function (rawValue) {
         if (rawValue === null || rawValue === undefined) {
             return false;
@@ -555,6 +609,11 @@ function SpoolManagerExtendedEditSpoolDialog() {
     };
 
     // Returns the labels of hidden fields that hold data on the currently edited spool.
+    /**
+     * Return the fields hidden in simple mode that hold data.
+     *
+     * @returns {Array<string>} Field labels.
+     */
     this._collectHiddenFieldsWithData = function () {
         var result = [];
         if (self.spoolItemForEditing == null) {
@@ -571,6 +630,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
 
     // Called after a template copy while in simple view: if the copied data lands in hidden
     // fields, populate the warning list and open the warning dialog.
+    /** Warn when a template has data in fields that simple mode hides. */
     this._warnIfTemplateHasSimpleHiddenData = function () {
         if (!self.simpleMode()) {
             return;
@@ -609,6 +669,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
     this.hideDetailedWeights = ko.pureComputed(function () {
         return self.simpleMode() && self.isSpoolInUse();
     });
+    /** Remember whether the edited spool is selected for a tool. */
     self._snapshotSpoolInUse = function () {
         if (self.spoolItemForEditing == null) {
             self.isSpoolInUse(false);
@@ -650,6 +711,11 @@ function SpoolManagerExtendedEditSpoolDialog() {
     // Values are read from / written to the spool item directly, never through the *Display
     // observables: those convert to the configured display unit, while the scale and the item
     // both work in grams.
+    /**
+     * Return the weight measured by the OctoScale.
+     *
+     * @returns {?number} Grams, or null.
+     */
     self._measuredGrams = function () {
         if (self.octoScaleWeighing == null) {
             return null;
@@ -657,6 +723,12 @@ function SpoolManagerExtendedEditSpoolDialog() {
         return self.octoScaleWeighing.currentWeight();
     };
 
+    /**
+     * Return an observable's value as number.
+     *
+     * @param {Function} observable - Observable.
+     * @returns {?number} Number, or null.
+     */
     self._numberOrNull = function (observable) {
         var value = parseFloat(observable());
         return isNaN(value) ? null : value;
@@ -724,6 +796,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
     // A real scale reading supersedes a weight that came from an RFID tag's nominal
     // value, so the "estimated" marker goes away. Applies to both apply-modes below -
     // both are actual measurements.
+    /** Remove the "weight estimated" label from the spool. */
     self._clearWeightEstimatedLabel = function () {
         if (typeof self.spoolItemForEditing.labels !== "function") {
             return;
@@ -938,6 +1011,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
     // "database value" to compare against yet, so the field-by-field checkbox review below
     // (showReadTagImportDialog) would just show every row as "(not set) -> tag value" and
     // add a click for nothing. An existing spool goes through that dialog instead.
+    /** Take all values read from the tag into the spool. */
     this._applyAllReadTagValues = function () {
         if (self.octoScaleTagWriter == null) {
             return;
@@ -1159,6 +1233,13 @@ function SpoolManagerExtendedEditSpoolDialog() {
     });
 
     // min/max temperature must both be set or both left empty, and min must not exceed max
+    /**
+     * Check that min is not above max; empty values are valid.
+     *
+     * @param {*} minValue - Minimum.
+     * @param {*} maxValue - Maximum.
+     * @returns {boolean} True if valid.
+     */
     self._isTemperatureRangePairValid = function (minValue, maxValue) {
         var min = parseFloat(minValue);
         var max = parseFloat(maxValue);
@@ -1193,6 +1274,11 @@ function SpoolManagerExtendedEditSpoolDialog() {
             .join(", ");
     });
 
+    /**
+     * Check that every mandatory field is filled.
+     *
+     * @returns {boolean} True if valid.
+     */
     self._isEveryMandatoryFieldValid = function () {
         // "Displayname", "color name", "total weight", "material", "vendor", "diameter"
         return (
@@ -1205,8 +1291,20 @@ function SpoolManagerExtendedEditSpoolDialog() {
         );
     };
 
+    /**
+     * Check that every filled date field has a valid date.
+     *
+     * @returns {boolean} True if valid.
+     */
     self._isEveryFilledDateFieldValid = function () {
         // "First/LastUse", "purchasedOn" - empty fields are fine, filled ones must parse
+        /**
+         * Check that a date is empty or matches the format.
+         *
+         * @param {string} value - Date text.
+         * @param {string} format - Moment format.
+         * @returns {boolean} True if valid.
+         */
         var isEmptyOrValid = function (value, format) {
             if (!value || value.trim().length === 0) {
                 return true;
@@ -1277,6 +1375,13 @@ function SpoolManagerExtendedEditSpoolDialog() {
     // one needs its own tinted pattern, and an SVG fill can only reference a pattern by id.
     // A single fixed id would mean every stripe shows whichever tint was built last - which
     // is exactly how a three-color translucent spool used to render as one flat color.
+    /**
+     * Create the SVG pattern that shows a translucent filament color.
+     *
+     * @param {string} tintColor - Color.
+     * @param {number} patternIndex - Pattern number.
+     * @returns {string} Pattern id.
+     */
     this._ensureTranslucentPattern = function (tintColor, patternIndex) {
         var svgRoot = $("#spmx-svg-filament").closest("svg");
         var svgNS = "http://www.w3.org/2000/svg";
@@ -1328,6 +1433,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
     // Drops every pattern a previous call left behind. Needed because the number of
     // patterns follows the spool's color count: going from a three-color translucent spool
     // to a one-color one would otherwise leave -1 and -2 orphaned in <defs>.
+    /** Remove the translucent filament patterns from the SVG. */
     this._clearTranslucentPatterns = function () {
         $("#spmx-svg-filament")
             .closest("svg")
@@ -1336,6 +1442,11 @@ function SpoolManagerExtendedEditSpoolDialog() {
             .remove();
     };
 
+    /**
+     * Color the filament icon with the spool colors.
+     *
+     * @param {string} newColor - Color code.
+     */
     this._reColorFilamentIcon = function (newColor) {
         var colorParts = SPOOLMANAGER_UTILS.parseSpoolColor(newColor);
         var rectColors;
@@ -1439,6 +1550,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
         // "destroy this?" alarm for a purely read-only look.
         var overwriteConfirmDialog = null;
         var overwriteConfirmDialogUid = null;
+        /** Close the overwrite confirmation dialog, if open. */
         var closeOverwriteConfirmDialog = function () {
             if (overwriteConfirmDialog != null) {
                 overwriteConfirmDialog.modal("hide");
@@ -1739,12 +1851,22 @@ function SpoolManagerExtendedEditSpoolDialog() {
         var WEIGHT_UNIT_FACTORS = {g: 1, kg: 1000};
         var UNIT_DISPLAY_DECIMALS = {mm: 1, cm: 2, m: 3, g: 1, kg: 3};
 
+        /**
+         * Return the configured length unit.
+         *
+         * @returns {string} Unit.
+         */
         var selectedLengthUnit = function () {
             var unit = self.pluginSettings.lengthUnit
                 ? self.pluginSettings.lengthUnit()
                 : "mm";
             return LENGTH_UNIT_FACTORS[unit] ? unit : "mm";
         };
+        /**
+         * Return the configured weight unit.
+         *
+         * @returns {string} Unit.
+         */
         var selectedWeightUnit = function () {
             var unit = self.pluginSettings.weightUnit
                 ? self.pluginSettings.weightUnit()
@@ -1754,6 +1876,14 @@ function SpoolManagerExtendedEditSpoolDialog() {
         self.lengthUnitText = ko.pureComputed(selectedLengthUnit);
         self.weightUnitText = ko.pureComputed(selectedWeightUnit);
 
+        /**
+         * Create a computed that shows and edits a value in the selected unit.
+         *
+         * @param {Function} baseKo - Observable in the base unit.
+         * @param {Function} unitFunction - Returns the selected unit.
+         * @param {Object} unitFactors - Factors by unit.
+         * @returns {Function} Writable computed.
+         */
         var _makeUnitDisplayKo = function (baseKo, unitFunction, unitFactors) {
             return ko.pureComputed({
                 read: function () {
@@ -2105,6 +2235,12 @@ function SpoolManagerExtendedEditSpoolDialog() {
                 return;
             }
 
+            /**
+             * Return an observable's value as number, or 0.
+             *
+             * @param {Function} x - Observable.
+             * @returns {number} Number.
+             */
             function getValueOrZero(x) {
                 return parseFloat(x()) || 0;
             }
@@ -2202,6 +2338,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
     // SpoolItem construction/update flow adopted from mdziekon/OctoPrint-SpoolManager PR #11 (GH-10):
     // the item gets its dependencies (isEditable, catalogs) passed in explicitly and no longer
     // mutates dialog state; note-editor sync + autoUpdate toggling happen in _updateActiveSpoolItem.
+    /** Create the editable spool item of the dialog. */
     this._createSpoolItemForEditing = function () {
         self.spoolItemForEditing = new SpoolItem(null, {
             isEditable: true,
@@ -2231,6 +2368,11 @@ function SpoolManagerExtendedEditSpoolDialog() {
 
     // Central update of the item bound to the edit dialog: disables the weight auto-calculation
     // while loading and syncs the note editor content
+    /**
+     * Load spool data into the edited spool item.
+     *
+     * @param {Object} spoolData - Spool data.
+     */
     self._updateActiveSpoolItem = function (spoolData) {
         self.autoUpdateEnabled = false;
         self.spoolItemForEditing.update(spoolData, {catalogs: self.catalogs});
@@ -2632,6 +2774,11 @@ function SpoolManagerExtendedEditSpoolDialog() {
         self._warnIfTemplateHasSimpleHiddenData();
     };
 
+    /**
+     * Start a new spool as copy of another.
+     *
+     * @param {Object} spoolItem - Spool to copy.
+     */
     self._copySpoolItemForEditing = function (spoolItem) {
         self.isExistingSpool(false);
         self._refreshNextSpoolId();
@@ -2730,6 +2877,12 @@ function SpoolManagerExtendedEditSpoolDialog() {
         noteText: gettext("Note")
     };
 
+    /**
+     * Return the label of a changed field.
+     *
+     * @param {string} key - Field key.
+     * @returns {string} Label.
+     */
     self._dirtyFieldLabel = function (key) {
         if (self._dirtyFieldLabels[key] != null) {
             return self._dirtyFieldLabels[key];
@@ -2746,6 +2899,12 @@ function SpoolManagerExtendedEditSpoolDialog() {
     // _describeConflictChanges(): the API hands numbers back as strings while the
     // observables hold real numbers, so a plain !== would flag every untouched number.
     // Arrays (labels) are joined, so a re-created but identical array is not a change.
+    /**
+     * Return a changed value as text.
+     *
+     * @param {*} value - Value.
+     * @returns {string} Text.
+     */
     self._dirtyValueToText = function (value) {
         if (value == null) {
             return "";
@@ -2761,6 +2920,11 @@ function SpoolManagerExtendedEditSpoolDialog() {
     };
 
     // Snapshot of everything a save would persist, in comparison form.
+    /**
+     * Capture the current form values, to detect unsaved changes.
+     *
+     * @returns {Object} Values by field.
+     */
     self._captureFormState = function () {
         var state = {};
         if (self.spoolItemForEditing == null) {
@@ -2784,6 +2948,11 @@ function SpoolManagerExtendedEditSpoolDialog() {
 
     // Human readable list of what differs from the snapshot ("Drying time: 8 -> 6").
     // An empty list means there is nothing to lose.
+    /**
+     * Return the fields changed since the form was loaded.
+     *
+     * @returns {Array<Object>} Changes.
+     */
     self._getUnsavedChanges = function () {
         var changes = [];
         if (self._formSnapshot == null) {
@@ -2823,11 +2992,18 @@ function SpoolManagerExtendedEditSpoolDialog() {
         self.hasUnsavedChanges(self._getUnsavedChanges().length > 0);
     };
 
+    /** Take the current form values as unchanged state. */
     self._resetFormSnapshot = function () {
         self._formSnapshot = self._captureFormState();
         self.hasUnsavedChanges(false);
     };
 
+    /**
+     * Build the message listing unsaved changes (at most 12).
+     *
+     * @param {Array<Object>} changes - Changes.
+     * @returns {string} Message.
+     */
     self._buildUnsavedChangesMessage = function (changes) {
         var shownChanges = changes.slice(0, 12);
         if (changes.length > shownChanges.length) {
@@ -2853,6 +3029,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
     // dismissing the dialog via X / Close / Esc. The flag is cleared again by the "hidden"
     // handler, i.e. once the close has actually happened.
     self._allowDialogClose = false;
+    /** Close the spool dialog without asking. */
     self._closeSpoolDialog = function () {
         self._allowDialogClose = true;
         self.spoolDialog.modal("hide");
@@ -2860,6 +3037,11 @@ function SpoolManagerExtendedEditSpoolDialog() {
 
     // Asks before throwing away unsaved edits. Returns true when the caller may proceed
     // with closing, false when a dialog was raised instead and the close has to be aborted.
+    /**
+     * Ask before discarding unsaved changes.
+     *
+     * @returns {boolean} True if the dialog may close now.
+     */
     self._confirmDiscardUnsavedChanges = function () {
         if (self._allowDialogClose === true) {
             // closing on our own terms (save/delete/...) - nothing was lost
@@ -2913,6 +3095,12 @@ function SpoolManagerExtendedEditSpoolDialog() {
 
     // Compares what the dialog holds against the server's current state and returns the
     // differing fields as {label, serverText, myText}.
+    /**
+     * Return the fields where the server's spool differs from the form.
+     *
+     * @param {Object} currentSpool - Spool as on the server.
+     * @returns {Array<Object>} Differences.
+     */
     self._collectServerDifferences = function (currentSpool) {
         var changes = [];
         if (currentSpool == null) {
@@ -2960,6 +3148,12 @@ function SpoolManagerExtendedEditSpoolDialog() {
     };
 
     // Same comparison as a human readable list ("Remaining weight: 612.4 (server) vs. 0.0 (yours)").
+    /**
+     * Describe the server's changes for the conflict dialog.
+     *
+     * @param {Object} currentSpool - Spool as on the server.
+     * @returns {Array<string>} Descriptions.
+     */
     self._describeConflictChanges = function (currentSpool) {
         return self._collectServerDifferences(currentSpool).map(function (change) {
             return _.sprintf(
@@ -2977,6 +3171,11 @@ function SpoolManagerExtendedEditSpoolDialog() {
     // the caller set on the row before opening (tool slot, QR selection) are not part of
     // the server's answer and SpoolItem.update() would clear them, so they are carried
     // over - losing selectedForTool meant a later save no longer refreshed the sidebar.
+    /**
+     * Load the server's version of the spool into the form.
+     *
+     * @param {Object} serverSpool - Spool as on the server.
+     */
     self._applyServerSpool = function (serverSpool) {
         var spoolData = $.extend({}, serverSpool, {
             selectedForTool: self.spoolItemForEditing.selectedForTool(),
@@ -3016,6 +3215,11 @@ function SpoolManagerExtendedEditSpoolDialog() {
     // is a call made while a check is still running - it is dropped, onDone included, so a
     // double click does not read the tag twice.
     self._spoolRefreshInProgress = false;
+    /**
+     * Reload the spool if it was changed elsewhere, then continue.
+     *
+     * @param {Function} [onDone] - Called afterwards.
+     */
     self._refreshSpoolIfChangedElsewhere = function (onDone) {
         var done = typeof onDone === "function" ? onDone : function () {};
         var databaseId = self.spoolItemForEditing.databaseId();
@@ -3159,6 +3363,11 @@ function SpoolManagerExtendedEditSpoolDialog() {
         });
     };
 
+    /**
+     * Handle a save conflict: the spool was deleted or changed elsewhere.
+     *
+     * @param {Object} conflict - Conflict data.
+     */
     self._handleSaveConflict = function (conflict) {
         if (conflict.type === "deleted") {
             // nothing left to save into - the only sane outcome is to close and refresh

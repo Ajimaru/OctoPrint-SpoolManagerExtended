@@ -1,3 +1,5 @@
+"""Download and cache the SpoolmanDB community filament database."""
+
 import hashlib
 import json
 import os
@@ -14,6 +16,8 @@ from octoprint_SpoolManagerExtended.common import ErrorMessages
 
 
 class FilamentDatabaseService:
+    """Download, index and cache the SpoolmanDB community filament database."""
+
     SOURCE_URL = "https://icezaza2543.github.io/SpoolmanDB-Community/filaments.json"
     CACHE_FORMAT_VERSION = 8
     CACHE_FILE_NAME = "spoolmandb_index.json"
@@ -263,6 +267,11 @@ class FilamentDatabaseService:
         return (True, not bool(re.search(r"[a-z]", remaining, re.IGNORECASE)))
 
     def build_index(self, records):
+        """Build the vendor/material/product index from the downloaded records.
+
+        Raises:
+            ValueError: The records are not a list.
+        """
         if not isinstance(records, list):
             raise ValueError("SpoolmanDB response must be a JSON array")
 
@@ -412,6 +421,12 @@ class FilamentDatabaseService:
         return result
 
     def ensure_index(self, ttl_days=1, force=False):
+        """Return the cached index and its status, refreshing it when it is outdated.
+
+        Args:
+            ttl_days: Days until the cache counts as outdated.
+            force: Refresh even if the cache is fresh.
+        """
         cache = self._read_cache()
         if cache and not force and self._now() < self._next_refresh_at(cache, ttl_days):
             return (cache, self._status(cache, "fresh", ttl_days=ttl_days))
@@ -477,15 +492,18 @@ class FilamentDatabaseService:
         )
 
     def vendors(self, ttl_days=1):
+        """Return the sorted vendors and the cache status."""
         cache, status = self.ensure_index(ttl_days)
         return (sorted(cache["data"].keys(), key=str.casefold) if cache else [], status)
 
     def materials(self, vendor, ttl_days=1):
+        """Return the sorted materials of a vendor and the cache status."""
         cache, status = self.ensure_index(ttl_days)
         materials = cache["data"].get(vendor, {}) if cache else {}
         return (sorted(materials.keys(), key=str.casefold), status)
 
     def products(self, vendor, material, ttl_days=1):
+        """Return the products of a vendor and material and the cache status."""
         cache, status = self.ensure_index(ttl_days)
         products = cache["data"].get(vendor, {}).get(material, []) if cache else []
         return (products, status)

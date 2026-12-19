@@ -1,3 +1,5 @@
+"""Use the Snapmaker U1 as RFID reader: match the tags it reports to spools."""
+
 import json
 import threading
 import time
@@ -200,6 +202,8 @@ def extractTagMetadata(channelInfo):
 
 
 class U1RfidManager:
+    """Follow the Snapmaker U1's RFID reports via Moonraker and select matching spools."""
+
     # detection chain stages, in order - the UI shows which one failed
     STAGE_CONNECTOR = "connector"
     STAGE_MOONRAKER = "moonraker"
@@ -242,6 +246,7 @@ class U1RfidManager:
     ############################################################################ lifecycle
 
     def initialize(self):
+        """Start the background connection, if websocket-client is installed."""
         if websocket is None:
             self._lastError = (
                 "Python package 'websocket-client' is missing, U1 RFID support disabled"
@@ -251,6 +256,7 @@ class U1RfidManager:
         self.refresh()
 
     def shutdown(self):
+        """Stop the background connection."""
         self._stopEvent.set()
         self._closeSocket()
         thread = self._thread
@@ -444,13 +450,16 @@ class U1RfidManager:
     #################################################################### status for the UI
 
     def isSupported(self):
+        """Return whether the printer reports RFID filament detection."""
         with self._lock:
             return bool(self._chain.get(self.STAGE_FILAMENT_DETECT))
 
     def isOperational(self):
+        """Return whether U1 RFID support is enabled and supported."""
         return self._isEnabled() and self.isSupported()
 
     def getStatus(self):
+        """Return the connection chain and per-channel tag state for the settings."""
         with self._lock:
             channels = []
             for channel in sorted(
@@ -484,6 +493,7 @@ class U1RfidManager:
             }
 
     def getUnknownTags(self):
+        """Return the tags read per channel that match no spool."""
         with self._lock:
             return {
                 str(channel): dict(entry)

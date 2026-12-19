@@ -99,10 +99,22 @@ function SpoolManagerAddSpoolWizard() {
     self._spoolmanApplyingNotes = false;
     self._spoolmanNotesEdited = false;
 
+    /**
+     * Check whether the SpoolmanDB catalog is enabled.
+     *
+     * @returns {boolean} True if enabled.
+     */
     self._spoolmanEnabled = function () {
         return self.pluginSettings && self.pluginSettings.spoolmanDbEnabled();
     };
 
+    /**
+     * Merge catalog values without duplicates, ignoring case.
+     *
+     * @param {Array<string>} existing - Values already known.
+     * @param {Array<string>} additional - Values to add.
+     * @returns {Array<string>} Merged values.
+     */
     self._mergeCatalogValues = function (existing, additional) {
         var known = {};
         (existing || []).forEach(function (value) {
@@ -123,6 +135,11 @@ function SpoolManagerAddSpoolWizard() {
             });
     };
 
+    /**
+     * Group the vendor choices into local vendors and SpoolmanDB vendors.
+     *
+     * @param {Array<string>} spoolmanVendors - Vendors from SpoolmanDB.
+     */
     self._updateVendorGroups = function (spoolmanVendors) {
         var localVendors = self._localVendors.filter(function (vendor) {
             return vendor;
@@ -150,6 +167,7 @@ function SpoolManagerAddSpoolWizard() {
         return false;
     };
 
+    /** Load the SpoolmanDB vendors, if the catalog is enabled. */
     self._loadSpoolmanVendors = function () {
         if (!self._spoolmanEnabled()) {
             return;
@@ -166,6 +184,7 @@ function SpoolManagerAddSpoolWizard() {
         });
     };
 
+    /** Load the SpoolmanDB products of the chosen vendor and material. */
     self._loadSpoolmanProducts = function () {
         var vendor = self.spoolItemForCreation.vendor();
         var material = self.spoolItemForCreation.material();
@@ -186,6 +205,11 @@ function SpoolManagerAddSpoolWizard() {
         });
     };
 
+    /**
+     * Load the SpoolmanDB materials of a vendor.
+     *
+     * @param {string} vendor - Vendor.
+     */
     self._loadSpoolmanMaterials = function (vendor) {
         var isSpoolmanVendor =
             vendor && self._spoolmanVendors[String(vendor).toLocaleLowerCase()];
@@ -206,6 +230,11 @@ function SpoolManagerAddSpoolWizard() {
     // true (see the wizard template), but selectedSpoolmanProduct could in principle
     // still change programmatically - the tag's per-spool values must never lose to
     // generic catalog data in that case either.
+    /**
+     * Take the temperatures of a SpoolmanDB product, unless a tag drives the flow.
+     *
+     * @param {Object} product - SpoolmanDB product.
+     */
     self._applySpoolmanTemperatures = function (product) {
         if (!product || product.ambiguous || self.isTagDrivenFlow()) {
             return;
@@ -240,6 +269,11 @@ function SpoolManagerAddSpoolWizard() {
         self._spoolmanApplyingTemperatures = false;
     };
 
+    /**
+     * Take the color of a SpoolmanDB product, unless the color was edited.
+     *
+     * @param {Object} product - SpoolmanDB product.
+     */
     self._applySpoolmanColor = function (product) {
         if (!product || self._spoolmanColorEdited || self.isTagDrivenFlow()) {
             return;
@@ -282,6 +316,11 @@ function SpoolManagerAddSpoolWizard() {
         }
     };
 
+    /**
+     * Take the finish of a SpoolmanDB product.
+     *
+     * @param {Object} product - SpoolmanDB product.
+     */
     self._applySpoolmanFinish = function (product) {
         if (
             !product ||
@@ -296,6 +335,12 @@ function SpoolManagerAddSpoolWizard() {
         self._spoolmanApplyingFinish = false;
     };
 
+    /**
+     * Return a document URL of SpoolmanDB if it is a valid http(s) URL.
+     *
+     * @param {string} value - URL.
+     * @returns {?string} URL, or null.
+     */
     self._validSpoolmanDocumentUrl = function (value) {
         try {
             var url = new URL(value);
@@ -307,6 +352,11 @@ function SpoolManagerAddSpoolWizard() {
         }
     };
 
+    /**
+     * Add the document links of a SpoolmanDB product to the notes, unless edited.
+     *
+     * @param {Object} product - SpoolmanDB product.
+     */
     self._applySpoolmanDocuments = function (product) {
         if (!product || self._spoolmanNotesEdited) {
             return;
@@ -354,6 +404,11 @@ function SpoolManagerAddSpoolWizard() {
     // of a previously picked material: selecting ABS+ and then PETG kept 1.06 g/cm³.
     self._lastSuggestedDensity = null;
 
+    /**
+     * Suggest the density of a known material.
+     *
+     * @param {string} materialName - Material.
+     */
     self._suggestDensityForMaterial = function (materialName) {
         if (!materialName) {
             return;
@@ -667,7 +722,19 @@ function SpoolManagerAddSpoolWizard() {
         return "";
     });
 
+    /**
+     * Check that every min/max temperature pair is empty or ordered.
+     *
+     * @returns {boolean} True if valid.
+     */
     self._isTemperatureRangePairValid = function () {
+        /**
+         * Check that min is not above max; empty values are valid.
+         *
+         * @param {*} minValue - Minimum.
+         * @param {*} maxValue - Maximum.
+         * @returns {boolean} True if valid.
+         */
         var isPairValid = function (minValue, maxValue) {
             var min = parseFloat(minValue);
             var max = parseFloat(maxValue);
@@ -729,6 +796,7 @@ function SpoolManagerAddSpoolWizard() {
 
     // Stop any device polling that belongs to the step being left, so a wizard left open on
     // another step does not keep hitting the scale.
+    /** Stop what the current wizard step runs, such as weighing. */
     self._leaveCurrentStep = function () {
         if (self.currentStepId() === "weight" && self.octoScaleWeighing != null) {
             self.octoScaleWeighing.stop();
@@ -744,6 +812,7 @@ function SpoolManagerAddSpoolWizard() {
     // The read step needs the tag poller running to notice a tag at all. It is started here
     // rather than in showDialog() so it only runs while that step is actually on screen -
     // same reasoning as the weighing step's polling.
+    /** Start what the current wizard step needs, such as the tag reader. */
     self._enterCurrentStep = function () {
         if (self.currentStepId() === "readTag" && self.octoScaleTagWriter != null) {
             // No target spool: nothing exists yet at this point in the wizard. The writer
@@ -860,6 +929,13 @@ function SpoolManagerAddSpoolWizard() {
     // spoolWeight (the empty core weight): the RFID tag has no such field, and without it
     // totalWeight = totalCombinedWeight - spoolWeight silently treats the core as 0 g,
     // which corrupts every later remaining-weight calculation.
+    /**
+     * Return the template spool of a vendor and material.
+     *
+     * @param {?string} vendor - Vendor.
+     * @param {?string} material - Material.
+     * @returns {?Object} Template spool, or null.
+     */
     self._findMatchingTemplateSpool = function (vendor, material) {
         if (vendor == null && material == null) {
             return null;
@@ -879,6 +955,7 @@ function SpoolManagerAddSpoolWizard() {
         return null;
     };
 
+    /** Prefill the wizard from a tag read by the Snapmaker U1. */
     self._applyU1RfidPrefill = function () {
         var context = self.u1RfidContext();
         if (context == null) {
@@ -1002,6 +1079,7 @@ function SpoolManagerAddSpoolWizard() {
 
     /////////////////////////////////////////////////////////////////////////////////////// COLOR
 
+    /** Compose the spool color code from the chosen colors. */
     self._composeColor = function () {
         if (self.spoolItemForCreation == null) {
             return;
@@ -1047,6 +1125,11 @@ function SpoolManagerAddSpoolWizard() {
     });
 
     // Split a stored color value back into the wizard's inputs.
+    /**
+     * Take a color code into the wizard.
+     *
+     * @param {string} colorValue - Color code.
+     */
     self._applyColorValue = function (colorValue) {
         if (!colorValue) {
             return;
@@ -1069,6 +1152,7 @@ function SpoolManagerAddSpoolWizard() {
     // The link is two-way: the picker pushes what the user chose into the observable, and
     // _applyColorValue (template spools, reset) pushes the other way. A guard per picker keeps the
     // two from echoing each other.
+    /** Create the color pickers of the wizard. */
     self._createColorPickers = function () {
         var pickerSpecs = [
             {elementId: "wizard-color-picker", observable: self.colorHex},
@@ -1113,6 +1197,11 @@ function SpoolManagerAddSpoolWizard() {
     // Applies the name that belongs to the currently composed color. The edit dialog does the same
     // from its own color subscription; both go through SPOOLMANAGER_UTILS so a given color always
     // yields the same name.
+    /**
+     * Set the color name suggested for a color, if there is one.
+     *
+     * @param {string} colorValue - Color code.
+     */
     self._applySuggestedColorName = function (colorValue) {
         var suggestedName = SPOOLMANAGER_UTILS.colorNameForSpoolColor(colorValue);
         if (suggestedName != null) {
@@ -1132,6 +1221,7 @@ function SpoolManagerAddSpoolWizard() {
         return true;
     };
 
+    /** Derive the filament weight from the combined weight and the spool weight. */
     self._syncFilamentWeight = function () {
         var combined = parseFloat(self.spoolItemForCreation.totalCombinedWeight());
         if (isNaN(combined)) {

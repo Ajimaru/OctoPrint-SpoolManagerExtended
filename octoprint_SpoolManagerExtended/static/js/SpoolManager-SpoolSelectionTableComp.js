@@ -28,6 +28,11 @@ function SpoolManagerExtendedSpoolSelectionTableComp() {
     };
 
     //////////////////////////////////////////////////////////////////// private functions
+    /**
+     * View model of the spool selection table component.
+     *
+     * @param {Object} params - Component parameters.
+     */
     self._viewModelFunction = function (params) {
         let self = this;
 
@@ -112,6 +117,11 @@ function SpoolManagerExtendedSpoolSelectionTableComp() {
         // All SpoolSelectionTableComponents use the same storage
         var storageKeyPrefix = "spoolmanager.filtersorter.";
 
+        /**
+         * Load the filter selections stored in the browser.
+         *
+         * @returns {boolean} False without local storage.
+         */
         self._loadFilterSelectionsFromBrowserStorage = function () {
             if (!Modernizr.localstorage) {
                 // damn, no browser storage!!!
@@ -134,6 +144,11 @@ function SpoolManagerExtendedSpoolSelectionTableComp() {
             }
         };
 
+        /**
+         * Store the filter selections in the browser.
+         *
+         * @returns {boolean} False without local storage.
+         */
         self._storeFilterSelectionsToBrowserStorage = function () {
             if (!Modernizr.localstorage) {
                 // damn, no browser storage!!!
@@ -149,11 +164,23 @@ function SpoolManagerExtendedSpoolSelectionTableComp() {
             }
         };
 
+        /**
+         * Split a stored "^"-separated string into values.
+         *
+         * @param {string} stringValues - Stored text.
+         * @returns {Array<string>} Values.
+         */
         self._stringToArray = function (stringValues) {
             var result = stringValues.split("^");
             return result;
         };
 
+        /**
+         * Join values into a "^"-separated string for storage.
+         *
+         * @param {Array<string>} arrayValues - Values.
+         * @returns {string} Stored text.
+         */
         self._arrayToString = function (arrayValues) {
             var result = "";
             arrayValues.forEach(function (value) {
@@ -277,6 +304,13 @@ function SpoolManagerExtendedSpoolSelectionTableComp() {
 
         // Factory for the shared lastUse/firstUse date comparator (both branches were identical).
         // fieldAccessor(spool) must return the date-string observable value (or null).
+        /**
+         * Return a comparator that sorts by a date field.
+         *
+         * @param {Function} fieldAccessor - Returns the date of an item.
+         * @param {string} sortOrientation - Sort direction.
+         * @returns {Function} Comparator.
+         */
         var dateSortCallback = function (fieldAccessor, sortOrientation) {
             return function (a, b) {
                 var sortResult;
@@ -401,6 +435,7 @@ function SpoolManagerExtendedSpoolSelectionTableComp() {
         // Adopted from mdziekon PR #15.
 
         // execute the filter
+        /** Apply the filter selection to the spool list. */
         self._executeFilter = function () {
             var filterQuery =
                 self.filterSelectionQuery == null || self.filterSelectionQuery() == null

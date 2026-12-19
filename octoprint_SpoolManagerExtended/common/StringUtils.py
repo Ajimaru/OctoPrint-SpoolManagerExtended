@@ -1,3 +1,5 @@
+"""String, number, date and duration conversion helpers."""
+
 import datetime
 import re
 
@@ -5,6 +7,7 @@ import re
 
 
 def multiple_replace(text, adict):
+    """Replace every key of ``adict`` found in ``text`` with its value in one pass."""
     rx = re.compile("|".join(map(re.escape, adict)))
 
     def one_xlat(match):
@@ -15,6 +18,7 @@ def multiple_replace(text, adict):
 
 # see https://stackoverflow.com/questions/4048651/python-function-to-convert-seconds-into-minutes-hours-and-days/4048773  # noqa: E501
 def secondsToText(secs):
+    """Return a number of seconds as compact days, hours, minutes and seconds."""
     days = secs // 86400
     hours = (secs - days * 86400) // 3600
     minutes = (secs - days * 86400 - hours * 3600) // 60
@@ -35,6 +39,11 @@ from string import Formatter
 
 # see https://stackoverflow.com/questions/538666/python-format-timedelta-to-string
 def formatTimeDelta(tdelta, fmt="{D:02}d {H:02}h {M:02}m {S:02}s", inputtype="timedelta"):
+    """Format a timedelta with the ``{D}``, ``{H}``, ``{M}`` and ``{S}`` fields of
+    ``fmt``.
+
+    Returns an empty string if ``tdelta`` is not a timedelta.
+    """
     if type(tdelta) is not timedelta:
         return ""
     """Convert a datetime.timedelta object or a regular number to a custom-
@@ -85,6 +94,10 @@ def formatTimeDelta(tdelta, fmt="{D:02}d {H:02}h {M:02}m {S:02}s", inputtype="ti
 
 
 def compactTimeDeltaFormatter(tdelta, inputtype="timedelta"):
+    """Format a timedelta compactly, leaving out leading zero units.
+
+    Returns an empty string if ``tdelta`` is not a timedelta.
+    """
     if type(tdelta) is not timedelta:
         return ""
     # Convert tdelta to integer seconds.
@@ -138,6 +151,7 @@ def compactTimeDeltaFormatter(tdelta, inputtype="timedelta"):
 
 # result is a valid string
 def formatSave(pattern, value, defaultString):
+    """Format a value with ``pattern``; ``defaultString`` for None."""
     if value is None:
         return defaultString
     return pattern.format(value)
@@ -145,6 +159,7 @@ def formatSave(pattern, value, defaultString):
 
 # result is a string: "15.11.2020 20:21"
 def formatDateTime(dateTimeValue):
+    """Format a datetime as ``dd.mm.yyyy HH:MM`` or a date as ``dd.mm.yyyy``."""
     result = ""
     if dateTimeValue is not None:
         if type(dateTimeValue) is datetime.datetime:
@@ -163,6 +178,7 @@ def formatDateTime(dateTimeValue):
 
 
 def formatFloat(floatValue):
+    """Format a number with one decimal; empty for None or invalid values."""
     result = ""
     if floatValue is not None:
         try:
@@ -173,6 +189,7 @@ def formatFloat(floatValue):
 
 
 def formatInt(intValue):
+    """Format a number without decimals; empty for None or invalid values."""
     result = ""
     if intValue is not None:
         try:
@@ -184,6 +201,7 @@ def formatInt(intValue):
 
 # input: dd.mm.yyyy hh:mm -> return: datetime-object or None if the format is not valid
 def transformToDateTimeOrNone(dateTimeString):
+    """Parse ``dd.mm.yyyy`` or ``dd.mm.yyyy HH:MM`` into a datetime, or None if empty."""
     if dateTimeString is not None and len(dateTimeString) != 0:
         index = dateTimeString.find(" ")
         if index != -1:
@@ -194,6 +212,7 @@ def transformToDateTimeOrNone(dateTimeString):
 
 # input: YYYY-MM-DDTHH:mm -> return: datetime-object or None if the format is not valid
 def transformFromIsoToDateTimeOrNone(dateTimeString):
+    """Parse an ISO date or date-time into a datetime, or None if empty."""
     if dateTimeString is not None and len(dateTimeString) != 0:
         index = dateTimeString.find("T")
         if index != -1:
@@ -203,12 +222,14 @@ def transformFromIsoToDateTimeOrNone(dateTimeString):
 
 
 def isEmpty(value):
+    """Return whether a value is None or only whitespace."""
     if value is None or len(str(value).strip()) == 0:
         return True
     return False
 
 
 def isNotEmpty(value):
+    """Return whether a value has non-whitespace content."""
     return not isEmpty(value)
 
 

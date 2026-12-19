@@ -24,6 +24,8 @@
 # this database. Those are the tags a user has no way to reconcile, and the dialog should
 # say so honestly rather than presenting the number as established fact.
 
+"""Decide whether a spool id read from a tag can be trusted."""
+
 
 def isSpoolIdUnverifiable(spoolId, occupancy, hasExtendedData, spoolExistsInDatabase):
     """

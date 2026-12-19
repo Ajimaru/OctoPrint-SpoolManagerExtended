@@ -1,3 +1,5 @@
+"""Remember the filament use of G-code files uploaded to a printer's own storage."""
+
 import copy
 import io
 import json
@@ -40,9 +42,15 @@ class TeeStream(io.RawIOBase):
         self._ended = False
 
     def readable(self):
+        """Return True: the stream can be read."""
         return True
 
     def readinto(self, buffer):
+        """Read into ``buffer`` and write a copy of the data to the copy file.
+
+        Returns:
+            The number of bytes read; 0 at the end of the source.
+        """
         data = self._source.read(len(buffer))
         if not data:
             self._end(True)
@@ -52,6 +60,7 @@ class TeeStream(io.RawIOBase):
         return len(data)
 
     def close(self):
+        """Close the source and end the copy as incomplete, if not ended yet."""
         if not self.closed:
             try:
                 self._source.close()
@@ -223,6 +232,7 @@ class PrinterUploadAnalysis:
             )
 
     def onFileRemoved(self, storage, path):
+        """Forget the analysis of a file removed from the printer."""
         if storage != "printer" or path is None:
             return
         with self._lock:

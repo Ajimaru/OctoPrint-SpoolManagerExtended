@@ -104,6 +104,13 @@ function SpoolManagerExtendedTableItemHelper(
     self.isUpdatingCatalogs = false;
     // ############################################################################################### private functions
 
+    /**
+     * Return ["all"] if every item is selected, else the selected items.
+     *
+     * @param {Array} allItems - All items.
+     * @param {Array} selectedItems - Selected items.
+     * @returns {Array} Filter values.
+     */
     self._evalFilter = function (allItems, selectedItems) {
         var filterResult = ["all"];
         if (allItems.length != selectedItems.length) {
@@ -157,6 +164,7 @@ function SpoolManagerExtendedTableItemHelper(
         };
     };
 
+    /** Load the current table page, unless loading is disabled. */
     self._loadItems = function () {
         if (self.isLoadingEnabled == false) {
             return;

@@ -1,3 +1,7 @@
+/**
+ * Knockout view model of a single spool, shared by the table, the sidebar and
+ * the dialogs.
+ */
 // SpoolItem extraction adopted from mdziekon/OctoPrint-SpoolManager PR #11 (GH-10):
 // the item view model no longer lives inside the edit dialog and no longer mutates
 // dialog state (note editor / autoUpdateEnabled are handled by the dialog itself,
@@ -25,6 +29,12 @@ let SpoolItem;
 
     var DEFAULT_COLOR = SPOOLMANAGER_CONSTANTS.COLORS.DEFAULT;
 
+    /**
+     * Return a value as number, or 0.
+     *
+     * @param {*} x - Value.
+     * @returns {number} Number.
+     */
     function _getValueOrZero(x) {
         if (!x) {
             x = 0;
@@ -161,6 +171,12 @@ let SpoolItem;
         // reports an empty value until BOTH date and time are filled in, so a date-only
         // entry was silently lost on save. Separate date + time inputs avoid that; a
         // missing time defaults to 00:00.
+        /**
+         * Create a computed for the date part of a date-time observable.
+         *
+         * @param {Function} dateTimeKO - Date-time observable.
+         * @returns {Function} Writable computed.
+         */
         var createDatePartKO = function (dateTimeKO) {
             return ko.pureComputed({
                 read: function () {
@@ -179,6 +195,12 @@ let SpoolItem;
                 }
             });
         };
+        /**
+         * Create a computed for the time part of a date-time observable.
+         *
+         * @param {Function} dateTimeKO - Date-time observable.
+         * @returns {Function} Writable computed.
+         */
         var createTimePartKO = function (dateTimeKO) {
             return ko.pureComputed({
                 read: function () {
@@ -251,6 +273,7 @@ let SpoolItem;
                 colorViewModel3.selectedColor
             ];
             var applyingColor = false;
+            /** Compose the spool color code from base and additional colors. */
             var composeColor = function () {
                 if (applyingColor == true) {
                     return;
@@ -269,6 +292,11 @@ let SpoolItem;
                 );
             };
             // picking a real base color after "translucent" turns it into a tinted transparent
+            /**
+             * Take a newly picked base color.
+             *
+             * @param {string} newValue - Color code.
+             */
             var onBaseColorPicked = function (newValue) {
                 if (applyingColor == true) {
                     // color is being loaded programmatically, keep the untinted flag as set

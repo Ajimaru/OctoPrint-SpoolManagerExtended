@@ -20,6 +20,10 @@
 #    message, colour 1 alpha and Rainbow aspect, see
 #    FilamentTagParsers.TigerTagTagParser).
 
+"""Tag types, scan results and the generic filament model of the tag parsers
+(ported from OpenRFID).
+"""
+
 from __future__ import annotations
 
 import hashlib
@@ -108,6 +112,8 @@ VALID_BASE_MATERIALS = [
 
 
 class TagType:
+    """Tag type codes, as reported by the reader (SAK values and NFC-V)."""
+
     # Plain constants rather than enum.Enum: they are only ever compared, and this keeps
     # the ported parser bodies (which do `scan_result.tag_type !=
     # TagType.MifareUltralight`) working unchanged.
@@ -136,12 +142,14 @@ _OCTOSCALE_TAG_TYPES = {
 
 
 def tagTypeFromOctoScale(tagTypeString):
+    """Return the tag type of an OctoScale tag type name, or UNKNOWN."""
     if tagTypeString is None:
         return TagType.UNKNOWN
     return _OCTOSCALE_TAG_TYPES.get(str(tagTypeString), TagType.UNKNOWN)
 
 
 def tagTypeFromSak(sak):
+    """Return the tag type of a SAK value, or UNKNOWN."""
     # Fallback for firmware that reports a SAK but no tagType. Accepts bytes or int.
     if sak is None:
         return TagType.UNKNOWN
@@ -168,6 +176,8 @@ def to_rgba(argb):
 
 
 class ScanResult:
+    """Result of a tag scan: tag type, UID and anticollision data."""
+
     # Only tag_type and uid are ever read by the parsers (verified across every processor
     # ported here); atqa/bcc/sak exist for diagnostics and are optional.
     def __init__(self, tag_type, uid, atqa=None, bcc=None, sak=None):
@@ -179,11 +189,13 @@ class ScanResult:
 
     @property
     def uidHex(self):
+        """The UID as upper-case hex string, or None."""
         if self.uid is None:
             return None
         return self.uid.hex().upper()
 
     def to_dict(self):
+        """Return the scan result as dict."""
         return {
             "tagType": self.tag_type,
             "uid": self.uidHex,
@@ -261,11 +273,13 @@ class GenericFilament:
 
     @property
     def rgba(self):
+        """The first color as 0xRRGGBBAA, or 0 without colors."""
         if not self.colors:
             return 0x00000000
         return to_rgba(self.colors[0])
 
     def to_dict(self):
+        """Return the filament as dict."""
         return {
             "sourceProcessor": self.source_processor,
             "uniqueId": self.unique_id,
@@ -289,6 +303,7 @@ class GenericFilament:
 
     @staticmethod
     def generate_unique_id(*args):
+        """Return a SHA-256 hex id built from the given values."""
         # Identifies a filament *product* (vendor/type/color), not a physical spool: two
         # identical spools produce the same id. Never use it to match a spool - that is
         # what the tag UID is for.

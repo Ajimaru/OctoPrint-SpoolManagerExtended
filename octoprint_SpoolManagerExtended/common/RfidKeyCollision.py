@@ -21,6 +21,8 @@
 # no information. The foreign-tag case it aimed at is answered by the tag's format
 # instead.
 
+"""Decide whether a spool found by RFID key is the tag's spool or only shares the key."""
+
 
 def isAmbiguous(matchingSpoolCount):
     """
