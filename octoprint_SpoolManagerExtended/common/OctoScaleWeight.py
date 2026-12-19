@@ -1,5 +1,5 @@
-# Parsing the body of the device's GET /weight. Kept pure (no flask/OctoPrint) so it can be
-# unit-tested, same reasoning as OctoScaleUrl.py next to it.
+# Parsing the body of the device's GET /weight. Kept pure (no flask/OctoPrint) so it can
+# be unit-tested, same reasoning as OctoScaleUrl.py next to it.
 #
 # Two body shapes are in the field, told apart by shape alone - never by version string:
 #
@@ -7,9 +7,9 @@
 #   "1068.1|ok|0.0"     firmware carrying OctoScale commit 205780b (2026-09-19) and later
 #
 # Both report 0.0.3 in /version, so the version cannot distinguish them (the firmware
-# changed inside an unreleased 0.0.3). Splitting on "|" and taking field 0 covers both, and
-# also survives further fields being appended - the firmware side states it would append
-# rather than reorder.
+# changed inside an unreleased 0.0.3). Splitting on "|" and taking field 0 covers both,
+# and also survives further fields being appended - the firmware side states it would
+# append rather than reorder.
 #
 # "Never by version string" is about THIS decision - which shape a body has - and still
 # holds: shape detection is free here and survives firmware that misreports itself. It is
@@ -44,8 +44,8 @@ def parseWeightBody(body):
     #   zeroDeltaGrams  float or None - display only, see below
     #
     # zeroDeltaGrams is deliberately not trusted for decisions: the firmware writes the
-    # state and the deviation non-atomically, so a poll can pick up a fresh state next to a
-    # stale delta. It is also 0.0 on an uncalibrated device regardless of the real
+    # state and the deviation non-atomically, so a poll can pick up a fresh state next to
+    # a stale delta. It is also 0.0 on an uncalibrated device regardless of the real
     # deviation, so 0.0 does not mean "no deviation". Branch on zeroState only.
     if body is None:
         return (None, "OctoScale sent an empty answer")

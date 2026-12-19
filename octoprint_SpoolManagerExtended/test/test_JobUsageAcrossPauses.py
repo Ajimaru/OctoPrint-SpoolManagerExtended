@@ -7,7 +7,8 @@
 # paused and then emergency-stopped: the pause booked 653.24mm, the report at the failed
 # end said 0.0mm, and PrintJobHistoryExtended stored the job without any filament.
 #
-# Run with:  .venv/bin/python -m pytest octoprint_SpoolManagerExtended/test/test_JobUsageAcrossPauses.py -v
+# Run with:  .venv/bin/python -m pytest
+# octoprint_SpoolManagerExtended/test/test_JobUsageAcrossPauses.py -v
 
 import json
 import logging
@@ -23,7 +24,7 @@ from octoprint_SpoolManagerExtended.models.SpoolModel import SpoolModel
 SPOOL_EVENT = "plugin_spoolmanagerextended_spool_weight_updated_after_print"
 JOB_EVENT = "plugin_spoolmanagerextended_print_job_usage_booked"
 
-################################################################################################ fakes
+#################################################################################### fakes
 
 
 class FakeSettings:

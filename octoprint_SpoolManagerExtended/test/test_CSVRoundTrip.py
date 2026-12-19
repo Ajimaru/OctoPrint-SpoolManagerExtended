@@ -57,7 +57,8 @@ def test_header_only_file_imports_nothing(tmp_path):
 def test_date_only_values_and_numbers_are_parsed(tmp_path):
     path = tmp_path / "spools.csv"
     path.write_text(
-        '"Spool Name","Purchased on [dd.mm.yyyy]","Drying Temperature [C]","Drying Time [h]",'
+        '"Spool Name","Purchased on [dd.mm.yyyy]","Drying Temperature [C]","Drying Time '
+        '[h]",'
         '"TD [mm]","Offset Temperature [C]","Offset Bed Temperature [C]",'
         '"Offset Enclosure Temperature [C]","Bed Temperature [C]",'
         '"Enclosure Temperature [C]","Color Code [hex]"\n'

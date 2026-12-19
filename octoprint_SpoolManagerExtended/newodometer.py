@@ -24,12 +24,14 @@ class NewFilamentOdometer:
         self.duplicationMode = False
         self._fireExtrusionChangedEvent()
 
-    # reset only the extruded amount, the other values like relative/absolute mode must be untouched
+    # reset only the extruded amount, the other values like relative/absolute mode must be
+    # untouched
     def reset_extruded_length(self):
         for toolIndex in range(len(self.maxExtrusion)):
             self.maxExtrusion[toolIndex] = 0.0
             self.totalExtrusion[toolIndex] = 0.0
-        # yes, it it changed, but the UI should present last used value self._fireExtrusionChangedEvent()
+        # yes, it it changed, but the UI should present last used value
+        # self._fireExtrusionChangedEvent()
 
     def processGCodeLine(self, line):
 
@@ -62,7 +64,8 @@ class NewFilamentOdometer:
 
                     # # If move with extrusion, calculate new min/max coordinates of model
                     # if e > 0.0 and move:
-                    #     # extrusion and move -> oldPos & pos relevant for print area & dimensions
+                    #     # extrusion and move -> oldPos & pos relevant for print area &
+                    #         dimensions
                     #     self._minMax.record(oldPos)
                     #     self._minMax.record(pos)
 
@@ -139,8 +142,8 @@ class NewFilamentOdometer:
             elif M == 605:  # Duplication/Mirroring mode
                 s = self._getCodeInt(line, "S")
                 if s in [2, 4, 5, 6]:
-                    # Duplication / Mirroring mode selected. Printer firmware copies extrusion commands
-                    # from first extruder to all other extruders
+                    # Duplication / Mirroring mode selected. Printer firmware copies
+                    # extrusion commands from first extruder to all other extruders
                     self.duplicationMode = True
                 else:
                     self.duplicationMode = False
@@ -148,12 +151,12 @@ class NewFilamentOdometer:
         elif T is not None:
             if T > self.max_extruders:
                 # self._logger.warning(
-                #     "GCODE tried to select tool %d, that looks wrong, ignoring for GCODE analysis"
-                #     % T
+                #     "GCODE tried to select tool %d, that looks wrong, ignoring for GCODE
+                #     analysis" % T
                 # )
                 print(
-                    "GCODE tried to select tool %d, that looks wrong, ignoring for GCODE analysis"
-                    % T
+                    "GCODE tried to select tool %d, that looks wrong, ignoring for GCODE "
+                    "analysis" % T
                 )
                 pass
             elif T == self.currentExtruder:

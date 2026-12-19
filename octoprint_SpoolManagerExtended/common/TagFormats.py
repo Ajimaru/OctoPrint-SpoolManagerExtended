@@ -4,45 +4,46 @@ import re
 # Which payload gets written onto an NFC tag.
 #
 # OctoScale's reader is a PN5180 (NOT a PN532 - an earlier version of this comment was
-# wrong): it speaks both ISO 14443A (NTAG/Mifare Classic) and ISO 15693/NFC-V. The firmware
-# decides the concrete on-tag byte layout for the detected tag type; this plugin only
-# supplies the spool's field values and lets the firmware pick/report the format actually
-# used (see /nfcwritespool). Historically only the database id was written (kept below as
-# TAG_FORMAT_SPOOL_ID_NTAG, still the default/fallback for older firmware); newer firmware
-# additionally supports an OctoScale-specific extended Mifare Classic layout, OpenSpool
-# (NDEF/JSON) on NTAG213/215/216, and (added on the firmware side beyond the original
-# design - ISO15693/NFC-V tags turned out to have ample room too) the same extended field
-# set on NFC-V/ISO15693 tags.
+# wrong): it speaks both ISO 14443A (NTAG/Mifare Classic) and ISO 15693/NFC-V. The
+# firmware decides the concrete on-tag byte layout for the detected tag type; this plugin
+# only supplies the spool's field values and lets the firmware pick/report the format
+# actually used (see /nfcwritespool). Historically only the database id was written (kept
+# below as TAG_FORMAT_SPOOL_ID_NTAG, still the default/fallback for older firmware); newer
+# firmware additionally supports an OctoScale-specific extended Mifare Classic layout,
+# OpenSpool (NDEF/JSON) on NTAG213/215/216, and (added on the firmware side beyond the
+# original design - ISO15693/NFC-V tags turned out to have ample room too) the same
+# extended field set on NFC-V/ISO15693 tags.
 #
-# OpenPrintTag (https://github.com/OpenPrintTag/openprinttag-specification) is a vendor-neutral
-# format, NFC-V only: it puts the spool data itself on the tag in CBOR (three regions -
-# meta/main/aux - in one NDEF record, MIME "application/vnd.openprinttag"). Unlike the other
-# NFC-V formats, the FIRMWARE does the CBOR encoding, not this plugin - we send the same flat
-# JSON payload as nfcvExtended/nfcvOpenSpool and the firmware picks which fields fit. Our own
-# encoder in openprinttag.py is not on this write path; it exists only to preview/verify the
-# mapping (see getOpenPrintTagPayload in SpoolManagerAPI.py) and as an independent reference
+# OpenPrintTag (https://github.com/OpenPrintTag/openprinttag-specification) is a
+# vendor-neutral format, NFC-V only: it puts the spool data itself on the tag in CBOR
+# (three regions - meta/main/aux - in one NDEF record, MIME
+# "application/vnd.openprinttag"). Unlike the other NFC-V formats, the FIRMWARE does the
+# CBOR encoding, not this plugin - we send the same flat JSON payload as
+# nfcvExtended/nfcvOpenSpool and the firmware picks which fields fit. Our own encoder in
+# openprinttag.py is not on this write path; it exists only to preview/verify the mapping
+# (see getOpenPrintTagPayload in SpoolManagerAPI.py) and as an independent reference
 # implementation to diff a real written tag against.
 #
 # Two behaviours that make OpenPrintTag different from the other NFC-V formats:
-#  - the spool's SpoolManager database id is NOT stored on the tag (the spec has no field for
-#    it) - a spool must be resolvable by the tag's own UID instead. Reading falls back to
-#    GET /spool/byCode/<uid>, which resolves via rfidTagKey (see
+#  - the spool's SpoolManager database id is NOT stored on the tag (the spec has no field
+#    for it) - a spool must be resolvable by the tag's own UID instead. Reading falls back
+#    to GET /spool/byCode/<uid>, which resolves via rfidTagKey (see
 #    U1RfidManager.deriveRfidTagKey(); for an NFC-V tag's 8-byte UID that key is the whole
 #    UID) - the same mechanism used for Snapmaker U1 tags.
 #  - capacity overflow is a hard failure on write (no partial/field-dropped write like
 #    OpenSpool) - a spool with a full field set needs a large NFC-V tag (SLIX2/ST25DV,
 #    ~316 bytes+); it will not fit on a 112-byte SLI-X.
 #
-# NTAG213/215/216 mirror NFC-V's choice as of the firmware's "ntagExtended" layout: a global
-# preference (SETTINGS_KEY_OCTOSCALE_NTAG_FORMAT), sent as "preferredNtagFormat" alongside
-# "preferredNfcvFormat" (two independent parameters - a user may want Extended on NFC-V but
-# OpenSpool on NTAG, or vice versa). Extended is an own binary page layout (own NDEF-less
-# framing, CRC-8-checked, commit-marker page written last so an interrupted write reads back
-# as "no extended data" rather than corrupt), carrying the same v1/v2/v3 field set as the
-# Mifare Classic/NFC-V extended formats. NTAG213 has no Extended option - confirmed against
-# the firmware team: it rejects an Extended write on NTAG213 (or any unrecognized NTAG
-# sub-type) outright rather than attempting a partial write, since the v3 field set alone
-# needs more room than a 213 has.
+# NTAG213/215/216 mirror NFC-V's choice as of the firmware's "ntagExtended" layout: a
+# global preference (SETTINGS_KEY_OCTOSCALE_NTAG_FORMAT), sent as "preferredNtagFormat"
+# alongside "preferredNfcvFormat" (two independent parameters - a user may want Extended
+# on NFC-V but OpenSpool on NTAG, or vice versa). Extended is an own binary page layout
+# (own NDEF-less framing, CRC-8-checked, commit-marker page written last so an interrupted
+# write reads back as "no extended data" rather than corrupt), carrying the same v1/v2/v3
+# field set as the Mifare Classic/NFC-V extended formats. NTAG213 has no Extended option -
+# confirmed against the firmware team: it rejects an Extended write on NTAG213 (or any
+# unrecognized NTAG sub-type) outright rather than attempting a partial write, since the
+# v3 field set alone needs more room than a 213 has.
 #
 # TigerTag (TAG_FORMAT_NTAG_TIGERTAG, "ntagTigerTag") is a fourth NTAG option, alongside
 # OpenSpool/Extended as a third value of the same SETTINGS_KEY_OCTOSCALE_NTAG_FORMAT
@@ -60,11 +61,11 @@ import re
 # out of sync with TigerTag's registry) - this plugin resolves the spool's text
 # material/vendor/etc. against common/tagdata (TigerTagIdService, see
 # FilamentTagConstants.tigerTagIdForLabel) and sends already-resolved integers
-# (tigerTagMaterialId, tigerTagBrandId, ...) alongside the usual flat payload; the firmware
-# only packs bytes. An id that cannot be resolved (TigerTag's brand/material tables are
-# curated and will not cover every string a user has typed into SpoolManager) is omitted
-# from the payload rather than guessed - same "None stays None" convention as the rest of
-# this file.
+# (tigerTagMaterialId, tigerTagBrandId, ...) alongside the usual flat payload; the
+# firmware only packs bytes. An id that cannot be resolved (TigerTag's brand/material
+# tables are curated and will not cover every string a user has typed into SpoolManager)
+# is omitted from the payload rather than guessed - same "None stays None" convention as
+# the rest of this file.
 #
 # "supported" is True since the OctoScale firmware team confirmed a real write-then-read
 # round trip on physical hardware (NTAG215, previously blank): all 6 ids plus
@@ -100,11 +101,12 @@ def _buildSpoolIdPayload(spoolModel):
 
 
 def resolveTemperatureRange(spoolModel):
-    # A spool may only have the single "target" temperature set (temperature/bedTemperature)
-    # without an explicit min/max range - in that case both ends of the range fall back to the
-    # target value instead of being left empty. Shared by _buildFullSpoolPayload() (OctoScale's
-    # own extended/OpenSpool JSON) and OpenPrintTag.spoolModelToFields() (issue #56) so preview
-    # and write payload can never disagree on what "the" temperature range for a spool is.
+    # A spool may only have the single "target" temperature set
+    # (temperature/bedTemperature) without an explicit min/max range - in that case both
+    # ends of the range fall back to the target value instead of being left empty. Shared
+    # by _buildFullSpoolPayload() (OctoScale's own extended/OpenSpool JSON) and
+    # OpenPrintTag.spoolModelToFields() (issue #56) so preview and write payload can never
+    # disagree on what "the" temperature range for a spool is.
     minTemperature = spoolModel.minTemperature
     maxTemperature = spoolModel.maxTemperature
     if minTemperature is None:
@@ -134,7 +136,8 @@ def _epochDaysOrNone(value):
     # Integer days since 1970-01-01 UTC, not an ISO string - the firmware's v3 extended
     # layout parses these with ArduinoJson's `doc["firstUse"] | -1L` (ints only; a JSON
     # string there silently falls back to -1L / "unset" instead of erroring, which is why
-    # this must match exactly, confirmed against src/main.cpp:1090 with the OctoScale team).
+    # this must match exactly, confirmed against src/main.cpp:1090 with the OctoScale
+    # team).
     if value is None:
         return None
     if isinstance(value, datetime.datetime):
@@ -151,10 +154,10 @@ def _minuteOfDayOrNone(value):
     # does not know this field behaves exactly as before (midnight), and a tag written by
     # older firmware simply has no such field to read.
     #
-    # Minutes since the *epoch* would have been the obvious encoding and is wrong here: the
-    # firmware carries these fields as uint16 on the wire, where ~29.8 million overflows and
-    # is written as the 0xFFFF "not set" sentinel - every timestamp would have come back as
-    # "no date at all". Minute-of-day maxes out at 1439, far below that.
+    # Minutes since the *epoch* would have been the obvious encoding and is wrong here:
+    # the firmware carries these fields as uint16 on the wire, where ~29.8 million
+    # overflows and is written as the 0xFFFF "not set" sentinel - every timestamp would
+    # have come back as "no date at all". Minute-of-day maxes out at 1439, far below that.
     if value is None:
         return None
     if isinstance(value, datetime.datetime):
@@ -176,14 +179,16 @@ def _dryingTimeMinutesOrNone(hours):
 
 def _buildFullSpoolPayload(spoolModel):
     # Every field the firmware knows how to place on an extended Mifare Classic tag or in
-    # an OpenSpool NDEF/JSON record. The firmware picks which of these fit (and which format
-    # applies) based on the tag actually on the reader - this plugin does not decide that.
+    # an OpenSpool NDEF/JSON record. The firmware picks which of these fit (and which
+    # format applies) based on the tag actually on the reader - this plugin does not
+    # decide that.
     #
-    # v3 fields (remainingWeight..displayName below): added after a field-list request from
-    # the OctoScale team, matching the exact camelCase keys their /nfcwritespool handler
-    # parses (src/main.cpp:1085-1096) for the extended Mifare Classic v3 layout. None of
-    # these have an enforced max length/range on our side (see that conversation) - the
-    # firmware is expected to truncate/reject on overflow rather than assume a cap here.
+    # v3 fields (remainingWeight..displayName below): added after a field-list request
+    # from the OctoScale team, matching the exact camelCase keys their /nfcwritespool
+    # handler parses (src/main.cpp:1085-1096) for the extended Mifare Classic v3 layout.
+    # None of these have an enforced max length/range on our side (see that conversation)
+    # - the firmware is expected to truncate/reject on overflow rather than assume a cap
+    # here.
     temperatureRange = resolveTemperatureRange(spoolModel)
     minTemperature = temperatureRange["minTemperature"]
     maxTemperature = temperatureRange["maxTemperature"]
@@ -237,17 +242,17 @@ def _buildFullSpoolPayload(spoolModel):
         "lastUseMinuteOfDay": _minuteOfDayOrNone(spoolModel.lastUse),
         "purchasedOnMinuteOfDay": _minuteOfDayOrNone(spoolModel.purchasedOn),
         "cost": spoolModel.cost,
-        # v12 fields. Sending them is safe on every firmware: /nfcwritespool reads only the
-        # names it knows (doc["name"] | default) and ignores the rest - confirmed against
-        # the firmware source rather than assumed, since this payload goes out on every
-        # write, including for users who never enable tag reading.
+        # v12 fields. Sending them is safe on every firmware: /nfcwritespool reads only
+        # the names it knows (doc["name"] | default) and ignores the rest - confirmed
+        # against the firmware source rather than assumed, since this payload goes out on
+        # every write, including for users who never enable tag reading.
         "dryingTemperature": spoolModel.dryingTemperature,
         # MINUTES, not hours: the OpenPrintTag spec stores drying time in minutes
         # (main_fields.yaml key 58, example 480 = 8 h) and the firmware writes what it is
         # given without converting. SpoolManager stores hours, so the conversion has to
         # happen here - otherwise 8 hours reach the tag as 8 minutes. Same conversion as
-        # OpenPrintTag._dryingTimeMinutes(), which feeds the preview endpoint; both have to
-        # agree or the preview would show something the write does not produce.
+        # OpenPrintTag._dryingTimeMinutes(), which feeds the preview endpoint; both have
+        # to agree or the preview would show something the write does not produce.
         "dryingTime": _dryingTimeMinutesOrNone(spoolModel.dryingTime),
         "td": spoolModel.td,
     }
@@ -361,7 +366,8 @@ TAG_FORMATS = {
         "label": "Spool ID",
         "supported": True,
         "buildPayload": _buildSpoolIdPayload,
-        "description": "Writes only the database id; all spool data stays in SpoolManager.",
+        "description": "Writes only the database id; all spool data stays in "
+        "SpoolManager.",
     },
     TAG_FORMAT_OCTOSCALE_EXTENDED: {
         "id": TAG_FORMAT_OCTOSCALE_EXTENDED,
@@ -377,7 +383,8 @@ TAG_FORMATS = {
         "label": "OpenSpool (NTAG)",
         "supported": True,
         "buildPayload": _buildFullSpoolPayload,
-        "description": "Writes an OpenSpool-format NDEF/JSON record onto an NTAG213/215/216 "
+        "description": "Writes an OpenSpool-format NDEF/JSON record onto an "
+        "NTAG213/215/216 "
         "tag, readable by phones and other OpenSpool-aware devices.",
     },
     TAG_FORMAT_NTAG_EXTENDED: {
@@ -386,8 +393,10 @@ TAG_FORMATS = {
         "supported": True,
         "buildPayload": _buildFullSpoolPayload,
         "description": "Writes every field OctoScale knows onto an NTAG215/216 tag in an "
-        "OctoScale-specific binary layout, in addition to the database id. NTAG213 has too "
-        "little room for the full field set - the firmware rejects an Extended write there "
+        "OctoScale-specific binary layout, in addition to the database id. NTAG213 has "
+        "too "
+        "little room for the full field set - the firmware rejects an Extended write "
+        "there "
         "outright rather than dropping fields, so this format is only offered for "
         "NTAG215/216.",
     },
@@ -405,7 +414,8 @@ TAG_FORMATS = {
         "label": "OpenSpool (NFC-V)",
         "supported": True,
         "buildPayload": _buildFullSpoolPayload,
-        "description": "Writes an OpenSpool-format NDEF/JSON record onto an ISO15693/NFC-V "
+        "description": "Writes an OpenSpool-format NDEF/JSON record onto an "
+        "ISO15693/NFC-V "
         "tag (NFC Forum Type 5), readable by phone NFC apps. Fewer fields than the "
         "extended NFC-V format (no colorName/density/spoolWeight/usedWeight - the "
         "OpenSpool schema doesn't define them), and NOT readable by Snapmaker U1/paxx12 "
@@ -417,9 +427,11 @@ TAG_FORMATS = {
         "label": "OpenPrintTag (NFC-V)",
         "supported": True,
         "buildPayload": _buildFullSpoolPayload,
-        "description": "Writes an OpenPrintTag-format CBOR/NDEF record onto an ISO15693/NFC-V "
+        "description": "Writes an OpenPrintTag-format CBOR/NDEF record onto an "
+        "ISO15693/NFC-V "
         "tag, a vendor-neutral open standard readable by other OpenPrintTag-aware tools/"
-        "printers, not just OctoScale. Unlike the other NFC-V formats: the spool's database "
+        "printers, not just OctoScale. Unlike the other NFC-V formats: the spool's "
+        "database "
         "id is NOT stored on the tag (matching happens via the tag's own UID, see "
         "rfidTagKey), and a spool that doesn't fit fails the write outright instead of "
         "dropping fields - needs a large NFC-V tag (SLIX2/ST25DV, not a 112-byte SLI-X).",
@@ -455,25 +467,28 @@ def isSupported(formatId):
 # write is attempted); confirmed against the live firmware source
 # (main.cpp's /nfcprobe and /nfc5180 handlers) rather than assumed:
 #   tagType "mifareClassic1k" -> writeFormat "octoscaleExtended"  (only option - MAD-based
-#                                 NDEF on Mifare Classic was evaluated and rejected: it's a
-#                                 proprietary NXP mapping, never readable on iPhone, only on
-#                                 some Android NFC chipsets, and paxx12/Snapmaker U1 routes
-#                                 SAK 0x08 straight to its own proprietary parser regardless)
+#                                 NDEF on Mifare Classic was evaluated and rejected: it's
+#                                 a proprietary NXP mapping, never readable on iPhone,
+#                                 only on some Android NFC chipsets, and paxx12/Snapmaker
+#                                 U1 routes SAK 0x08 straight to its own proprietary
+#                                 parser regardless)
 #   tagType "ntag"            -> writeFormat "openSpool" or "ntagExtended", depending on
-#                                 SETTINGS_KEY_OCTOSCALE_NTAG_FORMAT (a global setting, not
-#                                 chosen per write, mirrors the NFC-V preference below). No
-#                                 sub-variant in tagType itself - that detail lives in
-#                                 formatLabel/capacityBytes instead, which is why Extended is
-#                                 offered here regardless of NTAG213/215/216: the firmware is
-#                                 the one that rejects it outright on a 213.
+#                                 SETTINGS_KEY_OCTOSCALE_NTAG_FORMAT (a global setting,
+#                                 not chosen per write, mirrors the NFC-V preference
+#                                 below). No sub-variant in tagType itself - that detail
+#                                 lives in formatLabel/capacityBytes instead, which is why
+#                                 Extended is offered here regardless of NTAG213/215/216:
+#                                 the firmware is the one that rejects it outright on a
+#                                 213.
 #   tagType "nfcv"            -> writeFormat "nfcvExtended", "nfcvOpenSpool" or
 #                                 "nfcvOpenPrintTag", depending on
-#                                 SETTINGS_KEY_OCTOSCALE_NFCV_FORMAT (a global setting, not
-#                                 chosen per write - see the settings template). NFC-V/
-#                                 ISO15693 is NFC Forum Type 5, a real standard phones can
-#                                 read, unlike Mifare Classic's MAD-NDEF above - but it still
-#                                 buys zero Snapmaker U1 compatibility (the U1 hardware has
-#                                 no ISO15693 support at all, independent of tag formatting)
+#                                 SETTINGS_KEY_OCTOSCALE_NFCV_FORMAT (a global setting,
+#                                 not chosen per write - see the settings template).
+#                                 NFC-V/ ISO15693 is NFC Forum Type 5, a real standard
+#                                 phones can read, unlike Mifare Classic's MAD-NDEF above
+#                                 - but it still buys zero Snapmaker U1 compatibility (the
+#                                 U1 hardware has no ISO15693 support at all, independent
+#                                 of tag formatting)
 #   tagType "unknown"/anything else -> writeFormat "spoolIdNtag" (id-only fallback)
 TAG_TYPE_TO_FORMAT = {
     "mifareClassic1k": TAG_FORMAT_OCTOSCALE_EXTENDED,

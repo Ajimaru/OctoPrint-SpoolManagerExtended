@@ -18,9 +18,10 @@ _PLUGIN_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # U1RfidManager.py does `from octoprint_SpoolManagerExtended.common.SettingsKeys import
 # SettingsKeys` - an absolute import of the real package, which would otherwise drag in
-# octoprint_SpoolManagerExtended/__init__.py (flask, OctoPrint) just to reach a dependency-free
-# settings-key class. Stand in minimal namespace packages instead, exactly deep enough
-# for that one import to resolve, and load both real modules by path underneath them.
+# octoprint_SpoolManagerExtended/__init__.py (flask, OctoPrint) just to reach a
+# dependency-free settings-key class. Stand in minimal namespace packages instead, exactly
+# deep enough for that one import to resolve, and load both real modules by path
+# underneath them.
 def _installNamespacePackages():
     if "octoprint_SpoolManagerExtended" not in sys.modules:
         pluginPackage = types.ModuleType("octoprint_SpoolManagerExtended")
@@ -54,7 +55,7 @@ extractTagMetadata = U1RfidManager.extractTagMetadata
 deriveRfidTagKey = U1RfidManager.deriveRfidTagKey
 
 
-################################################################################################ fakes
+#################################################################################### fakes
 
 
 class FakeSettings:
@@ -155,7 +156,7 @@ def _makeManager(**plugin_kwargs):
     return manager, plugin
 
 
-################################################################################################ normalizeCardUid
+######################################################################### normalizeCardUid
 
 
 class TestNormalizeCardUid(unittest.TestCase):
@@ -200,7 +201,7 @@ class TestNormalizeCardUid(unittest.TestCase):
         self.assertEqual(first, "2030E302")
 
 
-################################################################################################ deriveRfidTagKey
+######################################################################### deriveRfidTagKey
 
 
 class TestDeriveRfidTagKey(unittest.TestCase):
@@ -250,7 +251,7 @@ class TestDeriveRfidTagKey(unittest.TestCase):
         self.assertEqual(deriveRfidTagKey("04A1B2C3D4E5F6A"), "5F6A")
 
 
-################################################################################################ extractTagMetadata
+####################################################################### extractTagMetadata
 
 
 class TestExtractTagMetadata(unittest.TestCase):
@@ -318,7 +319,7 @@ class TestExtractTagMetadata(unittest.TestCase):
         self.assertEqual(metadata, {"VENDOR": "Snapmaker"})
 
 
-################################################################################################ detection chain
+########################################################################## detection chain
 
 
 class TestDetectionChain(unittest.TestCase):
@@ -471,7 +472,7 @@ class TestDetectionChain(unittest.TestCase):
         self.assertEqual(calls, ["stop"])
 
 
-################################################################################################ spool resolution + edge detection
+######################################################## spool resolution + edge detection
 
 
 class TestChannelHandling(unittest.TestCase):
@@ -618,7 +619,7 @@ class TestChannelHandling(unittest.TestCase):
         self.assertEqual(sorted(plugin.selectSpoolForToolCalls), [(0, 7), (3, 8)])
 
 
-################################################################################################ websocket message parsing
+################################################################ websocket message parsing
 
 
 class TestHandleMessage(unittest.TestCase):

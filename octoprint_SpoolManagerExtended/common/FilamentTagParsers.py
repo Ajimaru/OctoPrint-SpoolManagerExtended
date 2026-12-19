@@ -19,15 +19,17 @@
 #   reverse engineering result, not independent findings. The tables were later
 #   completed from Snapmaker/u1-klipper (GPL-3.0), see FilamentTagConstants.
 #
-# Derived from TigerTag-SDK-Python (https://github.com/TigerTag-Project/TigerTag-SDK-Python),
-# Apache-2.0, Copyright TigerTag Corp. 2025-2026:
+# Derived from TigerTag-SDK-Python
+# (https://github.com/TigerTag-Project/TigerTag-SDK-Python), Apache-2.0, Copyright
+# TigerTag Corp. 2025-2026:
 #   TigerTagTagParser    <- tigertag/tag.py (offsets, magic values, field order)
 #   the id tables under common/tagdata/  <- tigertag/database/*.json
 #   The specification grants an explicit, irrevocable permission to implement it.
 #
 # Written against, but containing no code from, Bambu-Research-Group/RFID-Tag-Guide
 # (BambuLabRfid.md), which carries no licence:
-#   BambuTagParser       <- byte offsets and field meanings only, implemented independently
+#   BambuTagParser       <- byte offsets and field meanings only, implemented
+#       independently
 #
 # Combined into this AGPLv3 work; see THIRD_PARTY_NOTICES.md,
 # 3rdPartySoftware/OpenRFID/LICENSE, 3rdPartySoftware/spool-link-apps/LICENSE,
@@ -215,10 +217,10 @@ class OpenSpoolTagParser:
         )
 
         # The spec does define bed_min_temp/bed_max_temp, and OctoScale writes them - so
-        # prefer what the tag actually says over the material-table guess. Upstream skipped
-        # this because its own model carries only a single bed temperature; here a real
-        # value must never be shadowed by a table lookup, or a written tag would read back
-        # with a value it does not contain.
+        # prefer what the tag actually says over the material-table guess. Upstream
+        # skipped this because its own model carries only a single bed temperature; here a
+        # real value must never be shadowed by a table lookup, or a written tag would read
+        # back with a value it does not contain.
         bedTempC = _firstNumber(data.get("bed_max_temp"), data.get("bed_min_temp"))
         if bedTempC is None:
             bedTempC = defaultBedTempC
@@ -534,7 +536,8 @@ class AnycubicTagParser:
         if None in (minTemp, maxTemp, rawDiameter, lengthM):
             return None
 
-        # The tag stores length, not weight - resolve it via the spool sizes Anycubic ships.
+        # The tag stores length, not weight - resolve it via the spool sizes Anycubic
+        # ships.
         weightGrams = Constants.ANYCUBIC_LENGTH_M_TO_WEIGHT_G.get(
             lengthM, Constants.ANYCUBIC_DEFAULT_WEIGHT_G
         )
@@ -640,11 +643,11 @@ class ElegooTagParser:
 #               which is also the right answer for the NTAG parsers - those get a keyless
 #               page walk where the question does not arise.
 #  "needsKeyB" - whether key B has to be sent at all. Sending it is NOT free: after a
-#               failed key A auth the card drops out of the selected state, so the firmware
-#               must re-select before every key B attempt. Measured: 765 ms for key A alone
-#               across 16 sectors, 2547 ms with key B added - 3.3x, not 2x. Sending key B
-#               "just in case" triples the cost of every rejection for nothing. Bambu, for
-#               one, has key B all zeros and never needs it.
+#               failed key A auth the card drops out of the selected state, so the
+#               firmware must re-select before every key B attempt. Measured: 765 ms for
+#               key A alone across 16 sectors, 2547 ms with key B added - 3.3x, not 2x.
+#               Sending key B "just in case" triples the cost of every rejection for
+#               nothing. Bambu, for one, has key B all zeros and never needs it.
 class QidiTagParser:
     """Qidi's Mifare Classic layout, read from sector 1.
 
@@ -673,7 +676,8 @@ class QidiTagParser:
     def parseTag(self, scanResult, data):
         if scanResult.tag_type != TagType.MIFARE_CLASSIC_1K:
             return None
-        # Sector 1 has to be present; a partial dump that stopped earlier cannot be judged.
+        # Sector 1 has to be present; a partial dump that stopped earlier cannot be
+        # judged.
         if data is None or len(data) < 0x50:
             return None
 
@@ -682,8 +686,8 @@ class QidiTagParser:
             return None
         typeName = Constants.QIDI_MATERIALS.get(materialId)
         if typeName is None:
-            # An unknown code is the main line of defence against blank tags: 0x00 is not a
-            # material, so an all-zero sector never gets this far.
+            # An unknown code is the main line of defence against blank tags: 0x00 is not
+            # a material, so an all-zero sector never gets this far.
             return None
 
         red = Binary.extract_byte(data, self.COLOR_OFFSET)
@@ -732,8 +736,8 @@ class KeyedClassicTagParser:
 
     Each subclass names the settings entry holding its key. Without a valid entry the
     parser disables itself and authenticationKeys() returns None, which the dispatch reads
-    as "skip me" - the same self-disabling behaviour OpenRFID has, kept deliberately so the
-    registry needs no filtering and the dispatch no special case.
+    as "skip me" - the same self-disabling behaviour OpenRFID has, kept deliberately so
+    the registry needs no filtering and the dispatch no special case.
 
     NO KEY MATERIAL IS SHIPPED. See FilamentTagKeys for the reasoning.
     """
@@ -833,10 +837,11 @@ class TigerTagTagParser:
     display name there.
 
     Colours 2/3 (+36, +40, RGB) have no presence flag. A non-zero value counts, and so
-    does an aspect that states the colour count ("Bicolor", "Tricolor", "Rainbow") - TagFormats
-    writes it as the second aspect, because without it a black second colour reads as
-    none. TD (+44) is stored x10, 1-1000 valid, 0 undefined. Colour 1's alpha below 255
-    reads as transparent; a Rainbow aspect over three black colours as "rainbow".
+    does an aspect that states the colour count ("Bicolor", "Tricolor", "Rainbow") -
+    TagFormats writes it as the second aspect, because without it a black second colour
+    reads as none. TD (+44) is stored x10, 1-1000 valid, 0 undefined. Colour 1's alpha
+    below 255 reads as transparent; a Rainbow aspect over three black colours as
+    "rainbow".
     """
 
     id = "tigerTag"
@@ -917,9 +922,10 @@ class TigerTagTagParser:
         unitId = Binary.extract_byte(body, 23)
         weightGrams = Constants.tigerTagWeightGrams(measure, unitId)
 
-        # 0 is "not set": the SDK's blank template carries 0, and so does every tag written
-        # by OctoScale firmware before it filled this field. A value above the nominal
-        # amount is one the SDK refuses to write (_check_available), so it is not taken.
+        # 0 is "not set": the SDK's blank template carries 0, and so does every tag
+        # written by OctoScale firmware before it filled this field. A value above the
+        # nominal amount is one the SDK refuses to write (_check_available), so it is not
+        # taken.
         available = Binary.extract_uint24_be(body, 76)
         remainingGrams = None
         if available and (not measure or available <= measure):
@@ -937,15 +943,16 @@ class TigerTagTagParser:
         if nozzleMax < nozzleMin:
             return None
 
-        # The tag's own bed temperature, never the material table's recommendation: a table
-        # lookup shadowing a real value is exactly the silent error this project already hit
-        # once with OpenSpool's bed temperature.
+        # The tag's own bed temperature, never the material table's recommendation: a
+        # table lookup shadowing a real value is exactly the silent error this project
+        # already hit once with OpenSpool's bed temperature.
         bedTempC = bedMax if bedMax else bedMin
         # TigerTag carries bedMin/bedMax as two separate bytes - unlike most other formats
         # here, which only ever have one bed value. Passing both through (instead of only
         # the single bed_temp_c collapse above) is what lets a round trip (write, then
         # read back) preserve the original min/target/max instead of flattening all three
-        # SpoolModel fields to the same number - see FilamentTagToSpool.genericFilamentToSpoolFields.
+        # SpoolModel fields to the same number - see
+        # FilamentTagToSpool.genericFilamentToSpoolFields.
 
         typeName = Constants.tigerTagLabel("id_material", materialId)
         diameterMm = Constants.tigerTagDiameterMm(diameterId)
@@ -1011,11 +1018,11 @@ class BambuTagParser:
     this is an independent implementation from the documented field offsets, which are
     factual interoperability information about someone else's data format.
 
-    Needs a salt the user supplies; none ships with this plugin, and without one the parser
-    disables itself and never claims a tag.
+    Needs a salt the user supplies; none ships with this plugin, and without one the
+    parser disables itself and never claims a tag.
 
-    Little-endian throughout (unlike TigerTag). Two details bite otherwise: the diameter is
-    an 8-byte double, not a float, and the drying time is already in hours.
+    Little-endian throughout (unlike TigerTag). Two details bite otherwise: the diameter
+    is an 8-byte double, not a float, and the drying time is already in hours.
     """
 
     id = "bambu"
@@ -1040,8 +1047,8 @@ class BambuTagParser:
     def authenticationKeys(self, scanResult):
         """Per-sector key A values, or None when no salt is configured.
 
-        Key B is not derived: on these tags it is all zeroes and carries nothing, so asking
-        for it would only cost a re-selection per sector after every key A failure.
+        Key B is not derived: on these tags it is all zeroes and carries nothing, so
+        asking for it would only cost a re-selection per sector after every key A failure.
         """
         if not self.enabled:
             return None
@@ -1055,17 +1062,18 @@ class BambuTagParser:
         if data is None or len(data) < self.TEMPERATURE_BLOCK + 12:
             return None
 
-        # Authenticating with the derived key is itself the proof that this is a Bambu tag -
-        # no other tag would accept it. The material id check below is a plausibility guard
-        # against a successful read of something unexpected, not the primary criterion.
+        # Authenticating with the derived key is itself the proof that this is a Bambu tag
+        # - no other tag would accept it. The material id check below is a plausibility
+        # guard against a successful read of something unexpected, not the primary
+        # criterion.
         materialId = Binary.extract_string(data, self.TRAY_INFO_BLOCK + 8, 8)
         filamentType = Binary.extract_string(data, self.FILAMENT_TYPE_BLOCK, 16)
         detailedType = Binary.extract_string(data, self.DETAILED_TYPE_BLOCK, 16)
         if not filamentType and not detailedType:
             return None
         if materialId and not materialId.startswith("GF"):
-            # Every material id seen so far starts with "GF"; anything else means the bytes
-            # are not what this parser thinks they are.
+            # Every material id seen so far starts with "GF"; anything else means the
+            # bytes are not what this parser thinks they are.
             return None
 
         red = Binary.extract_byte(data, self.COLOR_BLOCK)
@@ -1079,8 +1087,8 @@ class BambuTagParser:
         )
 
         weightGrams = Binary.extract_uint16_le(data, self.COLOR_BLOCK + 4)
-        # 8 bytes: a double, not a float. The 4-byte helper would return a number here too,
-        # just not the right one.
+        # 8 bytes: a double, not a float. The 4-byte helper would return a number here
+        # too, just not the right one.
         diameterMm = Binary.extract_double_le(data, self.COLOR_BLOCK + 8)
 
         dryTemp = Binary.extract_uint16_le(data, self.TEMPERATURE_BLOCK)
@@ -1275,8 +1283,9 @@ class SnapmakerTagParser:
 # on-tag documentation, since the firmware is this format's only other implementation.
 #
 # All three carriers share the same *field semantics* (scalings, sentinels, epoch-day and
-# minute-of-day date encoding, [len][utf-8] strings, plain RGB colour) but each has its own
-# frame, magic position and field table - they must never be computed from one another.
+# minute-of-day date encoding, [len][utf-8] strings, plain RGB colour) but each has its
+# own frame, magic position and field table - they must never be computed from one
+# another.
 # ---------------------------------------------------------------------------------------
 
 # Sentinel values the firmware uses for "this field was never written". Distinct per width
@@ -1365,29 +1374,30 @@ def _octoscaleColorArgb(red, green, blue, colorCount=None):
 
     0,0,0 is ambiguous on this format: the write path stores it both for "black" and for
     "no colour set", so the bytes alone cannot tell the two apart. Above each carrier's
-    colour-flag gate (Mifare v4 / NFC-V v3 / NTAG v2) the flags byte resolves it - pass its
-    `colorCount` and a count >= 1 means the RGB slots are valid, black included. Below the
-    gate the flags byte was never written, so `colorCount` stays None and 0,0,0 yields None:
+    colour-flag gate (Mifare v4 / NFC-V v3 / NTAG v2) the flags byte resolves it - pass
+    its `colorCount` and a count >= 1 means the RGB slots are valid, black included. Below
+    the gate the flags byte was never written, so `colorCount` stays None and 0,0,0 yields
+    None:
     an honest gap the user can see and fill, rather than a guess that would overwrite a
     spool's real colour with one the tag never claimed.
 
     Do not restore the old "0,0,0 always means unset" rule from observed firmware output.
-    That behaviour was a bug in the firmware's read path (a `||` over the three colour bytes
-    treating black as absent), not a property of the format. The rule this function follows
-    is the documented one:
+    That behaviour was a bug in the firmware's read path (a `||` over the three colour
+    bytes treating black as absent), not a property of the format. The rule this function
+    follows is the documented one:
     https://github.com/Ajimaru/OctoScale/wiki/Development-Guide#colour-fields
     (gate table per carrier, and all four gate cases including colorCount == 0).
 
-    Note the gates differ per carrier and the version counters run independently - there is
-    no shared "from v4". Both projects once held the same wrong table because each read the
-    number off the other instead of off the code; the wiki lists the gate expressions so the
-    claim can be checked rather than believed.
+    Note the gates differ per carrier and the version counters run independently - there
+    is no shared "from v4". Both projects once held the same wrong table because each read
+    the number off the other instead of off the code; the wiki lists the gate expressions
+    so the claim can be checked rather than believed.
 
     The tag's own format version is the only usable signal here: do NOT branch on the
-    device's fwVersion instead. Eight firmware commits shipped under "0.0.2", the colour fix
-    among them, so that string does not separate a device that discards black from one that
-    reports it - and a future version bump would only mark devices built after it, never the
-    ones already in the field.
+    device's fwVersion instead. Eight firmware commits shipped under "0.0.2", the colour
+    fix among them, so that string does not separate a device that discards black from one
+    that reports it - and a future version bump would only mark devices built after it,
+    never the ones already in the field.
     """
     if red is None or green is None or blue is None:
         return None
@@ -1397,9 +1407,9 @@ def _octoscaleColorArgb(red, green, blue, colorCount=None):
 
 
 # Bit layout of the v4/v3/v2 multi-color flags byte, identical across all three carriers
-# (Mifare block10[8], NFC-V block24[3], NTAG page19[3]) - RED FALCON/octoscale-46, verified
-# on real hardware. 0x00 means "no color information", which is also what an older tag's
-# zeroed reserve bytes already read as - no separate presence bit was needed.
+# (Mifare block10[8], NFC-V block24[3], NTAG page19[3]) - RED FALCON/octoscale-46,
+# verified on real hardware. 0x00 means "no color information", which is also what an
+# older tag's zeroed reserve bytes already read as - no separate presence bit was needed.
 _OCTOSCALE_COLOR_FLAG_TRANSPARENT = 0x01
 _OCTOSCALE_COLOR_FLAG_COUNT_MASK = 0x06  # bits 1-2, count 0-3
 _OCTOSCALE_COLOR_FLAG_COUNT_SHIFT = 1
@@ -1423,13 +1433,13 @@ def _octoscaleParseColorFlags(flagsByte):
 
 
 def _octoscaleComposeColorString(primaryArgb, extraColors, isTransparent, isRainbow):
-    """Rebuilds SpoolManager's own "color" grammar (see SPOOLMANAGER_UTILS.composeSpoolColor
-    in utils.js) from what the tag's flags byte and RGB slots carry, so a round trip through
-    an Extended tag reproduces the same string the spool was written with - not just the
-    primary color.
+    """Rebuilds SpoolManager's own "color" grammar (see
+    SPOOLMANAGER_UTILS.composeSpoolColor in utils.js) from what the tag's flags byte and
+    RGB slots carry, so a round trip through an Extended tag reproduces the same string
+    the spool was written with - not just the primary color.
 
-    Returns None when there is nothing to compose (no primary color and not rainbow), so the
-    caller's "absent key, not a guessed value" convention still applies.
+    Returns None when there is nothing to compose (no primary color and not rainbow), so
+    the caller's "absent key, not a guessed value" convention still applies.
     """
     if isRainbow:
         return "rainbow"
@@ -1743,8 +1753,8 @@ class OctoScaleExtendedTagParser:
 
         # v5's drying/td fields share block 17 with the v3 minutes above. The length guard
         # is separate from the version gate for the same reason it is up there: block 17
-        # carries no CRC, so a short read has to degrade to "absent" rather than reject the
-        # tag or report zeros.
+        # carries no CRC, so a short read has to degrade to "absent" rather than reject
+        # the tag or report zeros.
         if isV5 and len(data) >= self.BLOCK_17_V3_MINUTES + 12:
             dryingTemp = _octoscaleU8OrNone(
                 Binary.extract_byte(data, self.BLOCK_17_V5_DRYING_TEMP)
@@ -1764,8 +1774,8 @@ class OctoScaleExtendedTagParser:
 
         strings2 = {}
         # Block 36's own flags bit0 is the only integrity statement about buffer 2 - it is
-        # not CRC-covered, unlike everything in blocks 8-16. A missing marker means "do not
-        # trust whatever bytes are sitting there", even if their length bytes look
+        # not CRC-covered, unlike everything in blocks 8-16. A missing marker means "do
+        # not trust whatever bytes are sitting there", even if their length bytes look
         # plausible - a partial write can leave exactly that behind.
         if isV3 and len(data) >= self.BLOCK_36_V3_COMMIT + 3:
             v3Marker = Binary.extract_slice(data, self.BLOCK_36_V3_COMMIT, 2)
@@ -2090,8 +2100,8 @@ class OctoScaleExtendedNtagTagParser:
 
         # The firmware scans for the commit marker rather than computing its page, so a
         # reader has to as well - a formula would be one string-length edge case away from
-        # missing it. This also bounds the string read: without it, a tag whose strings are
-        # shorter than the fixed offsets below assume would keep reading into whatever
+        # missing it. This also bounds the string read: without it, a tag whose strings
+        # are shorter than the fixed offsets below assume would keep reading into whatever
         # bytes follow (verified: a real dump has leftover openSpool NDEF JSON exactly
         # there). Only accepted when found within the actual data length and before the
         # scan's own generous upper bound.
@@ -2485,7 +2495,8 @@ FILAMENT_TAG_PARSERS = {
         # per sector after each key A failure.
         "needsKeyB": False,
         "parser": BambuTagParser,
-        "description": "Bambu Lab vendor tags (Mifare Classic, needs a user-supplied salt).",
+        "description": "Bambu Lab vendor tags (Mifare Classic, needs a user-supplied "
+        "salt).",
     },
     SnapmakerTagParser.id: {
         "id": SnapmakerTagParser.id,
@@ -2497,7 +2508,8 @@ FILAMENT_TAG_PARSERS = {
         "sectors": None,
         "needsKeyB": False,
         "parser": SnapmakerTagParser,
-        "description": "Snapmaker vendor tags (Mifare Classic, keys derived from the UID).",
+        "description": "Snapmaker vendor tags (Mifare Classic, keys derived from the "
+        "UID).",
     },
     OctoScaleExtendedTagParser.id: {
         "id": OctoScaleExtendedTagParser.id,
@@ -2517,19 +2529,19 @@ FILAMENT_TAG_PARSERS = {
         #
         # The *sectors* (not block numbers - 4 blocks per sector) that cover every block
         # this format's fields and CRC actually live in:
-        #   sector 1 = blocks  4- 7 (legacy id anchor, block 4)
-        #   sector 2 = blocks  8-11 (header/numeric, block 8-9, CRC)
-        #   sector 3 = blocks 12-15 (buffer 1: vendor/material/colorName)
-        #   sector 4 = blocks 16-19 (v3 numeric + minutes, block 16-17)
-        #   sectors 5-9 = blocks 20-39 (buffer 2 + its trailers, v3 commit marker block 36)
+        #   sector 1 = blocks  4- 7 (legacy id anchor, block 4) sector 2 = blocks  8-11
+        #   (header/numeric, block 8-9, CRC) sector 3 = blocks 12-15 (buffer 1:
+        #   vendor/material/colorName) sector 4 = blocks 16-19 (v3 numeric + minutes,
+        #   block 16-17) sectors 5-9 = blocks 20-39 (buffer 2 + its trailers, v3 commit
+        #   marker block 36)
         "sectors": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
         "needsKeyB": False,
         "parser": OctoScaleExtendedTagParser,
-        # Must run after the keyed vendor parsers (which can reject a foreign tag outright)
-        # but before Qidi (order 100), whose recognition is only heuristic and which must
-        # not get a shot at a tag this format actually owns. Like Qidi, this format sits on
-        # the Mifare factory key, so authentication alone proves nothing here either - see
-        # the class docstring.
+        # Must run after the keyed vendor parsers (which can reject a foreign tag
+        # outright) but before Qidi (order 100), whose recognition is only heuristic and
+        # which must not get a shot at a tag this format actually owns. Like Qidi, this
+        # format sits on the Mifare factory key, so authentication alone proves nothing
+        # here either - see the class docstring.
         "parser_order": 50,
         "description": "OctoScale's own extended format on Mifare Classic 1K.",
     },
@@ -2545,10 +2557,11 @@ FILAMENT_TAG_PARSERS = {
         "needsKeyB": False,
         "parser": QidiTagParser,
         # Listed last on purpose: it authenticates with the factory key, which every blank
-        # Classic tag also accepts, so keyed parsers must get their unambiguous rejection in
-        # first. See the class docstring.
+        # Classic tag also accepts, so keyed parsers must get their unambiguous rejection
+        # in first. See the class docstring.
         "parser_order": 100,
-        "description": "Qidi vendor tags (Mifare Classic, factory key - no secret needed).",
+        "description": "Qidi vendor tags (Mifare Classic, factory key - no secret "
+        "needed).",
     },
     OctoScaleExtendedNfcvTagParser.id: {
         "id": OctoScaleExtendedNfcvTagParser.id,
@@ -2572,7 +2585,8 @@ FILAMENT_TAG_PARSERS = {
         # After the extended parser: extended's magic+CRC check rejects unambiguously,
         # OpenSpool's NDEF/JSON has no comparable guard against misreading foreign data.
         "parser_order": 10,
-        "description": "Open NDEF/JSON format on NFC-V (ISO15693), also written by this plugin.",
+        "description": "Open NDEF/JSON format on NFC-V (ISO15693), also written by this "
+        "plugin.",
     },
     OpenPrintTagParser.id: {
         "id": OpenPrintTagParser.id,
@@ -2595,10 +2609,11 @@ def getParser(parserId):
 def parsersForTagClass(tagClass):
     """Parser descriptors for one protocol class, in the order they should be tried.
 
-    Order is significant, not cosmetic: a parser whose recognition is only heuristic (Qidi,
-    which authenticates with the factory key every blank tag accepts) must run after the
-    ones that can reject a foreign format outright, or it would claim tags that are not
-    its own. Descriptors without an explicit parser_order keep their registry position.
+    Order is significant, not cosmetic: a parser whose recognition is only heuristic
+    (Qidi, which authenticates with the factory key every blank tag accepts) must run
+    after the ones that can reject a foreign format outright, or it would claim tags that
+    are not its own. Descriptors without an explicit parser_order keep their registry
+    position.
     """
     matching = [
         descriptor
@@ -2612,9 +2627,9 @@ def instantiateParser(descriptor, keyStore=None):
     """Build a parser from its registry entry.
 
     Parsers that need a user-supplied key take the store in their constructor and disable
-    themselves when it holds nothing valid; the keyless ones take no arguments at all. This
-    keeps the "a parser switches itself off" behaviour in the parser rather than turning the
-    dispatch into a series of special cases.
+    themselves when it holds nothing valid; the keyless ones take no arguments at all.
+    This keeps the "a parser switches itself off" behaviour in the parser rather than
+    turning the dispatch into a series of special cases.
     """
     parserClass = descriptor["parser"]
     if descriptor.get("requiresKey"):

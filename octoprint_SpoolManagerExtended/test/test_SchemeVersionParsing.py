@@ -2,9 +2,10 @@
 #
 # It used to parse the value with int(result[0]) - the FIRST CHARACTER only - so every
 # two-digit version came out as 1: a database at 13 reported "Current databasescheme: 1".
-# The auto-upgrade path then compared 1 against the current version and would have replayed
-# every migration from the start, which is why that path has been effectively unusable since
-# version 10 and why local databases appeared to be "stuck on scheme 1" in the logs.
+# The auto-upgrade path then compared 1 against the current version and would have
+# replayed every migration from the start, which is why that path has been effectively
+# unusable since version 10 and why local databases appeared to be "stuck on scheme 1" in
+# the logs.
 #
 # Uses a real in-memory SQLite database via peewee, like the other DB tests here.
 #
@@ -60,13 +61,15 @@ class TestSchemeVersionParsing(unittest.TestCase):
         self.assertEqual(13, self._readVersion())
 
     def test_the_next_two_digit_version_is_read_whole(self):
-        # A second two-digit case, so the test does not pass by matching one specific value.
+        # A second two-digit case, so the test does not pass by matching one specific
+        # value.
         self._storeVersion("14")
         self.assertEqual(14, self._readVersion())
 
     def test_the_old_parse_would_have_failed_this(self):
         # Pins WHY the change was needed rather than only that the new code works: without
-        # it, 13 and 14 are indistinguishable, and both look like a fresh version 1 database.
+        # it, 13 and 14 are indistinguishable, and both look like a fresh version 1
+        # database.
         self.assertEqual(1, int("13"[0]))
         self.assertEqual(1, int("14"[0]))
         self.assertNotEqual(int("13"[0]), int("13"))

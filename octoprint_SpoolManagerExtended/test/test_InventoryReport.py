@@ -1,4 +1,5 @@
-"""The inventory report of the spools tab: shared rows and the CSV, XLSX and PDF output."""
+"""The inventory report of the spools tab: shared rows and the CSV, XLSX and PDF
+output."""
 
 import inspect
 import io

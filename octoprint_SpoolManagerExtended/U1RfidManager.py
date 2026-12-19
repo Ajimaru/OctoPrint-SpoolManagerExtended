@@ -239,7 +239,7 @@ class U1RfidManager:
         self._activeHost = None
         self._activePort = None
 
-    ################################################################################################ lifecycle
+    ############################################################################ lifecycle
 
     def initialize(self):
         if websocket is None:
@@ -272,14 +272,14 @@ class U1RfidManager:
         else:
             self._stop()
 
-    ################################################################################################ settings accessors
+    ################################################################### settings accessors
 
     def _isEnabled(self):
         return self._plugin._settings.get_boolean(
             [SettingsKeys.SETTINGS_KEY_U1RFID_ENABLED]
         )
 
-    ################################################################################################ detection chain
+    ###################################################################### detection chain
 
     def _getConnectorParams(self):
         """
@@ -359,7 +359,10 @@ class U1RfidManager:
             return
 
         if not self._isConnectorPluginAvailable():
-            message = "MoonrakerConnector plugin not installed or disabled (requires OctoPrint 2.0)"
+            message = (
+                "MoonrakerConnector plugin not installed or disabled (requires "
+                "OctoPrint 2.0)"
+            )
             self._applyChain(chain, message, printerInfo, None, None)
             return
         chain[self.STAGE_CONNECTOR] = True
@@ -438,7 +441,7 @@ class U1RfidManager:
         objects = (payload.get("result") or {}).get("objects") or []
         return "filament_detect" in objects
 
-    ################################################################################################ status for the UI
+    #################################################################### status for the UI
 
     def isSupported(self):
         with self._lock:
@@ -544,7 +547,7 @@ class U1RfidManager:
             "channels": channels,
         }
 
-    ################################################################################################ websocket reader
+    ##################################################################### websocket reader
 
     def _start(self):
         if self._thread is not None and self._thread.is_alive():
@@ -690,12 +693,12 @@ class U1RfidManager:
         self._logger.info("U1 RFID: tag %s detected in channel %d" % (uid, channel))
         self._onTagDetected(channel, uid, channelInfo)
 
-    ################################################################################################ spool resolution
+    ##################################################################### spool resolution
 
     def _findSpoolByUid(self, uid):
-        # Matches on the rfidTagKey, not on the raw UID - for a 4-byte UID that key is only
-        # the last 4 hex chars (two physical tags per Snapmaker spool), for 7/8-byte UIDs
-        # the whole UID. See deriveRfidTagKey().
+        # Matches on the rfidTagKey, not on the raw UID - for a 4-byte UID that key is
+        # only the last 4 hex chars (two physical tags per Snapmaker spool), for 7/8-byte
+        # UIDs the whole UID. See deriveRfidTagKey().
         if not uid:
             return None
         rfidTagKey = deriveRfidTagKey(uid)
@@ -785,9 +788,9 @@ class U1RfidManager:
                 "status": result.get("status"),
                 "toolIndex": result.get("toolIndex"),
                 # Whether this spool is the only one the scanned tag could mean. This path
-                # selects a spool for a tool on its own, without anyone confirming it, so a
-                # tie resolved silently by newest-first ordering is worth saying out loud -
-                # see common/RfidKeyCollision.py.
+                # selects a spool for a tool on its own, without anyone confirming it, so
+                # a tie resolved silently by newest-first ordering is worth saying out
+                # loud - see common/RfidKeyCollision.py.
                 "match": self._describeMatch(uid),
             }
         )
@@ -795,13 +798,14 @@ class U1RfidManager:
     def _describeMatch(self, uid):
         # None on any doubt: a failed count must not read as "checked, and it is unique".
         #
-        # Only the ambiguity half is answerable here. This path is fed by the printer's own
-        # RFID reader, which reports a UID and nothing else - there is no parsed format and no
-        # firmware idSource to say whether the tag belongs to another ecosystem.
-        # describeMatch() therefore answers foreignTag False - "not checked", not "checked
-        # and fine". Non-Snapmaker tags do reach this reader: an OctoScale-written NTAG
-        # sticker on a third-party spool was read here and, while such tags were still
-        # matched by UID suffix, resolved to an unrelated spool (see deriveRfidTagKey()).
+        # Only the ambiguity half is answerable here. This path is fed by the printer's
+        # own RFID reader, which reports a UID and nothing else - there is no parsed
+        # format and no firmware idSource to say whether the tag belongs to another
+        # ecosystem. describeMatch() therefore answers foreignTag False - "not checked",
+        # not "checked and fine". Non-Snapmaker tags do reach this reader: an
+        # OctoScale-written NTAG sticker on a third-party spool was read here and, while
+        # such tags were still matched by UID suffix, resolved to an unrelated spool (see
+        # deriveRfidTagKey()).
         rfidTagKey = deriveRfidTagKey(uid) if uid else None
         if not rfidTagKey:
             return None

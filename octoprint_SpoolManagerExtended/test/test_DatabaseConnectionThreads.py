@@ -1,19 +1,19 @@
 # Tests for DatabaseManager's connection handling across threads.
 #
-# Observed on a live instance: saving a spool in the edit dialog answered "modified elsewhere"
-# (HTTP 409) although nothing had changed. A request running in parallel - the dialog's
-# OctoScale NFC poll - opened and closed a connection of its own in the middle of the save.
-# "Connected" was a single flag for all threads, and every connect built and bound a new
-# database object, so the saving thread was told "Database not connected" and saveSpool()
-# returned None, which the API reported as a version conflict.
+# Observed on a live instance: saving a spool in the edit dialog answered "modified
+# elsewhere" (HTTP 409) although nothing had changed. A request running in parallel - the
+# dialog's OctoScale NFC poll - opened and closed a connection of its own in the middle of
+# the save. "Connected" was a single flag for all threads, and every connect built and
+# bound a new database object, so the saving thread was told "Database not connected" and
+# saveSpool() returned None, which the API reported as a version conflict.
 #
 # The other thread is always run to completion with join() between two steps of the test
 # thread. That makes the interleaving deterministic: what matters is that another thread's
 # complete connect/close lands in the middle of this thread's work, not how a scheduler
 # happens to line the two up.
 #
-# A real SQLite file on purpose: ":memory:" is private to a single connection, and the point
-# here is exactly that every thread has a connection of its own.
+# A real SQLite file on purpose: ":memory:" is private to a single connection, and the
+# point here is exactly that every thread has a connection of its own.
 #
 # Run with:  python -m pytest --import-mode=importlib \
 #                octoprint_SpoolManagerExtended/test/test_DatabaseConnectionThreads.py
@@ -112,8 +112,8 @@ class TestConnectionStatePerThread(_DatabaseManagerTestCase):
         self.assertEqual(manager.loadSpool(databaseId).displayName, "Renamed")
 
     def test_otherThreadsCallDoesNotRebindTheModels(self):
-        # Rebinding on every connect pointed this thread's queries at an object it had never
-        # connected, in the middle of its own work.
+        # Rebinding on every connect pointed this thread's queries at an object it had
+        # never connected, in the middle of its own work.
         manager = self.databaseManager
         databaseId = self._createSpool()
 
@@ -241,8 +241,8 @@ class TestMetaInformations(_DatabaseManagerTestCase):
 
 
 class TestUpdatedTimestamp(_DatabaseManagerTestCase):
-    # SpoolModel.updated used to keep the creation time forever: it only had a column default
-    # and saveSpool() never touched it.
+    # SpoolModel.updated used to keep the creation time forever: it only had a column
+    # default and saveSpool() never touched it.
     def _backdate(self, databaseId, when):
         SpoolModel.update(created=when, updated=when).where(
             SpoolModel.databaseId == databaseId
@@ -313,7 +313,8 @@ class TestSaveOutcome(_DatabaseManagerTestCase):
 
     def test_failedWriteIsNotReportedAsSaved(self):
         # Used to answer with the spool's id: the caller took a failed write for a stored
-        # one and adopted the version bumped for it, so its next save hit a false conflict.
+        # one and adopted the version bumped for it, so its next save hit a false
+        # conflict.
         manager = self.databaseManager
         databaseId = self._createSpool()
         spoolModel = manager.loadSpool(databaseId)

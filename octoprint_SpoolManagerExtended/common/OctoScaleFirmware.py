@@ -13,8 +13,9 @@
 #
 #   - OctoScale exposes a real version over /version, unlike the U1/paxx12 whose firmware
 #     version is not in its API at all (see U1RfidManager.evaluateDetectionChain).
-#   - The gated operations write to physical NFC tags. Probing capability by attempting the
-#     operation is exactly what must not happen when the failure mode is a half-written tag.
+#   - The gated operations write to physical NFC tags. Probing capability by attempting
+#     the operation is exactly what must not happen when the failure mode is a
+#     half-written tag.
 #
 # Raising the requirement later is a one-line change to MINIMUM_FIRMWARE below.
 
@@ -33,8 +34,8 @@ STATUS_UNKNOWN = "unknown"
 
 # Deliberately tolerant about what surrounds the version: it does not anchor on the
 # "OctoScale " prefix or the "(Build ...)" tail, because both are firmware cosmetics that
-# have changed before and carry no meaning for this decision - depending on them would turn
-# a harmless reword into a device-wide block.
+# have changed before and carry no meaning for this decision - depending on them would
+# turn a harmless reword into a device-wide block.
 #
 # It IS anchored at the start of the (optionally prefixed) body, which an earlier version
 # was not. A bare search() retries "(\d+)\." at every position, so a body of N digits with
@@ -111,8 +112,8 @@ def compareToMinimum(version):
     if numbers is None:
         return STATUS_UNKNOWN
 
-    # Plain tuple comparison, so 0.0.10 correctly beats 0.0.6 (a string compare would not).
-    # The suffix is ignored here on purpose, see MINIMUM_FIRMWARE above.
+    # Plain tuple comparison, so 0.0.10 correctly beats 0.0.6 (a string compare would
+    # not). The suffix is ignored here on purpose, see MINIMUM_FIRMWARE above.
     if tuple(numbers) >= MINIMUM_FIRMWARE:
         return STATUS_OK
     return STATUS_TOO_OLD
@@ -127,11 +128,11 @@ def evaluateVersionBody(body):
     #   raw              what the device sent, trimmed - None when there was no body
     #   message          a user-facing sentence, or None when status is STATUS_OK
     #
-    # STATUS_UNKNOWN is NOT a block. Only a version that was actually read and found too old
-    # blocks anything. An unreachable or unintelligible device stays usable so it fails with
-    # its own honest transport error instead of a firmware verdict nobody can act on - and
-    # so an OctoPrint restart while the device is powered off cannot lock the user out of
-    # every OctoScale feature with no way back.
+    # STATUS_UNKNOWN is NOT a block. Only a version that was actually read and found too
+    # old blocks anything. An unreachable or unintelligible device stays usable so it
+    # fails with its own honest transport error instead of a firmware verdict nobody can
+    # act on - and so an OctoPrint restart while the device is powered off cannot lock the
+    # user out of every OctoScale feature with no way back.
     version, errorMessage = parseVersionBody(body)
     status = compareToMinimum(version)
 
@@ -157,8 +158,9 @@ def evaluateVersionBody(body):
 
 
 def evaluateUnreachable(errorMessage):
-    # Same shape as evaluateVersionBody, for the case where the device never answered. Kept
-    # here rather than built ad hoc in the API layer so both paths cache identical dicts.
+    # Same shape as evaluateVersionBody, for the case where the device never answered.
+    # Kept here rather than built ad hoc in the API layer so both paths cache identical
+    # dicts.
     return {
         "status": STATUS_UNKNOWN,
         "firmwareVersion": None,

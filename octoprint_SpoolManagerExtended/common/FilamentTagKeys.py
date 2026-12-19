@@ -11,10 +11,10 @@
 # ---------------------------------------------------------------------------------------
 # NO SECRET KEY MATERIAL IS SHIPPED WITH THIS PLUGIN, AND NONE EVER WILL BE.
 #
-# For the vendors that protect their tags with a confidential value (currently Bambu), what
-# lives here are SHA256 *checksums* of the expected keys, which is what OpenRFID carries
-# too. A checksum cannot be reversed into a key: it only answers "is what the user typed
-# the right value?", it does not supply it. Without a key entered by the user the
+# For the vendors that protect their tags with a confidential value (currently Bambu),
+# what lives here are SHA256 *checksums* of the expected keys, which is what OpenRFID
+# carries too. A checksum cannot be reversed into a key: it only answers "is what the user
+# typed the right value?", it does not supply it. Without a key entered by the user the
 # corresponding parser stays disabled and simply never claims a tag.
 #
 # Snapmaker is deliberately different and the distinction matters: its salts ARE in this
@@ -52,15 +52,15 @@ _logger = logging.getLogger("octoprint.plugins.SpoolManager.common.FilamentTagKe
 # SHA256 of the correct key bytes. Not secret, and useless for obtaining a key - it only
 # lets a user check their own entry against a known-good value.
 #
-# DELIBERATELY EMPTY. The reference checksum would have to be copied from OpenRFID's parser
-# sources, and no copy of that repository is vendored here (only its LICENSE is), so it
-# cannot be verified at the time of writing. A checksum guessed or recalled from memory is
-# worse than none: it would reject the *correct* key the user obtained and present it as a
-# typo, which is undiagnosable from the UI.
+# DELIBERATELY EMPTY. The reference checksum would have to be copied from OpenRFID's
+# parser sources, and no copy of that repository is vendored here (only its LICENSE is),
+# so it cannot be verified at the time of writing. A checksum guessed or recalled from
+# memory is worse than none: it would reject the *correct* key the user obtained and
+# present it as a typo, which is undiagnosable from the UI.
 #
-# Until a value is filled in from the upstream source, the entry is accepted on format alone
-# (see keyStatus) - a wrong key then simply fails to authenticate against the tag, which is
-# a safe outcome that cannot corrupt anything.
+# Until a value is filled in from the upstream source, the entry is accepted on format
+# alone (see keyStatus) - a wrong key then simply fails to authenticate against the tag,
+# which is a safe outcome that cannot corrupt anything.
 BAMBU_SALT_HASH = None
 
 STATUS_MISSING = "missing"
@@ -145,7 +145,8 @@ class FilamentTagKeyStore:
                 # Worth a log line: to the user this is indistinguishable from no entry,
                 # because both end in the parser staying quiet.
                 _logger.warning(
-                    "Vendor tag key '%s' does not match its expected checksum - the parser "
+                    "Vendor tag key '%s' does not match its expected checksum - the "
+                    "parser "
                     "that needs it stays disabled",
                     name,
                 )
@@ -166,12 +167,13 @@ class FilamentTagKeyStore:
 #
 # Ported from paxx12-snapmaker-u1/spool-link-apps (GPL-3.0), file
 # android-app/app/src/main/java/dev/pages/paxx12/spoollink/formats/SnapmakerFormat.kt
-# (repository state 2026-07-30). Combined into this AGPLv3 work; see THIRD_PARTY_NOTICES.md
-# and 3rdPartySoftware/spool-link-apps/LICENSE.
+# (repository state 2026-07-30). Combined into this AGPLv3 work; see
+# THIRD_PARTY_NOTICES.md and 3rdPartySoftware/spool-link-apps/LICENSE.
 #
-# Unlike the other vendors here these salts are NOT secret - they are literals published in
-# that repository, so nothing has to be obtained or entered by the user. There is no key to
-# withhold: what makes a Snapmaker tag's keys unique is the tag's own UID, not a secret.
+# Unlike the other vendors here these salts are NOT secret - they are literals published
+# in that repository, so nothing has to be obtained or entered by the user. There is no
+# key to withhold: what makes a Snapmaker tag's keys unique is the tag's own UID, not a
+# secret.
 #
 # This is HMAC-based but NOT HKDF: the expand step hashes info||0x01 directly under the
 # extracted PRK, without HKDF's running-T chaining. Reusing deriveBambuKeys() here would

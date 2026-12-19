@@ -2,15 +2,16 @@
 #
 # A slicer may map a single-colour job to extruder 1 (T0) while the spool physically sits
 # in another slot and is selected for that tool - observed with Orca slicing for the
-# Snapmaker U1: the gcode carries `filament used [mm] = 25659.00, 0.00, 0.00, 0.00` and only
-# `T0`, so the analysis metadata holds nothing but `tool0`, while the spool is selected for
-# tool 3. The resulting "no spool selected for Tool 0" warning is correct but reads like a
-# missing selection instead of a slot mix-up.
+# Snapmaker U1: the gcode carries `filament used [mm] = 25659.00, 0.00, 0.00, 0.00` and
+# only `T0`, so the analysis metadata holds nothing but `tool0`, while the spool is
+# selected for tool 3. The resulting "no spool selected for Tool 0" warning is correct but
+# reads like a missing selection instead of a slot mix-up.
 #
 # allowed_to_print() is bound from the real SpoolManagerAPI class, so these run against
 # production code rather than a reimplementation.
 #
-# Run with:  .venv/bin/python -m pytest octoprint_SpoolManagerExtended/test/test_SpoolsOnUnusedTools.py -v
+# Run with:  .venv/bin/python -m pytest
+# octoprint_SpoolManagerExtended/test/test_SpoolsOnUnusedTools.py -v
 
 import logging
 import unittest
@@ -23,7 +24,7 @@ from octoprint_SpoolManagerExtended.common.SettingsKeys import SettingsKeys
 from octoprint_SpoolManagerExtended.DatabaseManager import MODELS, DatabaseManager
 from octoprint_SpoolManagerExtended.models.SpoolModel import SpoolModel
 
-################################################################################################ fakes
+#################################################################################### fakes
 
 
 class FakeSettings:
@@ -67,8 +68,9 @@ class FakePlugin:
     _readingFilamentMetaData()'s gcode-analysis lookup.
     """
 
-    # @no_firstrun_access needs OctoPrint's global settings singleton, which does not exist
-    # outside a running server - unwrap to the plain implementation, that is what we test
+    # @no_firstrun_access needs OctoPrint's global settings singleton, which does not
+    # exist outside a running server - unwrap to the plain implementation, that is what we
+    # test
     allowed_to_print = SpoolManagerAPI.allowed_to_print.__wrapped__
     loadSelectedSpools = SpoolManagerAPI.loadSelectedSpools
 
@@ -94,7 +96,7 @@ class FakePlugin:
         }
 
 
-################################################################################################ tests
+#################################################################################### tests
 
 
 class TestSpoolsOnUnusedTools(unittest.TestCase):

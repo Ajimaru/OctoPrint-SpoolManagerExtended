@@ -2,9 +2,9 @@
 #
 # These exist because of a concrete failure mode: the OctoScale firmware's NFC-A
 # anticollision runs in two cascade levels, and an abort in the second one leaves a 3-byte
-# fragment of a 7-byte UID that the reader still reports as a successful read. The fragment
-# derives a *different* rfidTagKey than the same tag's full UID, and that key would be
-# stored on a spool - binding it to a value the tag never presents again.
+# fragment of a 7-byte UID that the reader still reports as a successful read. The
+# fragment derives a *different* rfidTagKey than the same tag's full UID, and that key
+# would be stored on a spool - binding it to a value the tag never presents again.
 #
 # The important property proven below is why deriveRfidTagKey() cannot guard against this
 # on its own: every truncated UID still yields a perfectly well-formed 4-character key.
@@ -19,11 +19,11 @@ import sys
 import types
 import unittest
 
-# Loaded by path rather than by package import: octoprint_SpoolManagerExtended/__init__.py pulls in
-# flask and OctoPrint, which are not available in a bare test environment. U1RfidManager
-# itself only imports from common/, so it loads cleanly this way. Same harness as
-# test_OpenPrintTag.py, with one extra step: the common/ package has to exist under the
-# real package name before U1RfidManager's own import of it can resolve.
+# Loaded by path rather than by package import: octoprint_SpoolManagerExtended/__init__.py
+# pulls in flask and OctoPrint, which are not available in a bare test environment.
+# U1RfidManager itself only imports from common/, so it loads cleanly this way. Same
+# harness as test_OpenPrintTag.py, with one extra step: the common/ package has to exist
+# under the real package name before U1RfidManager's own import of it can resolve.
 _PLUGIN_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _COMMON_DIR = os.path.join(_PLUGIN_DIR, "common")
 

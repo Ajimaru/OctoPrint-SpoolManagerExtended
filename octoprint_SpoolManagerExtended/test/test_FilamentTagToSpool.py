@@ -185,7 +185,8 @@ class TestFieldMapping(unittest.TestCase):
         self.assertEqual(230, onlyMin["temperature"])
 
     def test_zero_temperatures_are_dropped_not_stored(self):
-        # Qidi hardcodes 0 for every temperature - storing that would claim "print at 0 C".
+        # Qidi hardcodes 0 for every temperature - storing that would claim "print at 0
+        # C".
         fields = FilamentTagToSpool.genericFilamentToSpoolFields(
             filament(
                 hotend_min_temp_c=0,
@@ -381,7 +382,8 @@ class TestOctoScaleTagReader(unittest.TestCase):
         self.assertTrue(result.retryable)
 
     def test_busy_device_is_retryable(self):
-        # 409 "read already in progress" / "write in progress" - transient, not a rejection.
+        # 409 "read already in progress" / "write in progress" - transient, not a
+        # rejection.
         reader, _ = self.buildReader(
             {
                 "/nfcreadstart": (

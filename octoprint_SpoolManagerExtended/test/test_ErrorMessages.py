@@ -1,10 +1,10 @@
 # Tests for the user-facing error message helpers.
 #
-# The point of these is a security property, not formatting: the strings handed to the browser
-# must not contain the connection details or server paths that the driver puts into its own
-# exception text. The leak tests below therefore use marker values that cannot appear in the
-# expected output by chance - if "db.internal.example" shows up, it can only have come from the
-# exception.
+# The point of these is a security property, not formatting: the strings handed to the
+# browser must not contain the connection details or server paths that the driver puts
+# into its own exception text. The leak tests below therefore use marker values that
+# cannot appear in the expected output by chance - if "db.internal.example" shows up, it
+# can only have come from the exception.
 #
 # Run with:  python3 octoprint_SpoolManagerExtended/test/test_ErrorMessages.py
 # (or `pytest --import-mode=importlib`)
@@ -15,9 +15,9 @@ import sys
 import types
 import unittest
 
-# Loaded by path rather than by package import: octoprint_SpoolManagerExtended/__init__.py pulls
-# in flask and OctoPrint, which are not available in a bare test environment. Same harness as
-# test_OctoScaleUrl.py.
+# Loaded by path rather than by package import: octoprint_SpoolManagerExtended/__init__.py
+# pulls in flask and OctoPrint, which are not available in a bare test environment. Same
+# harness as test_OctoScaleUrl.py.
 _COMMON_DIR = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "common"
 )
@@ -108,8 +108,8 @@ class TestClassifyConnectionError(unittest.TestCase):
         )
 
     def test_no_connection_detail_survives_classification(self):
-        # the actual security property: whatever the driver put into its message, none of it
-        # may reach the response
+        # the actual security property: whatever the driver put into its message, none of
+        # it may reach the response
         for text in (
             _ACCESS_DENIED,
             _UNKNOWN_DATABASE,

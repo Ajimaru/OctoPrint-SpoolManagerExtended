@@ -4,8 +4,9 @@ import sys
 import types
 import unittest
 
-# register a lightweight package module so the absolute imports inside DatabaseManager.py resolve
-# without executing the plugin __init__.py (which requires a full OctoPrint installation)
+# register a lightweight package module so the absolute imports inside DatabaseManager.py
+# resolve without executing the plugin __init__.py (which requires a full OctoPrint
+# installation)
 _packageDir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _repoDir = os.path.dirname(_packageDir)
 if _repoDir not in sys.path:
@@ -35,7 +36,7 @@ class TestDumpImportValidation(unittest.TestCase):
             statement, self.allowedModels
         )
 
-    ################################################################################## statement splitting
+    ################################################################## statement splitting
 
     def test_splitRealisticDump(self):
         dumpText = "\n".join(
@@ -78,7 +79,8 @@ class TestDumpImportValidation(unittest.TestCase):
                 self.allowedModels,
             )
         )
-        # unknown table or foreign statements are NOT ignored (and will then fail the INSERT parser)
+        # unknown table or foreign statements are NOT ignored (and will then fail the
+        # INSERT parser)
         self.assertFalse(
             self.databaseManager._isIgnoredDumpStatement(
                 "DROP TABLE IF EXISTS `mysql`.`user`;", self.allowedModels
@@ -90,7 +92,7 @@ class TestDumpImportValidation(unittest.TestCase):
             )
         )
 
-    ################################################################################## accepted INSERTs
+    ##################################################################### accepted INSERTs
 
     def test_parseSimpleInsert(self):
         parsed = self._parse(
@@ -155,7 +157,7 @@ class TestDumpImportValidation(unittest.TestCase):
         self.assertIsNotNone(parsed)
         self.assertEqual(PluginMetaDataModel, parsed[0])
 
-    ################################################################################## rejected INSERTs
+    ##################################################################### rejected INSERTs
 
     def test_rejectSubquery(self):
         self.assertIsNone(
@@ -206,7 +208,8 @@ class TestDumpImportValidation(unittest.TestCase):
     def test_rejectUnknownTable(self):
         self.assertIsNone(
             self._parse(
-                "INSERT INTO `mysql_user` (`databaseId`, `displayName`) VALUES (1, 'PLA');"
+                "INSERT INTO `mysql_user` (`databaseId`, `displayName`) VALUES (1, "
+                "'PLA');"
             )
         )
 
@@ -283,7 +286,7 @@ class TestDumpImportValidation(unittest.TestCase):
             )
         )
 
-    ################################################################################## identifier guard
+    ##################################################################### identifier guard
 
     def test_safeIdentifierAccepted(self):
         self.assertEqual(
@@ -306,7 +309,7 @@ class TestDumpImportValidation(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.databaseManager._assertSafeSQLIdentifier(badIdentifier)
 
-    ################################################################################## unescaping
+    ########################################################################### unescaping
 
     def test_unescapeRoundtrip(self):
         self.assertEqual(

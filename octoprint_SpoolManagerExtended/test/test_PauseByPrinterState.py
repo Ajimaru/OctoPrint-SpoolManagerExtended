@@ -1,8 +1,9 @@
-# Tests for the pause of a print as the printer's state tells it. The Bambu connector sends
-# no PRINT_PAUSED, reports a resumed print as started again, and reports no end at all for a
-# print that is canceled during a pause.
+# Tests for the pause of a print as the printer's state tells it. The Bambu connector
+# sends no PRINT_PAUSED, reports a resumed print as started again, and reports no end at
+# all for a print that is canceled during a pause.
 #
-# Run with:  .venv/bin/python -m pytest octoprint_SpoolManagerExtended/test/test_PauseByPrinterState.py
+# Run with:  .venv/bin/python -m pytest
+# octoprint_SpoolManagerExtended/test/test_PauseByPrinterState.py
 
 import datetime
 import types

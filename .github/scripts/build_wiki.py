@@ -336,13 +336,13 @@ JS_SYMBOLS = [
     ),
     (
         re.compile(
-            r"^(?:const|let|var)\s+([\w$]+)\s*=\s*(?:async\s+)?function\s*[\w$]*\s*\(([^)]*)\)"
+            r"^(?:const|let|var)\s+([\w$]+)\s*=\s*(?:async\s+)?function\s*[\w$]*\s*\(([^)]*)\)"  # noqa: E501
         ),
         "function",
     ),
     (
         re.compile(
-            r"^(?:const|let|var)\s+([\w$]+)\s*=\s*(?:async\s+)?(?:\(([^)]*)\)|([\w$]+))\s*=>"
+            r"^(?:const|let|var)\s+([\w$]+)\s*=\s*(?:async\s+)?(?:\(([^)]*)\)|([\w$]+))\s*=>"  # noqa: E501
         ),
         "function",
     ),
@@ -351,7 +351,7 @@ JS_SYMBOLS = [
     (re.compile(r"^([\w$]+)\s*:\s*(?:async\s+)?(?:\(([^)]*)\)|([\w$]+))\s*=>"), "member"),
     (
         re.compile(
-            r"^(?:async\s+)?(?!(?:if|for|while|switch|catch|function)\b)([\w$]+)\s*\(([^)]*)\)\s*\{"
+            r"^(?:async\s+)?(?!(?:if|for|while|switch|catch|function)\b)([\w$]+)\s*\(([^)]*)\)\s*\{"  # noqa: E501
         ),
         "member",
     ),

@@ -1,6 +1,7 @@
 # The spool note is rendered as HTML in the spool table, so what reaches the browser must
-# carry the editor's formatting only - never a script, an event handler or a javascript: link,
-# whether it comes from the edit dialog, a direct API call or a note stored before cleaning.
+# carry the editor's formatting only - never a script, an event handler or a javascript:
+# link, whether it comes from the edit dialog, a direct API call or a note stored before
+# cleaning.
 #
 # Run with:  python3 -m pytest octoprint_SpoolManagerExtended/test/test_NoteSanitizer.py
 # (needs flask/peewee and OctoPrint's html-sanitizer - use the repo .venv)
@@ -22,7 +23,8 @@ QUILL = (
     '<ol><li data-list="bullet"><span class="ql-ui"></span>one</li>'
     '<li class="ql-indent-1" data-list="ordered"><span class="ql-ui"></span>two</li></ol>'
     '<p class="ql-align-center"><span style="color: rgb(230, 0, 0)">red</span></p>'
-    '<p><a href="https://example.com" target="_blank" rel="noopener noreferrer">guide</a></p>'
+    '<p><a href="https://example.com" target="_blank" rel="noopener '
+    'noreferrer">guide</a></p>'
 )
 
 
@@ -75,7 +77,8 @@ class TestSanitizeNoteHtml(unittest.TestCase):
             '<ol><li data-list="bullet">b</li></ol>',
             sanitizeNoteHtml(
                 '<p class="ql-align-right evil" style="position: fixed">'
-                '<span style="color: red; background: url(javascript:x)" id="i">a</span></p>'
+                '<span style="color: red; background: url(javascript:x)" '
+                'id="i">a</span></p>'
                 '<ol><li data-list="bullet" data-x="1">b</li></ol>'
             ),
         )

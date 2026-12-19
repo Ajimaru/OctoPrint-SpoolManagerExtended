@@ -1,9 +1,10 @@
 # Tests for how "Read tag" (POST /octoscale/readTag) finds the spool a tag belongs to: the
-# spool id written on an OctoScale extended tag first, the tag's UID key second - the order
-# the OctoScale firmware uses when it weighs a spool. Exercised through
+# spool id written on an OctoScale extended tag first, the tag's UID key second - the
+# order the OctoScale firmware uses when it weighs a spool. Exercised through
 # _buildReadTagResponse(), the part both the NTAG and the Mifare Classic path share.
 #
-# Run with:  .venv/bin/python -m pytest octoprint_SpoolManagerExtended/test/test_ReadTagMatch.py
+# Run with:  .venv/bin/python -m pytest
+# octoprint_SpoolManagerExtended/test/test_ReadTagMatch.py
 
 import logging
 import unittest

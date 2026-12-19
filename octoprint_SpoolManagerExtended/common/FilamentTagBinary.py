@@ -59,8 +59,8 @@ def extract_uint16_be(data, pos):
 def extract_uint24_be(data, pos):
     """Extract a big-endian 24-bit unsigned value, or None if out of range.
 
-    Not part of upstream's helper set: TigerTag stores the filament quantity in three bytes,
-    which struct has no format character for.
+    Not part of upstream's helper set: TigerTag stores the filament quantity in three
+    bytes, which struct has no format character for.
     """
     raw = _slice(data, pos, 3)
     if raw is None:
@@ -95,9 +95,9 @@ def extract_float_le(data, pos):
 def extract_double_le(data, pos):
     """Extract a little-endian float64, or None if out of range.
 
-    Separate from extract_float_le: Bambu stores the filament diameter as an 8-byte double,
-    and reading it with the 4-byte helper returns a plausible-looking but meaningless number
-    rather than failing.
+    Separate from extract_float_le: Bambu stores the filament diameter as an 8-byte
+    double, and reading it with the 4-byte helper returns a plausible-looking but
+    meaningless number rather than failing.
     """
     raw = _slice(data, pos, 8)
     if raw is None:

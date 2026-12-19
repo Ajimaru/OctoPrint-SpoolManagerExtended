@@ -9,7 +9,8 @@
 # Only the helpers are exercised here: they are pure apart from a logger, so this needs
 # none of the flask/OctoPrint/database scaffolding a full SpoolManagerAPI test would.
 #
-# Run with:  .venv/bin/python -m pytest octoprint_SpoolManagerExtended/test/test_NumericFieldValidation.py -v
+# Run with:  .venv/bin/python -m pytest
+# octoprint_SpoolManagerExtended/test/test_NumericFieldValidation.py -v
 
 import logging
 import unittest
@@ -39,8 +40,8 @@ class TestIntRangeValidation(unittest.TestCase):
         self.assertEqual([], errors)
 
     def test_value_exactly_at_the_maximum_is_accepted(self):
-        # 720 h = 30 days: the boundary itself has to pass, or the cap would reject a value
-        # it was chosen to permit
+        # 720 h = 30 days: the boundary itself has to pass, or the cap would reject a
+        # value it was chosen to permit
         errors = []
         value = self.api._toIntFromJSONOrNone(
             "dryingTime", {"dryingTime": 720}, errors, minValue=0, maxValue=720

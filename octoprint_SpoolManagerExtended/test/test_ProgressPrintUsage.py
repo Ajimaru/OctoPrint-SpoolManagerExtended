@@ -4,7 +4,8 @@
 # The sliced length is booked scaled by the progress the printer reported, source
 # "progressEstimated". A finished job keeps booking the sliced plan.
 #
-# Run with:  .venv/bin/python -m pytest octoprint_SpoolManagerExtended/test/test_ProgressPrintUsage.py
+# Run with:  .venv/bin/python -m pytest
+# octoprint_SpoolManagerExtended/test/test_ProgressPrintUsage.py
 
 import logging
 import types
@@ -24,7 +25,7 @@ JOB_PATH = "stand.gcode.3mf"
 SLICED_LENGTH = 9440.0
 PROGRESS = 0.62
 
-################################################################################################ fakes
+#################################################################################### fakes
 
 
 class FakeSettings:
@@ -160,7 +161,7 @@ class FakePlugin:
         ]
 
 
-################################################################################################ tests
+#################################################################################### tests
 
 
 class _ProgressBookingTestCase(unittest.TestCase):

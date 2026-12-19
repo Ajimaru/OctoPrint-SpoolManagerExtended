@@ -7,7 +7,8 @@
 # distinguishable ("OLD" vs "NEW") - otherwise a passing test would not show WHICH file
 # ended up in the target folder, which is the whole point of the copy/overwrite rules.
 #
-# Run with:  .venv/bin/python -m pytest octoprint_SpoolManagerExtended/test/test_LegacyMigration.py -v
+# Run with:  .venv/bin/python -m pytest
+# octoprint_SpoolManagerExtended/test/test_LegacyMigration.py -v
 
 import logging
 import os
@@ -179,8 +180,9 @@ class TestLegacyMigration(unittest.TestCase):
 
     def test_legacyFolderWithOnlyCachesIsNotAvailable(self):
         # THE case seen on the k9 instance: the old plugin recreates its SpoolmanDB cache
-        # on its own, so a folder holding just those files must not advertise a migration -
-        # otherwise the hint would never go away and clicking it would copy nothing useful.
+        # on its own, so a folder holding just those files must not advertise a migration
+        # - otherwise the hint would never go away and clicking it would copy nothing
+        # useful.
         self._writeLegacyFile("spoolmandb_index.json", "{}")
         self._writeLegacyFile("spoolmandb_installation_id", "abc")
 
@@ -294,7 +296,7 @@ class TestLegacyMigration(unittest.TestCase):
         self.assertTrue(result["settingsMigrated"])
         self.assertEqual(self._spoolNames(existing), ["Own Spool"])
 
-    ############################################################################ scheme hint
+    ########################################################################## scheme hint
 
     def test_schemeUpgradeNeededIsReported(self):
         # a migrated 1.8.0a3 database predates the current scheme - the UI says so instead
@@ -311,7 +313,8 @@ class TestLegacyMigration(unittest.TestCase):
     ############################################################ preview + file selection
 
     def _writeRichDatabase(self, path):
-        """A database with regular spools, a template and a scheme version, for previews."""
+        """A database with regular spools, a template and a scheme version, for
+        previews."""
         connection = sqlite3.connect(path)
         try:
             connection.execute(
@@ -320,7 +323,8 @@ class TestLegacyMigration(unittest.TestCase):
                 "remainingWeight REAL, isTemplate INTEGER)"
             )
             connection.executemany(
-                "INSERT INTO spo_spoolmodel (displayName, material, remainingWeight, isTemplate) "
+                "INSERT INTO spo_spoolmodel (displayName, material, remainingWeight, "
+                "isTemplate) "
                 "VALUES (?, ?, ?, ?)",
                 [
                     ("Kingroon White PLA", "PLA", 694.6, None),
@@ -333,7 +337,8 @@ class TestLegacyMigration(unittest.TestCase):
                 "key VARCHAR(255), value VARCHAR(255))"
             )
             connection.execute(
-                "INSERT INTO spo_pluginmetadatamodel (key, value) VALUES ('databaseSchemeVersion', '7')"
+                "INSERT INTO spo_pluginmetadatamodel (key, value) VALUES "
+                "('databaseSchemeVersion', '7')"
             )
             connection.commit()
         finally:

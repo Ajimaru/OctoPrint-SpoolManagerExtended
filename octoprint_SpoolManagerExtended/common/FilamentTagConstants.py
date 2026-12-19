@@ -258,8 +258,8 @@ SNAPMAKER_SUB_TYPES = {
 # Lookup tables from TigerTag-Project/TigerTag-SDK-Python (`tigertag/database/*.json`),
 # Apache-2.0, Copyright TigerTag Corp. 2025-2026. See THIRD_PARTY_NOTICES.md.
 #
-# The ids are not sequential and carry no structure, so they have to be looked up - there is
-# nothing to derive them from. Unknown ids degrade to None here and are surfaced as
+# The ids are not sequential and carry no structure, so they have to be looked up - there
+# is nothing to derive them from. Unknown ids degrade to None here and are surfaced as
 # "Unknown(<id>)" on read, or simply omitted from the write payload, rather than failing:
 # a table that ages should cost a label, not the whole tag.
 #
@@ -295,8 +295,9 @@ def _loadTigerTagIdsFallback():
             with open(_os.path.join(_TAG_DATA_DIR, "tigertag_ids.json"), "rb") as handle:
                 _tigerTagIds = _json.loads(handle.read().decode("utf-8"))
         except (OSError, ValueError):
-            # Missing or unreadable data file must not break tag reading; every lookup then
-            # degrades to "Unknown(<id>)", which is the same path an outdated table takes.
+            # Missing or unreadable data file must not break tag reading; every lookup
+            # then degrades to "Unknown(<id>)", which is the same path an outdated table
+            # takes.
             _tigerTagIds = {}
     return _tigerTagIds
 

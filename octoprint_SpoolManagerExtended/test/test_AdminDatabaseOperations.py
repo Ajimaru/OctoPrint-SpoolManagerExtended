@@ -2,11 +2,11 @@
 # export and import, delete, copy, the .db restore, and the scheme upgrade.
 #
 # These used to switch the active database settings for the duration of the action. The
-# settings apply to the whole process, so every other request of the instance - the sidebar,
-# the spool dialog, the usage a finishing print books - went to the other database in the
-# meantime. The probe below stands in for such a request: another thread loads spool 1
-# while the action is under way, and has to get the active database's spool 1, not the
-# other database's.
+# settings apply to the whole process, so every other request of the instance - the
+# sidebar, the spool dialog, the usage a finishing print books - went to the other
+# database in the meantime. The probe below stands in for such a request: another thread
+# loads spool 1 while the action is under way, and has to get the active database's spool
+# 1, not the other database's.
 #
 # "external" is a second SQLite file here - MySQL is not available to the tests. Every
 # connection the manager builds for useExternal=True goes to that file. Both files hold a
@@ -442,8 +442,8 @@ class TestDelete(_TwoDatabasesTestCase):
 
 
 class TestDeleteInternalWithExternalActive(_TwoDatabasesTestCase):
-    # The "internal" delete button follows the unsaved radio choice in the Storage tab, so it
-    # can be pressed while an external database is active.
+    # The "internal" delete button follows the unsaved radio choice in the Storage tab, so
+    # it can be pressed while an external database is active.
     externalIsActive = True
 
     def test_deleteInternalEmptiesTheLocalFileNotTheActiveDatabase(self):

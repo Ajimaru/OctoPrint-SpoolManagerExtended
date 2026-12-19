@@ -5,7 +5,8 @@
 # while a spool was selected for tool 0. Without metadata there is no detailedSpoolResult,
 # and the tool landed in noSpoolSelected whether it had a spool or not.
 #
-# Run with:  .venv/bin/python -m pytest octoprint_SpoolManagerExtended/test/test_AllowedToPrintWithoutMetadata.py -v
+# Run with:  .venv/bin/python -m pytest
+# octoprint_SpoolManagerExtended/test/test_AllowedToPrintWithoutMetadata.py -v
 
 import logging
 import unittest
@@ -18,7 +19,7 @@ from octoprint_SpoolManagerExtended.common.SettingsKeys import SettingsKeys
 from octoprint_SpoolManagerExtended.DatabaseManager import MODELS, DatabaseManager
 from octoprint_SpoolManagerExtended.models.SpoolModel import SpoolModel
 
-################################################################################################ fakes
+#################################################################################### fakes
 
 
 class FakeSettings:
@@ -81,7 +82,7 @@ class FakePlugin:
         }
 
 
-################################################################################################ tests
+#################################################################################### tests
 
 
 class TestAllowedToPrintWithoutMetadata(unittest.TestCase):

@@ -1,9 +1,9 @@
 # Pure decision logic for automatically teaching a spool its rfidTagKey after a successful
-# OpenPrintTag write (issue: OpenPrintTag tags carry no SpoolManager database id, so reading
-# one back falls to a UID lookup - see U1RfidManager.deriveRfidTagKey()'s docstring and
-# DatabaseManager.loadSpoolByRfidTagKey()). Split out from SpoolManagerAPI.py's
-# teachOctoScaleRfidTagKey() endpoint so the branching (no-op / blocked / save) is testable
-# without flask or a database - see test_RfidTeachIn.py.
+# OpenPrintTag write (issue: OpenPrintTag tags carry no SpoolManager database id, so
+# reading one back falls to a UID lookup - see U1RfidManager.deriveRfidTagKey()'s
+# docstring and DatabaseManager.loadSpoolByRfidTagKey()). Split out from
+# SpoolManagerAPI.py's teachOctoScaleRfidTagKey() endpoint so the branching (no-op /
+# blocked / save) is testable without flask or a database - see test_RfidTeachIn.py.
 #
 # Mirrors the existing Snapmaker U1 teach-in contract: never silently overwrite a key that
 # already resolves to a different spool (or a different key already on the target spool)
@@ -48,8 +48,8 @@ def evaluateTeachIn(
     newKey: the rfidTagKey derived from the just-written tag's UID (may be None if the UID
         was absent/too short - see U1RfidManager.deriveRfidTagKey()).
     existingKeyOnTargetSpool: the target spool's current rfidTagKey value, if any.
-    conflictingSpoolId: databaseId of whatever spool loadSpoolByRfidTagKey(newKey) currently
-        resolves to, or None if nothing does.
+    conflictingSpoolId: databaseId of whatever spool loadSpoolByRfidTagKey(newKey)
+        currently resolves to, or None if nothing does.
     targetSpoolId: databaseId of the spool the tag was just written for.
     force: True to override an existing-key-differs or collision block.
 

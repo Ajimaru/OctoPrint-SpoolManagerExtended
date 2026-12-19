@@ -12,9 +12,9 @@ import time
 import types
 import unittest
 
-# Loaded by path rather than by package import: octoprint_SpoolManagerExtended/__init__.py pulls in flask
-# and OctoPrint, which are not available in a bare test environment. Same harness as
-# test_OctoScaleUrl.py.
+# Loaded by path rather than by package import: octoprint_SpoolManagerExtended/__init__.py
+# pulls in flask and OctoPrint, which are not available in a bare test environment. Same
+# harness as test_OctoScaleUrl.py.
 _COMMON_DIR = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "common"
 )
@@ -267,8 +267,8 @@ class TestHostileInput(unittest.TestCase):
     """
 
     def test_long_digit_run_is_fast(self):
-        # The exact shape CodeQL flagged. The budget is generous on purpose: it is there to
-        # catch a return to quadratic behaviour, not to measure the machine.
+        # The exact shape CodeQL flagged. The budget is generous on purpose: it is there
+        # to catch a return to quadratic behaviour, not to measure the machine.
         body = "9" * 100000
         start = time.time()
         result = OctoScaleFirmware.evaluateVersionBody(body)
@@ -287,8 +287,8 @@ class TestHostileInput(unittest.TestCase):
         self.assertLess(time.time() - start, 1.0)
 
     def test_oversized_body_is_truncated_before_matching(self):
-        # A version hidden past the limit must not be found: that is the limit working, not
-        # a parsing bug. Anything that far into the body is not a version answer.
+        # A version hidden past the limit must not be found: that is the limit working,
+        # not a parsing bug. Anything that far into the body is not a version answer.
         body = ("x" * OctoScaleFirmware.MAX_VERSION_BODY_LENGTH) + "v0.0.4"
         self.assertEqual(
             OctoScaleFirmware.STATUS_UNKNOWN,

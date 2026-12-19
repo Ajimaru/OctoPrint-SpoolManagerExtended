@@ -38,7 +38,8 @@ class SpoolModel(BaseModel):
     usedLength = IntegerField(null=True)
     # Bar or QR Code
     code = CharField(null=True)
-    # Manufacturer batch/lot number, shared by spools of the same production batch # since V8
+    # Manufacturer batch/lot number, shared by spools of the same production batch # since
+    # V8
     batchNumber = CharField(null=True)
     # Stable key for matching an RFID tag back to this spool, derived from the tag's UID
     # (see U1RfidManager.deriveRfidTagKey()): the last 4 hex chars of a 4-byte UID, the
@@ -60,8 +61,8 @@ class SpoolModel(BaseModel):
     # was observed to be shared by many different tags. A spool taught in before that
     # change still carries a 4-character key such a tag no longer presents.
     rfidTagKey = CharField(null=True, index=True)
-    # Where rfidTagKey came from, when that matters: "ownWrite" for a key the plugin taught
-    # in after writing a TigerTag/OpenPrintTag for this spool itself (see
+    # Where rfidTagKey came from, when that matters: "ownWrite" for a key the plugin
+    # taught in after writing a TigerTag/OpenPrintTag for this spool itself (see
     # common/RfidKeyCollision.py). NULL for a typed key, one taught from a read, or one
     # older than this column. Cleared whenever rfidTagKey is changed by hand.
     rfidTagKeySource = CharField(null=True)  # since V14
@@ -120,12 +121,12 @@ class SpoolModel(BaseModel):
     offsetTemperature = IntegerField(null=True)  # since V6
     offsetBedTemperature = IntegerField(null=True)  # since V6
     offsetEnclosureTemperature = IntegerField(null=True)  # since V6
-    # Drying. Carried by most vendor RFID tags (Bambu, OpenSpool, SpoolEase, ...), which is
-    # what these fields were added for - there was nowhere to put the values before.
+    # Drying. Carried by most vendor RFID tags (Bambu, OpenSpool, SpoolEase, ...), which
+    # is what these fields were added for - there was nowhere to put the values before.
     dryingTemperature = IntegerField(null=True)  # since V12
     dryingTime = IntegerField(null=True)  # since V12, in hours
     # Transmission Distance, used by HueForge and OrcaSlicer's full-spectrum mode. NOT a
-    # length despite the name: the OpenPrintTag spec (main_fields.yaml key 27) defines it as
-    # a dimensionless opacity number from 0.1 (most opaque) to 100 (most transparent).
+    # length despite the name: the OpenPrintTag spec (main_fields.yaml key 27) defines it
+    # as a dimensionless opacity number from 0.1 (most opaque) to 100 (most transparent).
     # Float, unlike the two above: it is a measured optical property, not a setpoint.
     td = FloatField(null=True)  # since V12

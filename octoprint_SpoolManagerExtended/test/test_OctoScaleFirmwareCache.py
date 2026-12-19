@@ -1,7 +1,8 @@
-# Tests for the firmware verdict CACHE, not the parser (that is test_OctoScaleFirmware.py).
-# The cache is what decides how often the device is asked and when a block lifts again, so
-# the cases that matter are the recovery ones: a device that was unreachable must be asked
-# again, and a verdict must never be reused for a different address.
+# Tests for the firmware verdict CACHE, not the parser (that is
+# test_OctoScaleFirmware.py). The cache is what decides how often the device is asked and
+# when a block lifts again, so the cases that matter are the recovery ones: a device that
+# was unreachable must be asked again, and a verdict must never be reused for a different
+# address.
 #
 # The cache methods live on the SpoolManagerAPI mixin, which cannot be imported without
 # flask/OctoPrint. They only touch self, so they are rebound here onto a plain object
@@ -200,7 +201,8 @@ class TestVerdictCaching(unittest.TestCase):
         self.assertEqual(1, host.callCount)
 
     def test_ok_verdict_is_reused(self):
-        # /weight polls once a second - re-probing per call would double the device traffic
+        # /weight polls once a second - re-probing per call would double the device
+        # traffic
         host = FakeOctoScaleHost([OK_BODY])
         host.getOctoScaleFirmwareVerdict(URL)
         for _ in range(5):
@@ -217,8 +219,9 @@ class TestVerdictCaching(unittest.TestCase):
         self.assertEqual(1, host.callCount)
 
     def test_unknown_verdict_is_reprobed(self):
-        # THE recovery path: OctoPrint started while the device was off, so the first probe
-        # failed. Without this the user would stay stuck on that verdict until a restart.
+        # THE recovery path: OctoPrint started while the device was off, so the first
+        # probe failed. Without this the user would stay stuck on that verdict until a
+        # restart.
         host = FakeOctoScaleHost([UNREACHABLE, OK_BODY])
         first = host.getOctoScaleFirmwareVerdict(URL)
         self.assertEqual(OctoScaleFirmware.STATUS_UNKNOWN, first["status"])

@@ -26,15 +26,16 @@ class TestIsAmbiguous(unittest.TestCase):
 
 class TestIsForeignTagFormat(unittest.TestCase):
     def test_tigertag_is_foreign(self):
-        # The reported case: a foreign tag resolved to an unrelated spool via a shared suffix.
+        # The reported case: a foreign tag resolved to an unrelated spool via a shared
+        # suffix.
         self.assertTrue(RfidKeyCollision.isForeignTagFormat("ntagTigerTag"))
 
     def test_openprinttag_is_foreign(self):
         self.assertTrue(RfidKeyCollision.isForeignTagFormat("nfcvOpenPrintTag"))
 
     def test_the_parser_ids_of_the_read_path_are_foreign_too(self):
-        # /octoscale/readTag reports the parser's id, not the TagFormats id. Until both were
-        # listed the read path never matched and no tag was ever flagged.
+        # /octoscale/readTag reports the parser's id, not the TagFormats id. Until both
+        # were listed the read path never matched and no tag was ever flagged.
         for parserId in ("tigerTag", "openPrintTag"):
             self.assertTrue(RfidKeyCollision.isForeignTagFormat(parserId), parserId)
 
@@ -50,8 +51,8 @@ class TestIsForeignTagFormat(unittest.TestCase):
         self.assertFalse(RfidKeyCollision.isForeignTagFormat("spoolIdNtag"))
 
     def test_openspool_is_not_treated_as_foreign(self):
-        # openSpool is a shared community format we both read and write, not another tool's
-        # exclusive tag. Distinct from TigerTag/OpenPrintTag on purpose.
+        # openSpool is a shared community format we both read and write, not another
+        # tool's exclusive tag. Distinct from TigerTag/OpenPrintTag on purpose.
         self.assertFalse(RfidKeyCollision.isForeignTagFormat("openSpool"))
 
     def test_an_unknown_format_is_not_reported_as_foreign(self):
@@ -80,18 +81,19 @@ class TestIsForeignTagPayload(unittest.TestCase):
 
 class TestDescribeMatch(unittest.TestCase):
     def test_the_reported_case_is_flagged_as_a_foreign_tag(self):
-        # Observed on real hardware: a foreign tag resolved to the only spool carrying that
-        # key. Unique, and still the wrong spool - which is why ambiguity alone is not enough.
+        # Observed on real hardware: a foreign tag resolved to the only spool carrying
+        # that key. Unique, and still the wrong spool - which is why ambiguity alone is
+        # not enough.
         result = RfidKeyCollision.describeMatch(
             matchingSpoolCount=1, tagFormat="ntagTigerTag"
         )
         self.assertEqual({"foreignTag": True, "ambiguous": False}, result)
 
     def test_a_snapmaker_spool_read_from_either_side_gets_no_caveat(self):
-        # Observed on a two-tag spool: its two sides report UIDs that differ in their leading
-        # bytes but share the trailing ones, so both resolve to the same spool. This is the
-        # case the truncation exists for and the one a warning must stay silent on - ordinary
-        # spools all look like this.
+        # Observed on a two-tag spool: its two sides report UIDs that differ in their
+        # leading bytes but share the trailing ones, so both resolve to the same spool.
+        # This is the case the truncation exists for and the one a warning must stay
+        # silent on - ordinary spools all look like this.
         for tagFormat in ("octoscaleExtended", "spoolIdNtag"):
             result = RfidKeyCollision.describeMatch(
                 matchingSpoolCount=1, tagFormat=tagFormat
@@ -128,8 +130,8 @@ class TestDescribeMatch(unittest.TestCase):
         self.assertEqual({"foreignTag": False, "ambiguous": False}, result)
 
     def test_a_foreign_format_the_plugin_wrote_itself_is_a_legitimate_match(self):
-        # The plugin writes TigerTag and OpenPrintTag too and teaches their UID key in; the
-        # spool found for such a tag is the spool the tag was written for.
+        # The plugin writes TigerTag and OpenPrintTag too and teaches their UID key in;
+        # the spool found for such a tag is the spool the tag was written for.
         for evidence in ({"tagFormat": "tigerTag"}, {"idSource": "extendedNoId"}):
             result = RfidKeyCollision.describeMatch(
                 matchingSpoolCount=1,

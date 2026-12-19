@@ -2,10 +2,10 @@
 # (DatabaseManager._applyTableQueryFilters, used by loadAllSpoolsByQuery and
 # countSpoolsByQuery).
 #
-# The spool table sends each filter as "all", as a comma-separated selection, or as "" when
-# nothing is selected (TableItemHelper._evalFilter). The material filter used to decide on
-# "" by looking at the colour filter: with materials picked and every colour deselected, it
-# returned the spools without a material instead of the picked materials.
+# The spool table sends each filter as "all", as a comma-separated selection, or as ""
+# when nothing is selected (TableItemHelper._evalFilter). The material filter used to
+# decide on "" by looking at the colour filter: with materials picked and every colour
+# deselected, it returned the spools without a material instead of the picked materials.
 #
 # Run with:  .venv/bin/python -m pytest --import-mode=importlib \
 #                octoprint_SpoolManagerExtended/test/test_TableQueryFilters.py -v

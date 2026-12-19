@@ -1,25 +1,27 @@
-# OpenPrintTag support (https://github.com/OpenPrintTag/openprinttag-specification), issue #56.
+# OpenPrintTag support (https://github.com/OpenPrintTag/openprinttag-specification), issue
+# #56.
 #
-# Status: mapping and encoders are complete, unit tested, and confirmed against the OctoScale
-# firmware team's own implementation (src/openprinttag.h) - not just the spec documentation.
-# This module is NOT on the write path though: OctoScale's firmware does the CBOR/NDEF
-# encoding itself (see TagFormats.TAG_FORMAT_NFCV_OPENPRINTTAG - we send the same flat JSON
-# payload as the other NFC-V formats and the firmware picks/encodes what fits). This module
-# serves two purposes instead:
-#  - the read-only preview endpoint (getOpenPrintTagPayload in SpoolManagerAPI.py), so a user
-#    can see what an OpenPrintTag write would contain before burning a tag
-#  - an independent reference implementation, so a tag actually written by OctoScale can be
-#    diffed byte-for-byte against what this module would produce
+# Status: mapping and encoders are complete, unit tested, and confirmed against the
+# OctoScale firmware team's own implementation (src/openprinttag.h) - not just the spec
+# documentation. This module is NOT on the write path though: OctoScale's firmware does
+# the CBOR/NDEF encoding itself (see TagFormats.TAG_FORMAT_NFCV_OPENPRINTTAG - we send the
+# same flat JSON payload as the other NFC-V formats and the firmware picks/encodes what
+# fits). This module serves two purposes instead:
+#  - the read-only preview endpoint (getOpenPrintTagPayload in SpoolManagerAPI.py), so a
+#    user can see what an OpenPrintTag write would contain before burning a tag
+#  - an independent reference implementation, so a tag actually written by OctoScale can
+#    be diffed byte-for-byte against what this module would produce
 #
 # Encoding chain: spool -> named field dict -> three CBOR maps (meta/main/aux, each with
-# integer keys) -> concatenated into one NDEF record (MIME "application/vnd.openprinttag").
+# integer keys) -> concatenated into one NDEF record (MIME
+# "application/vnd.openprinttag").
 #
-# Region layout confirmed against OctoScale's src/openprinttag.h (both write and read path):
-# one NDEF record, payload = [meta][main][aux], meta and aux are FIXED size (OPT_META_SIZE=24,
-# OPT_AUX_SIZE=32), main fills the space between them. The meta region is itself a CBOR map
-# with keys 0-3 (see META_KEY_* below) giving the offset/size of the main and aux regions,
-# both counted from the start of the NDEF payload (not from the tag start, not from the end
-# of meta).
+# Region layout confirmed against OctoScale's src/openprinttag.h (both write and read
+# path): one NDEF record, payload = [meta][main][aux], meta and aux are FIXED size
+# (OPT_META_SIZE=24, OPT_AUX_SIZE=32), main fills the space between them. The meta region
+# is itself a CBOR map with keys 0-3 (see META_KEY_* below) giving the offset/size of the
+# main and aux regions, both counted from the start of the NDEF payload (not from the tag
+# start, not from the end of meta).
 
 import struct
 
@@ -44,10 +46,11 @@ META_KEY_MAIN_REGION_SIZE = 1
 META_KEY_AUX_REGION_OFFSET = 2
 META_KEY_AUX_REGION_SIZE = 3
 
-# Integer keys transcribed from the OpenPrintTag specification's main_fields.yaml, confirmed
-# against OctoScale firmware's src/openprinttag.h - these are the keys OctoScale's own writer
-# uses today. Fields with no spec equivalent (see UNMAPPED_FIELD_NAMES below) are intentionally
-# absent here rather than given an invented key.
+# Integer keys transcribed from the OpenPrintTag specification's main_fields.yaml,
+# confirmed against OctoScale firmware's src/openprinttag.h - these are the keys
+# OctoScale's own writer uses today. Fields with no spec equivalent (see
+# UNMAPPED_FIELD_NAMES below) are intentionally absent here rather than given an invented
+# key.
 FIELD_KEY_MAP = {
     SECTION_MAIN: {
         "material_class": 8,
@@ -65,8 +68,8 @@ FIELD_KEY_MAP = {
         "min_bed_temperature": 37,
         "max_bed_temperature": 38,
         # Key 27 sits inside the range OctoScale already writes; 57/58 are above it. All
-        # three transcribed from the specification's main_fields.yaml, not guessed - a wrong
-        # key would silently overwrite a different field.
+        # three transcribed from the specification's main_fields.yaml, not guessed - a
+        # wrong key would silently overwrite a different field.
         "transmission_distance": 27,
         "drying_temperature": 57,
         "drying_time": 58,
@@ -79,14 +82,16 @@ FIELD_KEY_MAP = {
 
 # Fields our SpoolModel carries that have no OpenPrintTag key at all (confirmed with the
 # OctoScale/spec team - not a gap to fill in later, the spec simply has no equivalent).
-# colorName: spec only has primary_color as RGB, no free-text name.
-# remainingWeight: spec has nominal/actual *full* weight, no "remaining" concept.
-# enclosureTemperature: no spec field.
-# code (our serial/barcode field): closest spec field (brand_specific_instance_id, key 5) is
-#   manufacturer-assigned, not our database's serial - using it would misrepresent the value.
-# batchNumber: no lot/batch field in the spec.
-# purchasedOn: spec has manufactured_date/expiration_date, neither means "date we bought it".
-# (dryingTemperature/dryingTime/td are NOT in this list: the spec does define them - keys 57,
+# colorName: spec only has primary_color as RGB, no free-text name. remainingWeight: spec
+# has nominal/actual *full* weight, no "remaining" concept. enclosureTemperature: no spec
+# field. code (our serial/barcode field): closest spec field (brand_specific_instance_id,
+# key 5) is
+#   manufacturer-assigned, not our database's serial - using it would misrepresent the
+#   value.
+# batchNumber: no lot/batch field in the spec. purchasedOn: spec has
+# manufactured_date/expiration_date, neither means "date we bought it".
+# (dryingTemperature/dryingTime/td are NOT in this list: the spec does define them - keys
+# 57,
 #  58 and 27 - so they are mapped in FIELD_KEY_MAP above rather than dropped.)
 UNMAPPED_FIELD_NAMES = (
     "colorName",
@@ -98,9 +103,9 @@ UNMAPPED_FIELD_NAMES = (
 )
 
 # material_type enum (key 9), abbreviation -> index, transcribed from the specification's
-# material_type_enum.yaml (confirmed with the OctoScale/spec team, values 0-42). Matching is
-# exact-abbreviation-only (see materialTypeIndex()) - the enum is normative, so "PLA Silk"
-# must not become PLA.
+# material_type_enum.yaml (confirmed with the OctoScale/spec team, values 0-42). Matching
+# is exact-abbreviation-only (see materialTypeIndex()) - the enum is normative, so "PLA
+# Silk" must not become PLA.
 MATERIAL_TYPE_BY_ABBREVIATION = {
     "PLA": 0,
     "PETG": 1,
@@ -154,9 +159,10 @@ BRAND_NAME_MAX_BYTES = 31
 
 
 class UnresolvedFieldKeyError(Exception):
-    # Raised when a field has no confirmed OpenPrintTag integer key yet. With FIELD_KEY_MAP
-    # now complete for everything spoolModelToFields() produces, this only fires if a field
-    # is added to one without the other - a programming error, not an expected runtime state.
+    # Raised when a field has no confirmed OpenPrintTag integer key yet. With
+    # FIELD_KEY_MAP now complete for everything spoolModelToFields() produces, this only
+    # fires if a field is added to one without the other - a programming error, not an
+    # expected runtime state.
     pass
 
 
@@ -166,10 +172,10 @@ class UnresolvedFieldKeyError(Exception):
 class Float32:
     # Wraps a value that must be CBOR-encoded as IEEE 754 binary32 (CBOR major type 7,
     # additional info 26) instead of the default binary64 - the OpenPrintTag spec requires
-    # float32 for weights/density/diameter (keys 16/18/29/30). Deliberately not a change to
-    # encodeCBOR()'s default `float` handling: that stays float64 so the existing RFC 8949
-    # test vectors keep meaning what they say, and so an ordinary Python float elsewhere in
-    # this module (or a future field) doesn't silently lose precision.
+    # float32 for weights/density/diameter (keys 16/18/29/30). Deliberately not a change
+    # to encodeCBOR()'s default `float` handling: that stays float64 so the existing RFC
+    # 8949 test vectors keep meaning what they say, and so an ordinary Python float
+    # elsewhere in this module (or a future field) doesn't silently lose precision.
     __slots__ = ("value",)
 
     def __init__(self, value):
@@ -340,8 +346,8 @@ def _toInt(value):
 
 
 def _truncateUtf8(value, maxBytes):
-    # Truncates on a UTF-8 codepoint boundary rather than a raw byte cut, which could split
-    # a multi-byte character and produce invalid UTF-8 / mojibake at the tail.
+    # Truncates on a UTF-8 codepoint boundary rather than a raw byte cut, which could
+    # split a multi-byte character and produce invalid UTF-8 / mojibake at the tail.
     if value is None:
         return None
     encoded = value.encode("utf-8")
@@ -379,9 +385,9 @@ def _primaryColorBytes(spoolModel):
 
 def materialTypeIndex(material):
     # Exact-abbreviation match only, per the OctoScale/spec team's guidance - the enum is
-    # normative, so fuzzy/prefix matching ("PLA Silk" -> PLA) would misrepresent the value.
-    # No match means the key is simply omitted; material_name (key 10) still carries the
-    # free text either way.
+    # normative, so fuzzy/prefix matching ("PLA Silk" -> PLA) would misrepresent the
+    # value. No match means the key is simply omitted; material_name (key 10) still
+    # carries the free text either way.
     if material is None:
         return None
     text = str(material).strip().upper()
@@ -399,11 +405,12 @@ def _dryingTimeMinutes(spoolModel):
 
 
 def spoolModelToFields(spoolModel):
-    # Named-field view of a spool in OpenPrintTag spec terms. Values the spool does not carry
-    # are dropped instead of written as null, so an unconfigured field never claims "0 grams".
-    # Temperature range resolution (falling back to the single "target" temperature when no
-    # explicit min/max is set) is shared with the other NFC-V formats via
-    # TagFormats.resolveTemperatureRange() so preview and write payload can never disagree.
+    # Named-field view of a spool in OpenPrintTag spec terms. Values the spool does not
+    # carry are dropped instead of written as null, so an unconfigured field never claims
+    # "0 grams". Temperature range resolution (falling back to the single "target"
+    # temperature when no explicit min/max is set) is shared with the other NFC-V formats
+    # via TagFormats.resolveTemperatureRange() so preview and write payload can never
+    # disagree.
     from . import TagFormats  # local import: avoid a module-level cycle with TagFormats
 
     temperatureRange = TagFormats.resolveTemperatureRange(spoolModel)
@@ -427,14 +434,14 @@ def spoolModelToFields(spoolModel):
         "preheat_temperature": _toInt(getattr(spoolModel, "temperature", None)),
         "min_bed_temperature": _toInt(temperatureRange["minBedTemperature"]),
         "max_bed_temperature": _toInt(temperatureRange["maxBedTemperature"]),
-        # Only what the user actually entered goes on the tag. The material-table defaults a
-        # vendor tag read fills in (PLA -> 50 C / 8 h) stay out of here: after a write/read
-        # round trip a guessed value would be indistinguishable from a manufacturer's own,
-        # and a wrong drying temperature is worse than none.
+        # Only what the user actually entered goes on the tag. The material-table defaults
+        # a vendor tag read fills in (PLA -> 50 C / 8 h) stay out of here: after a
+        # write/read round trip a guessed value would be indistinguishable from a
+        # manufacturer's own, and a wrong drying temperature is worse than none.
         "drying_temperature": _toInt(getattr(spoolModel, "dryingTemperature", None)),
-        # The spec stores this in MINUTES (main_fields.yaml key 58, example 480 = 8 h) while
-        # SpoolManager stores hours - without this conversion 8 hours would land on the tag
-        # as 8 minutes.
+        # The spec stores this in MINUTES (main_fields.yaml key 58, example 480 = 8 h)
+        # while SpoolManager stores hours - without this conversion 8 hours would land on
+        # the tag as 8 minutes.
         "drying_time": _dryingTimeMinutes(spoolModel),
         "transmission_distance": _toFloat32(getattr(spoolModel, "td", None)),
     }
@@ -462,9 +469,10 @@ def _jsonSafeValue(value):
 def fieldsForJson(fields):
     """The field map rendered so it can be serialized as JSON.
 
-    Two kinds of value in this map cannot go into JSON as they are: Float32 markers, and the
-    raw byte strings the spec uses for colours. Only the preview endpoint needs this - the
-    encoder itself must keep receiving the original values, or the payload silently changes.
+    Two kinds of value in this map cannot go into JSON as they are: Float32 markers, and
+    the raw byte strings the spec uses for colours. Only the preview endpoint needs this -
+    the encoder itself must keep receiving the original values, or the payload silently
+    changes.
     """
     plain = {}
     for sectionName, sectionFields in fields.items():
@@ -478,9 +486,10 @@ def fieldsForJson(fields):
 
 
 def getUnresolvedFieldNames(fields):
-    # Field names present in the data but lacking a confirmed integer key - now only fires on
-    # a programming error (a field added to spoolModelToFields() without a FIELD_KEY_MAP
-    # entry), since the map is otherwise complete. Kept as a guard, not a status indicator.
+    # Field names present in the data but lacking a confirmed integer key - now only fires
+    # on a programming error (a field added to spoolModelToFields() without a
+    # FIELD_KEY_MAP entry), since the map is otherwise complete. Kept as a guard, not a
+    # status indicator.
     unresolved = []
     for sectionName, sectionFields in fields.items():
         keyMap = FIELD_KEY_MAP.get(sectionName, {})
@@ -491,8 +500,8 @@ def getUnresolvedFieldNames(fields):
 
 
 def getDroppedFieldNames(spoolModel):
-    # The honest, user-facing list of values this spool has that will NOT survive a write to
-    # an OpenPrintTag, because the specification has no field for them at all.
+    # The honest, user-facing list of values this spool has that will NOT survive a write
+    # to an OpenPrintTag, because the specification has no field for them at all.
     dropped = []
     for fieldName in UNMAPPED_FIELD_NAMES:
         value = getattr(spoolModel, fieldName, None)
@@ -556,9 +565,9 @@ def encodeSection(sectionName, sectionFields):
 
 
 def _buildMetaRegion(mainRegionSize, auxRegionSize):
-    # Meta is a fixed OPT_META_SIZE-byte region holding only the offset/size of main and aux,
-    # both counted from the start of the NDEF payload - confirmed against OctoScale's actual
-    # firmware code, not just the spec text.
+    # Meta is a fixed OPT_META_SIZE-byte region holding only the offset/size of main and
+    # aux, both counted from the start of the NDEF payload - confirmed against OctoScale's
+    # actual firmware code, not just the spec text.
     mainOffset = OPT_META_SIZE
     auxOffset = mainOffset + mainRegionSize
     metaMap = {
@@ -580,10 +589,10 @@ def _buildMetaRegion(mainRegionSize, auxRegionSize):
 
 
 def encodeFields(fields):
-    # Full payload: [meta][main][aux], meta and aux at their fixed sizes, main is whatever it
-    # encodes to. We only ever populate SECTION_MAIN today (see UNMAPPED_FIELD_NAMES for what
-    # would have gone in aux if the spec defined equivalents) - aux is still emitted, empty,
-    # so the region layout matches what real OpenPrintTag readers expect.
+    # Full payload: [meta][main][aux], meta and aux at their fixed sizes, main is whatever
+    # it encodes to. We only ever populate SECTION_MAIN today (see UNMAPPED_FIELD_NAMES
+    # for what would have gone in aux if the spec defined equivalents) - aux is still
+    # emitted, empty, so the region layout matches what real OpenPrintTag readers expect.
     mainEncoded = encodeSection(SECTION_MAIN, fields.get(SECTION_MAIN, {}))
     auxEncoded = encodeSection(SECTION_AUX, fields.get(SECTION_AUX, {}))
     auxEncoded = auxEncoded + b"\x00" * max(0, OPT_AUX_SIZE - len(auxEncoded))
@@ -600,17 +609,17 @@ def encodeFields(fields):
 
 
 def buildTagPayload(spoolModel):
-    # Complete NDEF message for a spool. Raises UnresolvedFieldKeyError only on a programming
-    # error now (see getUnresolvedFieldNames) - callers that only need the named-field preview
-    # should use spoolModelToFields() instead, which never raises.
+    # Complete NDEF message for a spool. Raises UnresolvedFieldKeyError only on a
+    # programming error now (see getUnresolvedFieldNames) - callers that only need the
+    # named-field preview should use spoolModelToFields() instead, which never raises.
     fields = spoolModelToFields(spoolModel)
     return buildNDEFMessage(encodeFields(fields))
 
 
 ##~~ Decoding (read path)
 
-# Inverse of FIELD_KEY_MAP[SECTION_MAIN]: integer key -> our field name. Built once at import
-# time rather than duplicated by hand, so the two directions cannot drift apart.
+# Inverse of FIELD_KEY_MAP[SECTION_MAIN]: integer key -> our field name. Built once at
+# import time rather than duplicated by hand, so the two directions cannot drift apart.
 _MAIN_KEY_TO_FIELD_NAME = {
     integerKey: fieldName for fieldName, integerKey in FIELD_KEY_MAP[SECTION_MAIN].items()
 }
