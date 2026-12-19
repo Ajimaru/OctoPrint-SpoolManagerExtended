@@ -1,7 +1,7 @@
 # Builds a compact inventory report for the spools tab in three formats: PDF, CSV, XLSX.
-# Columns: Material, Color, Vendor, Remaining weight and - only if any spool has notes - Notes.
-# All three formatters share the same column/row extraction (extract_report_rows) so the
-# report content stays identical across formats. See GitHub issue #209 / #141.
+# Columns: Material, Color, Vendor, Remaining weight and - only if any spool has notes -
+# Notes. All three formatters share the same column/row extraction (extract_report_rows)
+# so the report content stays identical across formats. See GitHub issue #209 / #141.
 
 import csv
 import datetime
@@ -60,8 +60,8 @@ def build_database_context_info(databaseSettings, instanceName):
     generated from - external DB: host + database name; internal DB: OctoPrint
     instance name (Appearance -> Title) + the fixed internal database file name.
 
-    :param databaseSettings: DatabaseManager.DatabaseSettings (or None)
-    :param instanceName: OctoPrint instance name from Appearance settings (may be None/empty)
+    :param databaseSettings: DatabaseManager.DatabaseSettings (or None) :param
+    instanceName: OctoPrint instance name from Appearance settings (may be None/empty)
     :return: str
     """
     if databaseSettings is not None and databaseSettings.useExternal:
@@ -78,8 +78,8 @@ def build_database_context_info(databaseSettings, instanceName):
 
 def extract_report_rows(allSpoolModels):
     """
-    Extracts the report header and rows from the given (already filtered/sorted) spool models.
-    The Notes column is only included when at least one spool actually has notes.
+    Extracts the report header and rows from the given (already filtered/sorted) spool
+    models. The Notes column is only included when at least one spool actually has notes.
 
     :param allSpoolModels: iterable of SpoolModel (may be None/empty)
     :return: tuple (headers: list[str], rows: list[list[str]], hasNotes: bool)
@@ -107,11 +107,12 @@ def extract_report_rows(allSpoolModels):
     return headers, rows, hasNotes
 
 
-####################################################################################### -> PDF
+################################################################################### -> PDF
 
 
 def build_inventory_report_pdf(allSpoolModels, dbContextInfo=""):
-    """Builds the inventory report as a landscape A4 PDF. Returns a BytesIO positioned at 0."""
+    """Builds the inventory report as a landscape A4 PDF. Returns a BytesIO positioned
+    at 0."""
     from reportlab.lib import colors
     from reportlab.lib.enums import TA_RIGHT
     from reportlab.lib.pagesizes import A4, landscape
@@ -190,7 +191,8 @@ def build_inventory_report_pdf(allSpoolModels, dbContextInfo=""):
     ]
     dbInfoCell = Paragraph(dbContextInfo, dbInfoStyle)
 
-    # 1-row, borderless table as a layout trick to place the DB info top-right next to the title.
+    # 1-row, borderless table as a layout trick to place the DB info top-right next to the
+    # title.
     headerTable = Table([[titleCell, dbInfoCell]], colWidths=[187 * mm, 90 * mm])
     headerTable.setStyle(
         TableStyle(
@@ -225,11 +227,12 @@ def build_inventory_report_pdf(allSpoolModels, dbContextInfo=""):
     return pdfBuffer
 
 
-####################################################################################### -> CSV
+################################################################################### -> CSV
 
 
 def build_inventory_report_csv(allSpoolModels, dbContextInfo=""):
-    """Builds the inventory report as CSV (comma-delimited, all fields quoted). Returns str."""
+    """Builds the inventory report as CSV (comma-delimited, all fields quoted). Returns
+    str."""
     headers, rows, _ = extract_report_rows(allSpoolModels)
 
     output = StringIO()
@@ -244,11 +247,12 @@ def build_inventory_report_csv(allSpoolModels, dbContextInfo=""):
     return output.getvalue()
 
 
-####################################################################################### -> XLSX
+################################################################################## -> XLSX
 
 
 def build_inventory_report_xlsx(allSpoolModels, dbContextInfo=""):
-    """Builds the inventory report as an .xlsx workbook. Returns a BytesIO positioned at 0."""
+    """Builds the inventory report as an .xlsx workbook. Returns a BytesIO positioned
+    at 0."""
     from openpyxl import Workbook
     from openpyxl.styles import Font, PatternFill
 

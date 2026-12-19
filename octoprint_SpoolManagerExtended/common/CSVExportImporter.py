@@ -44,7 +44,7 @@ COLUMN_COST_UNIT = "Cost unit"
 COLUMN_NOTE = "Note"
 
 
-#############################################################################################################
+##########################################################################################
 class CSVColumn:
     fieldName = ""
     columnLabel = ""
@@ -97,7 +97,7 @@ class CSVColumn:
             )
 
 
-############################################################################################## ALL FORMATTOR AND PARSERS
+################################################################ ALL FORMATTOR AND PARSERS
 
 
 class DefaultCSVFormattorParser:
@@ -243,7 +243,7 @@ class NumberCSVFormattorParser:
         setattr(spoolModel, fieldName, fieldValue)
 
 
-######################################################################################################################
+##########################################################################################
 ## CSV HEADER-ORDER
 ALL_COLUMNS_SORTED = [
     COLUMN_DISPLAY_NAME,
@@ -386,7 +386,7 @@ ALL_COLUMNS = {
 }
 
 
-####################################################################################################### -> EXPORT TO CSV
+######################################################################### -> EXPORT TO CSV
 
 
 def transform2CSV(allJobs):
@@ -420,7 +420,7 @@ def transform2CSV(allJobs):
     # return result
 
 
-########################################################################################################## -> IMPORT CSV
+############################################################################ -> IMPORT CSV
 mandatoryFieldNames = [
     ALL_COLUMNS[COLUMN_DISPLAY_NAME].columnLabel,
     # ALL_COLUMNS[COLUMN_FILE_NAME].columnLabel,
@@ -441,10 +441,11 @@ def parseCSV(
 
     result = list()  # List with printJobModels
     lineNumber = 0
-    # Column order is derived per-import from the header row and MUST be local: a module-level
-    # dict leaked recognized columns between imports, so a second, incompatible file (e.g. the
-    # inventory report CSV, which has no "Spool Name") could be accepted using the previous
-    # import's column mapping. See CSV import validation fix.
+    # Column order is derived per-import from the header row and MUST be local: a
+    # module-level dict leaked recognized columns between imports, so a second,
+    # incompatible file (e.g. the inventory report CSV, which has no "Spool Name") could
+    # be accepted using the previous import's column mapping. See CSV import validation
+    # fix.
     columnOrderInFile = dict()
     try:
         with open(csvFile4Import) as csv_file:
@@ -473,20 +474,23 @@ def parseCSV(
                                 # mandatoryFieldCount += 1
                         columnIndex += 1
 
-                    # Reject files whose header does not look like a SpoolManager export at all:
-                    # no recognized column means this is not a valid import file (e.g. the inventory
-                    # report CSV). Without this, an almost-empty column mapping would silently import
-                    # garbage / near-empty spools.
+                    # Reject files whose header does not look like a SpoolManager export
+                    # at all: no recognized column means this is not a valid import file
+                    # (e.g. the inventory report CSV). Without this, an almost-empty
+                    # column mapping would silently import garbage / near-empty spools.
                     if len(recognizedColumns) == 0:
                         errorCollection.append(
-                            "This CSV does not look like a SpoolManager export - no known columns found. Please use a file exported via SpoolManager (Settings -> Export/Import)."
+                            "This CSV does not look like a SpoolManager export - no "
+                            "known columns found. Please use a file exported via "
+                            "SpoolManager (Settings -> Export/Import)."
                         )
                         break
 
                     if len(mandatoryFieldAvaiable) != len(mandatoryFieldNames):
                         # if mandatoryFieldCount != len(mandatoryFieldNames):
                         # identify missing files
-                        # mandatoryFieldMissing = mandatoryFieldNames - mandatoryFieldAvaiable
+                        # mandatoryFieldMissing = mandatoryFieldNames -
+                        #     mandatoryFieldAvaiable
                         mandatoryFieldMissing = list(
                             set(mandatoryFieldNames) - set(mandatoryFieldAvaiable)
                         )
@@ -560,9 +564,12 @@ def parseCSV(
     return result
 
 
-######################################################################################################## -> SAMPLE SPOOL
+########################################################################## -> SAMPLE SPOOL
 def createSampleSpoolModel():
-    # DisplayName, Vendor, Material, Color[# code], Diameter [mm], Density [g/cm³], Temperature [°C], TotalWeight [g], UsedWeight [g], UsedLength [mm], FirstUse [dd.mm.yyyy hh:mm], LastUse [dd.mm.yyyy hh:mm], PurchasedFrom, PurchasedOn [dd.mm.yyyy hh:mm], Cost, CostUnit, Labels, NoteText
+    # DisplayName, Vendor, Material, Color[# code], Diameter [mm], Density [g/cm³],
+    # Temperature [°C], TotalWeight [g], UsedWeight [g], UsedLength [mm], FirstUse
+    # [dd.mm.yyyy hh:mm], LastUse [dd.mm.yyyy hh:mm], PurchasedFrom, PurchasedOn
+    # [dd.mm.yyyy hh:mm], Cost, CostUnit, Labels, NoteText
 
     s1 = SpoolModel()
     s1.displayName = "Sample Spool #1"

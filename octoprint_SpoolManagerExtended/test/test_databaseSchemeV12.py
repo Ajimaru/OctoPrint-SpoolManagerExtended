@@ -43,8 +43,8 @@ class TestDatabaseSchemeV12(unittest.TestCase):
         return [column.name for column in self.database.get_columns("spo_spoolmodel")]
 
     def _dropV12Columns(self):
-        # create_tables() built the current model, which already has the V12 columns - drop
-        # them again so the migration has something to do, i.e. a genuine V11 table.
+        # create_tables() built the current model, which already has the V12 columns -
+        # drop them again so the migration has something to do, i.e. a genuine V11 table.
         for columnName in V12_COLUMNS:
             self.database.execute_sql(
                 "ALTER TABLE spo_spoolmodel DROP COLUMN " + columnName
@@ -109,7 +109,8 @@ class TestDatabaseSchemeV12(unittest.TestCase):
     def test_td_accepts_a_fractional_value(self):
         from octoprint_SpoolManagerExtended.models.SpoolModel import SpoolModel
 
-        # td is REAL, unlike the two integer drying columns - a rounded 1.0 would be wrong.
+        # td is REAL, unlike the two integer drying columns - a rounded 1.0 would be
+        # wrong.
         spool = SpoolModel.create(displayName="TD spool", td=1.75)
         reloaded = (
             SpoolModel.select().where(SpoolModel.databaseId == spool.databaseId).get()

@@ -37,21 +37,24 @@ class MqttManager:
         "spool_name": (
             "Spool",
             {
-                "value_template": "{{ value_json.spoolName if value_json.spoolName else 'none' }}",
+                "value_template": "{{ value_json.spoolName if value_json.spoolName else "
+                "'none' }}",
                 "icon": "mdi:printer-3d-nozzle",
             },
         ),
         "material": (
             "Material",
             {
-                "value_template": "{{ value_json.material if value_json.material else 'none' }}",
+                "value_template": "{{ value_json.material if value_json.material else "
+                "'none' }}",
                 "icon": "mdi:dna",
             },
         ),
         "color_name": (
             "Color",
             {
-                "value_template": "{{ value_json.colorName if value_json.colorName else 'none' }}",
+                "value_template": "{{ value_json.colorName if value_json.colorName else "
+                "'none' }}",
                 "icon": "mdi:palette",
             },
         ),
@@ -88,7 +91,7 @@ class MqttManager:
         self._pendingPayloads = {}
         self._timer = None
 
-    ################################################################################################ settings accessors
+    ################################################################### settings accessors
 
     def _setting(self, key):
         return self._plugin._settings.get([key])
@@ -167,7 +170,7 @@ class MqttManager:
         )
         return max(profileToolCount, len(selectedIds), 1)
 
-    ######################################################################################################## lifecycle
+    ############################################################################ lifecycle
 
     def initialize(self):
         """Takes the OctoPrint-MQTT helpers and subscribes; call from initialize()."""
@@ -201,7 +204,7 @@ class MqttManager:
     def statusInfo(self):
         return self._core.statusInfo()
 
-    ############################################################################################ topic/payload building
+    ############################################################### topic/payload building
 
     @staticmethod
     def _stateTopic(identity, toolIndex):
@@ -242,7 +245,8 @@ class MqttManager:
                 {"topic": identity.statusTopic},
                 {
                     "topic": stateTopic,
-                    "value_template": "{{ 'online' if value_json.databaseId is not none else 'offline' }}",
+                    "value_template": "{{ 'online' if value_json.databaseId is not none "
+                    "else 'offline' }}",
                 },
             ],
             "availability_mode": "all",
@@ -272,7 +276,7 @@ class MqttManager:
                 )
         return configs
 
-    ##################################################################################################### public actions
+    ####################################################################### public actions
 
     def publishToolState(self, toolIndex, eventPayload, force=False):
         """Publishes a tool's state; within the minimum interval only the latest waits."""

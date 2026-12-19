@@ -2,7 +2,8 @@
 # mirroring FilamentDatabaseService's SpoolmanDB-Community mechanism (see
 # test_FilamentDatabaseService.py for the pattern this follows).
 #
-# Run with:  python3 -m pytest octoprint_SpoolManagerExtended/test/test_TigerTagIdService.py
+# Run with:  python3 -m pytest
+# octoprint_SpoolManagerExtended/test/test_TigerTagIdService.py
 
 import json
 import logging

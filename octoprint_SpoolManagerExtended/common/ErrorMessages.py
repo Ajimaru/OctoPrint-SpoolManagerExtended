@@ -1,30 +1,31 @@
 # Turning caught exceptions into messages that are safe to hand to the browser.
 #
-# The plugin used to build its API responses as "<what failed>: " + str(exception). That reads
-# fine in a log, but str() of a database or filesystem error carries the parts of the server
-# the caller has no business seeing:
+# The plugin used to build its API responses as "<what failed>: " + str(exception). That
+# reads fine in a log, but str() of a database or filesystem error carries the parts of
+# the server the caller has no business seeing:
 #
 #   - peewee / MySQL OperationalError -> host, port, user, database name, driver internals
-#   - OSError                         -> absolute paths of the plugin and legacy data folders
+#   - OSError                         -> absolute paths of the plugin and legacy data
+#       folders
 #   - sqlite3.DatabaseError           -> path of the uploaded temp file
 #
-# Every SpoolManager blueprint route is reachable by any logged-in OctoPrint user, while only
-# two of them check Permissions.SETTINGS - so this is a real boundary between a normal user and
-# the admin, not just noise. CodeQL reports it as py/stack-trace-exposure.
+# Every SpoolManager blueprint route is reachable by any logged-in OctoPrint user, while
+# only two of them check Permissions.SETTINGS - so this is a real boundary between a
+# normal user and the admin, not just noise. CodeQL reports it as py/stack-trace-exposure.
 #
-# The rule everywhere below: the detail goes to the log (the caller of these helpers is expected
-# to have called logger.exception() already), the return value goes to the user.
+# The rule everywhere below: the detail goes to the log (the caller of these helpers is
+# expected to have called logger.exception() already), the return value goes to the user.
 #
-# Pure module - no flask, no OctoPrint - so it can be unit-tested on a bare interpreter, same as
-# OctoScaleUrl.py.
+# Pure module - no flask, no OctoPrint - so it can be unit-tested on a bare interpreter,
+# same as OctoScaleUrl.py.
 
-# Connection problems, in the order they are checked. Each entry is
-# (marker substrings, message) - the first entry whose markers all appear in the lower-cased
-# exception text wins.
+# Connection problems, in the order they are checked. Each entry is (marker substrings,
+# message) - the first entry whose markers all appear in the lower-cased exception text
+# wins.
 #
 # The markers are matched against str(exception) because the plugin talks to MySQL through
-# peewee, which wraps the driver's own exception types; catching by class would mean importing
-# and branching on whichever driver happens to be installed.
+# peewee, which wraps the driver's own exception types; catching by class would mean
+# importing and branching on whichever driver happens to be installed.
 _CONNECTION_PATTERNS = (
     (("access denied",), "Access denied. Check the user name and password."),
     (
@@ -60,9 +61,9 @@ def classifyConnectionError(exception):
     """Maps a database connection exception onto one of a fixed set of sentences.
 
     Used by the diagnostic endpoints (testDatabaseConnection), where a generic "it failed"
-    would make the feature useless: the point of pressing "Test connection" is to learn WHY.
-    The user typed the host, port and user name themselves, so they need the failure class -
-    not those values read back to them together with the driver's internals.
+    would make the feature useless: the point of pressing "Test connection" is to learn
+    WHY. The user typed the host, port and user name themselves, so they need the failure
+    class - not those values read back to them together with the driver's internals.
     """
     text = str(exception).lower()
     for markers, message in _CONNECTION_PATTERNS:
@@ -74,8 +75,8 @@ def classifyConnectionError(exception):
 def userFacingError(action, hint=None):
     """The default: name the operation that failed, point at the log for the detail.
 
-    `action` is a short noun phrase describing what was attempted, e.g. "create the database
-    backup". `hint` adds one sentence the user can act on, when there is one.
+    `action` is a short noun phrase describing what was attempted, e.g. "create the
+    database backup". `hint` adds one sentence the user can act on, when there is one.
     """
     message = "Could not " + action + ". See the OctoPrint log for details."
     if hint:
@@ -96,8 +97,9 @@ def outdatedSchemeError(
     """For an operation that failed on a database whose scheme is older than the plugin's.
 
     `databaseKind` is "internal" or "external". The steps depend on `isDatabaseInUse`: the
-    'Upgrade database scheme' button, like the automatic upgrade at startup, only works on the
-    database in use, so a database that is not in use has to be selected and saved first.
+    'Upgrade database scheme' button, like the automatic upgrade at startup, only works on
+    the database in use, so a database that is not in use has to be selected and saved
+    first.
     """
     message = (
         "Could not "
@@ -128,10 +130,10 @@ def classifyFetchError(exception):
     """Reduces a download failure to its class, for the cache status fields.
 
     str(requests.RequestException) carries the whole urllib3 chain: the source URL, the
-    resolved address, the port and the underlying OS error. The status dicts that hold this
-    are returned by the SpoolmanDB and TigerTag endpoints, and the settings dialog only ever
-    displays `status`, `vendor_count` and the counts - so there is nothing to lose by
-    reporting the class instead, and the full exception is logged either way.
+    resolved address, the port and the underlying OS error. The status dicts that hold
+    this are returned by the SpoolmanDB and TigerTag endpoints, and the settings dialog
+    only ever displays `status`, `vendor_count` and the counts - so there is nothing to
+    lose by reporting the class instead, and the full exception is logged either way.
 
     Returns None for None, so a caller can pass an absent error straight through.
     """
@@ -151,7 +153,8 @@ def classifyFetchError(exception):
         return "dns"
     if "connection refused" in text or "connection error" in text:
         return "connection"
-    # HTTPError renders as "404 Client Error: ... for url: ..." - keep only the status code
+    # HTTPError renders as "404 Client Error: ... for url: ..." - keep only the status
+    # code
     for status in ("400", "401", "403", "404", "429", "500", "502", "503", "504"):
         if status + " " in text:
             return "http-" + status

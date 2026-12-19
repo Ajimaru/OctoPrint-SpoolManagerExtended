@@ -237,7 +237,7 @@ class FilamentDatabaseService:
             r"\b" + re.escape(material) + r"\b", " ", candidate, flags=re.IGNORECASE
         )
         candidate = re.sub(
-            r"\b(?:matte|matt|silk|glossy|gloss|satin|metallic|metal|sparkle|marble|glow|chameleon|filament)\b",
+            r"\b(?:matte|matt|silk|glossy|gloss|satin|metallic|metal|sparkle|marble|glow|chameleon|filament)\b",  # noqa: E501
             " ",
             candidate,
             flags=re.IGNORECASE,
@@ -252,7 +252,7 @@ class FilamentDatabaseService:
         if not re.search(r"\b(?:transparent|translucent|clear)\b", name, re.IGNORECASE):
             return (False, False)
         remaining = re.sub(
-            r"\b(?:transparent|translucent|clear|matte|matt|silk|glossy|gloss|satin|metallic|metal|sparkle|marble|glow|filament)\b",
+            r"\b(?:transparent|translucent|clear|matte|matt|silk|glossy|gloss|satin|metallic|metal|sparkle|marble|glow|filament)\b",  # noqa: E501
             " ",
             name,
             flags=re.IGNORECASE,

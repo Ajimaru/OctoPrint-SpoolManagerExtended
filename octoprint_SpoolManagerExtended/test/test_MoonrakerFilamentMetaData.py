@@ -13,7 +13,8 @@
 # Upstream bug: https://github.com/OctoPrint/OctoPrint-MoonrakerConnector/issues/4
 # If it gets fixed, these tests go away together with _getFilamentFromMoonraker().
 #
-# Run with:  .venv/bin/python -m pytest octoprint_SpoolManagerExtended/test/test_MoonrakerFilamentMetaData.py -v
+# Run with:  .venv/bin/python -m pytest
+# octoprint_SpoolManagerExtended/test/test_MoonrakerFilamentMetaData.py -v
 
 import logging
 import unittest

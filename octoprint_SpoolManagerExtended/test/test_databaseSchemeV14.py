@@ -1,9 +1,10 @@
-# Tests for the 13 -> 14 migration (rfidTagKeySource). Same approach as test_databaseSchemeV12:
-# a real in-memory SQLite database, because the property under test is what ALTER TABLE does.
-# The idempotency test matters most - several OctoPrint instances share one external database
-# and each runs the migration in turn.
+# Tests for the 13 -> 14 migration (rfidTagKeySource). Same approach as
+# test_databaseSchemeV12: a real in-memory SQLite database, because the property under
+# test is what ALTER TABLE does. The idempotency test matters most - several OctoPrint
+# instances share one external database and each runs the migration in turn.
 #
-# Run with:  .venv/bin/python -m pytest octoprint_SpoolManagerExtended/test/test_databaseSchemeV14.py
+# Run with:  .venv/bin/python -m pytest
+# octoprint_SpoolManagerExtended/test/test_databaseSchemeV14.py
 
 import logging
 import unittest

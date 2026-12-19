@@ -2,7 +2,8 @@
 # discovery, on top of the shared mqttcore. Topics and unique ids must stay as they
 # were, so existing Home Assistant entities keep their history.
 #
-# Run with:  .venv/bin/python -m pytest octoprint_SpoolManagerExtended/test/test_MqttManager.py -v
+# Run with:  .venv/bin/python -m pytest
+# octoprint_SpoolManagerExtended/test/test_MqttManager.py -v
 
 import json
 import logging
@@ -29,7 +30,9 @@ class FakeSettings:
             SettingsKeys.SETTINGS_KEY_MQTT_ENABLED: True,
             SettingsKeys.SETTINGS_KEY_MQTT_DISCOVERY_ENABLED: True,
             SettingsKeys.SETTINGS_KEY_MQTT_DISCOVERY_PREFIX: "homeassistant",
-            SettingsKeys.SETTINGS_KEY_MQTT_TOPIC_BASE: "octoprint/plugin/SpoolManagerExtended",
+            SettingsKeys.SETTINGS_KEY_MQTT_TOPIC_BASE: (
+                "octoprint/plugin/SpoolManagerExtended"
+            ),
             SettingsKeys.SETTINGS_KEY_MQTT_INSTANCE_NAME: "Printer 1",
             SettingsKeys.SETTINGS_KEY_MQTT_RETAIN: True,
             SettingsKeys.SETTINGS_KEY_MQTT_APPEND_INSTANCE: True,

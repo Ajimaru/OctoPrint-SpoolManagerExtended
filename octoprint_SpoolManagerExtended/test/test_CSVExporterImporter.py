@@ -12,8 +12,10 @@
 #
 # print("START IMPORT")
 # errorCollection = list()
-# csvFile4Import = "/Users/o0632/0_Projekte/3DDruck/OctoPrint/OctoPrint-PrintJobHistory/testdata/sample.csv"
-# result = parseCSV(csvFile4Import, updateParsingStatus,  errorCollection, testLogger, deleteAfterParsing=False)
+# csvFile4Import =
+#     "/Users/o0632/0_Projekte/3DDruck/OctoPrint/OctoPrint-PrintJobHistory/testdata/sample.csv"  # noqa: E501
+# result = parseCSV(csvFile4Import, updateParsingStatus,  errorCollection, testLogger,
+#     deleteAfterParsing=False)
 # print(errorCollection)
 # print("END IMPORT")
 

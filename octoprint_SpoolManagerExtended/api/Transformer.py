@@ -51,7 +51,8 @@ def transformSpoolModelToDict(spoolModel):
     spoolAsDict["lastUse"] = StringUtils.formatDateTime(spoolModel.lastUse)
     spoolAsDict["purchasedOn"] = StringUtils.formatDateTime(spoolModel.purchasedOn)
 
-    # Rendered as HTML in the browser; notes stored before cleaning existed are cleaned here.
+    # Rendered as HTML in the browser; notes stored before cleaning existed are cleaned
+    # here.
     spoolAsDict["noteHtml"] = sanitizeNoteHtml(spoolModel.noteHtml)
 
     spoolAsDict["created"] = StringUtils.formatDateTime(spoolModel.created)
@@ -67,7 +68,8 @@ def transformSpoolModelToDict(spoolModel):
     spoolAsDict["remainingPercentage"] = StringUtils.formatFloat(remainingPercentage)
     spoolAsDict["usedPercentage"] = StringUtils.formatFloat(usedPercentage)
 
-    # Decimal and date time needs to be converted. ATTENTION original fields will be modified
+    # Decimal and date time needs to be converted. ATTENTION original fields will be
+    # modified
     spoolAsDict["totalWeight"] = StringUtils.formatFloat(spoolModel.totalWeight)
     spoolAsDict["spoolWeight"] = StringUtils.formatFloat(spoolModel.spoolWeight)
     spoolAsDict["usedWeight"] = StringUtils.formatFloat(spoolModel.usedWeight)
@@ -84,11 +86,14 @@ def transformSpoolModelToDict(spoolModel):
     )
     spoolAsDict["usedLengthPercentage"] = StringUtils.formatInt(usedLengthPercentage)
 
-    # spoolAsDict["temperature"] = StringUtils.formatSave("{:.02f}", spoolAsDict["temperature"], "")
-    # spoolAsDict["weight"] = StringUtils.formatSave("{:.02f}", spoolAsDict["weight"], "")
-    # spoolAsDict["remainingWeight"] = StringUtils.formatSave("{:.02f}", spoolAsDict["remainingWeight"], "")
-    # spoolAsDict["usedLength"] = StringUtils.formatSave("{:.02f}", spoolAsDict["usedLength"], "")
-    # spoolAsDict["usedLength"] = StringUtils.formatSave("{:.02f}", spoolAsDict["usedLength"], "")
+    # spoolAsDict["temperature"] = StringUtils.formatSave("{:.02f}",
+    # spoolAsDict["temperature"], "") spoolAsDict["weight"] =
+    # StringUtils.formatSave("{:.02f}", spoolAsDict["weight"], "")
+    # spoolAsDict["remainingWeight"] = StringUtils.formatSave("{:.02f}",
+    # spoolAsDict["remainingWeight"], "") spoolAsDict["usedLength"] =
+    # StringUtils.formatSave("{:.02f}", spoolAsDict["usedLength"], "")
+    # spoolAsDict["usedLength"] = StringUtils.formatSave("{:.02f}",
+    # spoolAsDict["usedLength"], "")
 
     return spoolAsDict
 

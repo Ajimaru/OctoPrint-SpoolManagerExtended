@@ -9,7 +9,8 @@ import re
 from functools import lru_cache
 
 ALLOWED_TAGS = ("p", "br", "strong", "em", "u", "s", "a", "ul", "ol", "li", "span")
-# Quill marks list items, alignment and indentation with these; its list marker is an empty span.
+# Quill marks list items, alignment and indentation with these; its list marker is an
+# empty span.
 _ATTRIBUTES = {
     "a": ("href", "target", "rel"),
     "span": ("style", "class"),

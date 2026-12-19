@@ -54,7 +54,7 @@ class FilamentDatabaseServiceTest(unittest.TestCase):
 
     def test_status_uses_requested_ttl_for_next_refresh(self):
         response = FakeResponse(
-            b'[{"manufacturer":"Maker","material":"PLA","name":"Blue","extruder_temp":210,"bed_temp":60}]'
+            b'[{"manufacturer":"Maker","material":"PLA","name":"Blue","extruder_temp":210,"bed_temp":60}]'  # noqa: E501
         )
         session = FakeSession(response)
         self.service._http_session = session
@@ -70,7 +70,7 @@ class FilamentDatabaseServiceTest(unittest.TestCase):
 
     def test_retry_on_transient_network_error_then_success(self):
         response = FakeResponse(
-            b'[{"manufacturer":"Maker","material":"PLA","name":"Blue","extruder_temp":210,"bed_temp":60}]'
+            b'[{"manufacturer":"Maker","material":"PLA","name":"Blue","extruder_temp":210,"bed_temp":60}]'  # noqa: E501
         )
         session = FakeSession([requests.ConnectionError("network"), response])
         sleeps = []
@@ -169,7 +169,7 @@ class FilamentDatabaseServiceTest(unittest.TestCase):
 
     def test_fetch_writes_cache_and_reuses_it_before_refresh_slot(self):
         response = FakeResponse(
-            b'[{"manufacturer":"Maker","material":"PLA","name":"Blue","extruder_temp":210,"bed_temp":60}]'
+            b'[{"manufacturer":"Maker","material":"PLA","name":"Blue","extruder_temp":210,"bed_temp":60}]'  # noqa: E501
         )
         session = FakeSession(response)
         self.service._http_session = session

@@ -13,7 +13,8 @@
 # metadata reading only reaches the dialog if this endpoint forwards it. It did not, and
 # the parser-level tests all passed regardless - observed on a Bambu instance.
 #
-# Run with:  .venv/bin/python -m pytest octoprint_SpoolManagerExtended/test/test_UnslicedJobFileResponse.py -v
+# Run with:  .venv/bin/python -m pytest
+# octoprint_SpoolManagerExtended/test/test_UnslicedJobFileResponse.py -v
 
 import logging
 import unittest

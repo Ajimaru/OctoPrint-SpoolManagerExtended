@@ -1,0 +1,5 @@
+# Mirrors ruff.toml, so editors running flake8 report what CI enforces.
+[flake8]
+max-line-length = 90
+extend-ignore = E203,E231,E265,E266,E402,E701,E704,E711,E712,E731,E741,W503,W605
+extend-exclude = vendor,3rdPartySoftware,archive,.venv,venv,build

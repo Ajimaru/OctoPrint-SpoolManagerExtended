@@ -28,8 +28,8 @@ def _stripComment(line):
 class TeeStream(io.RawIOBase):
     """
     Passes a stream through unchanged and writes a copy of everything read from it to
-    `copyFile`. `onEnd(complete)` is called exactly once: with True when the source ran dry,
-    with False when the stream was closed before that.
+    `copyFile`. `onEnd(complete)` is called exactly once: with True when the source ran
+    dry, with False when the stream was closed before that.
     """
 
     def __init__(self, source, copyFile, onEnd):
@@ -74,10 +74,10 @@ class PrinterUploadAnalysis:
     """
     Remembers the filament usage of gcode files uploaded to a printer's own storage, for
     printers that cannot hand such a file back later - a serial printer's SD card: the
-    serial connector has no download for it. The upload passes through OctoPrint, so a copy
-    is taken on the way in (wrapUpload), run through the odometer in the background once
-    FILE_ADDED says the file went to printer storage (onFileAdded), and the result is kept
-    per file on the printer (filamentFor), across restarts.
+    serial connector has no download for it. The upload passes through OctoPrint, so a
+    copy is taken on the way in (wrapUpload), run through the odometer in the background
+    once FILE_ADDED says the file went to printer storage (onFileAdded), and the result is
+    kept per file on the printer (filamentFor), across restarts.
 
     The copy is compared with nothing on the printer later: OctoPrint strips comments from
     every line it streams to an SD card (serial_comm's process_gcode_line), so the file
@@ -127,7 +127,7 @@ class PrinterUploadAnalysis:
         # files on the printer (lower case) whose copy is in the odometer right now
         self._analysing = set()
 
-    ############################################################################ upload side
+    ########################################################################## upload side
 
     def wrapUpload(self, path, fileObject):
         """
@@ -302,8 +302,8 @@ class PrinterUploadAnalysis:
             if 0.0 <= lineEnd <= self.MAX_LINE_END_BYTES:
                 return lineEnd
             self._logger.debug(
-                "file size on the printer (%s) does not fit the analysed file, assuming %d-byte line ends"
-                % (fileSizeOnPrinter, self.DEFAULT_LINE_END_BYTES)
+                "file size on the printer (%s) does not fit the analysed file, assuming "
+                "%d-byte line ends" % (fileSizeOnPrinter, self.DEFAULT_LINE_END_BYTES)
             )
         return self.DEFAULT_LINE_END_BYTES
 

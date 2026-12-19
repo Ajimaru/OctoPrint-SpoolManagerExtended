@@ -114,32 +114,36 @@ class SpoolmanagerPlugin(
         self._printerFileLocksGuard = threading.Lock()
         # set while the selected job is an unsliced project file: (path, slicedSibling)
         self._unslicedJobFile = None
-        # cache for per-tool filament usage read from Moonraker: (host, port, path) -> (filament,)
+        # cache for per-tool filament usage read from Moonraker: (host, port, path) ->
+        # (filament,)
         self._moonrakerFilamentCache = {}
-        # guards against booking the sliced usage twice (connectors may fire PRINT_DONE multiple times)
+        # guards against booking the sliced usage twice (connectors may fire PRINT_DONE
+        # multiple times)
         self._slicedUsageAlreadyBooked = False
-        # own wall clock per print job - connectors may report time=0.0 in the PRINT_DONE payload
+        # own wall clock per print job - connectors may report time=0.0 in the PRINT_DONE
+        # payload
         self._printJobStartedTimestamp = None
-        # from PRINT_STARTED to the job's end event, and whether the printer did anything else
-        # than print since then - see _isRunningPrintJobStartedAgain()
+        # from PRINT_STARTED to the job's end event, and whether the printer did anything
+        # else than print since then - see _isRunningPrintJobStartedAgain()
         self._printJobRunning = False
         self._printerWasIdle = False
         # the printer's pause as its state tells it, with the progress at that moment -
         # see _notePrinterState()
         self._printerPaused = False
         self._pausedProgress = None
-        # snapshot of the last booked print job's usage, taken before the odometer reset so
-        # external consumers (e.g. PrintJobHistoryExtended) can read it race-free; see
+        # snapshot of the last booked print job's usage, taken before the odometer reset
+        # so external consumers (e.g. PrintJobHistoryExtended) can read it race-free; see
         # api_getLastPrintJobUsage()
         self._lastPrintJobUsage = None
         # the job's file as of its start - a connector may have cleared the current job by
         # the time the job's end is booked; see _printJobFileLocation()
         self._printJobStartFileLocation = (None, None)
-        # how much of Klipper's own filament count for this job is booked already, so an end
-        # event that arrives twice books the count once; see _moonrakerUsagePerTool()
+        # how much of Klipper's own filament count for this job is booked already, so an
+        # end event that arrives twice books the count once; see _moonrakerUsagePerTool()
         self._moonrakerUsageBooked = 0.0
         # where the printer was in its SD file when this job ended, and that file's size
-        # on the card - for a job the printer prints by itself; see _sdPositionUsagePerTool()
+        # on the card - for a job the printer prints by itself; see
+        # _sdPositionUsagePerTool()
         self._printJobEndFilePosition = (None, None)
         self._sdPositionUsageBooked = False
         # how far the job got (0.0-1.0) when it ended, as the printer reported it - for a
@@ -151,7 +155,8 @@ class SpoolmanagerPlugin(
         # mid-print; see on_receivedGCodeHook()
         self._lastSdStatusReport = (None, None)
         # set once this job's end has been reported with print_job_usage_booked, so a
-        # repeated end event that books nothing does not replace that report with an empty one
+        # repeated end event that books nothing does not replace that report with an empty
+        # one
         self._printJobUsageReported = False
         # every booking of the current job, per tool, in order. A pause or a mid-print
         # spool change books and resets the odometer, so the job's end alone only sees
@@ -299,9 +304,11 @@ class SpoolmanagerPlugin(
             uri = "file:%s?mode=ro" % pathname2url(databaseFile)
             connection = sqlite3.connect(uri, uri=True)
             try:
-                # regular spools store NULL in isTemplate, not False - see loadSpoolByCode()
+                # regular spools store NULL in isTemplate, not False - see
+                # loadSpoolByCode()
                 preview["spoolCount"] = connection.execute(
-                    "SELECT COUNT(*) FROM spo_spoolmodel WHERE isTemplate IS NULL OR isTemplate = 0"
+                    "SELECT COUNT(*) FROM spo_spoolmodel WHERE isTemplate IS NULL OR "
+                    "isTemplate = 0"
                 ).fetchone()[0]
                 preview["templateCount"] = connection.execute(
                     "SELECT COUNT(*) FROM spo_spoolmodel WHERE isTemplate = 1"
@@ -580,7 +587,8 @@ class SpoolmanagerPlugin(
             self._writeUndoRecord("database", replacedFiles, previousSettings)
 
         # The migrated database predates this plugin's scheme version, so an upgrade is
-        # the expected next step - reported so the UI can say so instead of looking broken.
+        # the expected next step - reported so the UI can say so instead of looking
+        # broken.
         schemeUpgradeNeeded = False
         try:
             if databaseIsSelected:
@@ -831,14 +839,13 @@ class SpoolmanagerPlugin(
             "restoredSettings": restoredSettings,
         }
 
-    ################################################################################################### public functions
+    ##################################################################### public functions
 
     def checkRemainingFilament(self, forToolIndex=None, shouldWarn=True):
         """
-        Checks if all spools or single spool includes enough filament
-        :param forToolIndex check only for the provided toolIndex
-        :return: see
-        @param shouldWarn: can be set to 'False' if warnings should not be sent to the user
+        Checks if all spools or single spool includes enough filament :param forToolIndex
+        check only for the provided toolIndex :return: see @param shouldWarn: can be set
+        to 'False' if warnings should not be sent to the user
         """
         shouldWarn = shouldWarn and self._settings.get_boolean(
             [SettingsKeys.SETTINGS_KEY_WARN_IF_FILAMENT_NOT_ENOUGH]
@@ -930,7 +937,7 @@ class SpoolmanagerPlugin(
         if len(offset_dict) != 0:
             self._printer.set_temperature_offset(offset_dict)
 
-    ################################################################################################## private functions
+    #################################################################### private functions
 
     def _sendDataToClient(self, payloadDict):
         self._plugin_manager.send_plugin_message(self._identifier, payloadDict)
@@ -949,8 +956,9 @@ class SpoolmanagerPlugin(
 
     def _sendPayload2EventBus(self, eventKey, eventPayload):
 
-        # Must match what OctoPrint derives from the identifier for register_custom_events,
-        # otherwise the events fired here are not the ones registered on the event bus.
+        # Must match what OctoPrint derives from the identifier for
+        # register_custom_events, otherwise the events fired here are not the ones
+        # registered on the event bus.
         eventName = "plugin_" + self._identifier.lower() + "_" + eventKey
         self._logger.info(
             "Send Event '"
@@ -1163,7 +1171,8 @@ class SpoolmanagerPlugin(
 
     def _parseFilamentLengthsFromBambu3mf(self, fileOrPath, plate=1):
         # bambu-studio/orca .gcode.3mf containers carry the sliced filament usage in
-        # Metadata/slice_info.config: <plate><filament id="1" used_m="1.03" used_g="3.08"/></plate>
+        # Metadata/slice_info.config: <plate><filament id="1" used_m="1.03"
+        # used_g="3.08"/></plate>
         try:
             with zipfile.ZipFile(fileOrPath) as zipFile:
                 sliceInfoName = None
@@ -1232,7 +1241,8 @@ class SpoolmanagerPlugin(
         return next(root.iter("plate"), None) is None
 
     def _findSlicedCompanionFile(self, connection, path):
-        """Name of the sliced sibling of an unsliced project file, if one is on storage."""
+        """Name of the sliced sibling of an unsliced project file, if one is on
+        storage."""
         if not path.lower().endswith(".3mf") or path.lower().endswith(".gcode.3mf"):
             return None
         candidate = path[: -len(".3mf")] + ".gcode.3mf"
@@ -1289,7 +1299,8 @@ class SpoolmanagerPlugin(
             basename = path.rsplit("/", 1)[-1]
             if basename != path:
                 candidates.append((FileDestinations.LOCAL, basename))
-            # bambu uploads may wrap gcode into a 3mf container ("X.gcode" -> "X.gcode.3mf")
+            # bambu uploads may wrap gcode into a 3mf container ("X.gcode" ->
+            # "X.gcode.3mf")
             if basename.endswith(".3mf"):
                 candidates.append((FileDestinations.LOCAL, basename[: -len(".3mf")]))
 
@@ -1314,8 +1325,8 @@ class SpoolmanagerPlugin(
                     )
                 return analysis["filament"]
 
-        # no analysis metadata anywhere: read the sliced usage out of a local copy -
-        # from the 3mf container's slice_info.config, or from plain gcode's footer comments
+        # no analysis metadata anywhere: read the sliced usage out of a local copy - from
+        # the 3mf container's slice_info.config, or from plain gcode's footer comments
         for candidateOrigin, candidatePath in candidates:
             if candidateOrigin != FileDestinations.LOCAL:
                 continue
@@ -1344,14 +1355,14 @@ class SpoolmanagerPlugin(
         """
         Per-tool filament usage for a printer-storage job, read straight from Moonraker.
 
-        OctoPrint-MoonrakerConnector maps a job's filament usage onto tool0 unconditionally
-        (`connector.py: {"tool0": AnalysisFilamentUse(length=f.filament_total)}`) and never
-        reads Moonraker's per-extruder breakdown - its InternalFile only carries
-        `filament_total`. On a multi-tool printer every job therefore looks like it prints
-        from tool 0: an Orca job sliced for the Snapmaker U1's slot 4 emits `T3` and
-        `filament used [mm] = 0.00, 0.00, 0.00, 21872.80`, yet arrives here as
-        `{"tool0": 21872.8}` - so the spool selected for tool 3 reads as "not selected"
-        while tool 0 reads as "in use".
+        OctoPrint-MoonrakerConnector maps a job's filament usage onto tool0
+        unconditionally (`connector.py: {"tool0":
+        AnalysisFilamentUse(length=f.filament_total)}`) and never reads Moonraker's
+        per-extruder breakdown - its InternalFile only carries `filament_total`. On a
+        multi-tool printer every job therefore looks like it prints from tool 0: an Orca
+        job sliced for the Snapmaker U1's slot 4 emits `T3` and `filament used [mm] =
+        0.00, 0.00, 0.00, 21872.80`, yet arrives here as `{"tool0": 21872.8}` - so the
+        spool selected for tool 3 reads as "not selected" while tool 0 reads as "in use".
 
         Moonraker itself has the split all along, as `filament_used_mm` in the file
         metadata, so fetch it from there. Returns None whenever anything is missing or
@@ -1380,7 +1391,8 @@ class SpoolmanagerPlugin(
 
         # The request itself always runs - it is a local call and it is what detects a
         # re-slice. Cached is only the parsed result, keyed by the file's identity so
-        # re-slicing to the same name invalidates the entry instead of serving stale tools.
+        # re-slicing to the same name invalidates the entry instead of serving stale
+        # tools.
         cacheKey = (connectorParams["host"], connectorParams["port"], path)
         fingerprint = (result.get("modified"), result.get("size"))
         cached = self._moonrakerFilamentCache.get(cacheKey)
@@ -1504,7 +1516,8 @@ class SpoolmanagerPlugin(
 
         cacheKey = (path, plate)
         # a caller that comes while the same file is being read waits for that read and
-        # then finds its result in the cache, instead of downloading the file a second time
+        # then finds its result in the cache, instead of downloading the file a second
+        # time
         with self._printerFileLock(cacheKey):
             return self._readPrinterFileFilament(
                 connection, path, plate, cacheKey, fingerprint, fileSize
@@ -1561,7 +1574,8 @@ class SpoolmanagerPlugin(
                         self._findSlicedCompanionFile(connection, path),
                     )
                     self._logger.warning(
-                        "job file 'printer:%s' carries no sliced data (project file, not a "
+                        "job file 'printer:%s' carries no sliced data (project file, not "
+                        "a "
                         "sliced job)%s"
                         % (
                             path,
@@ -1586,8 +1600,8 @@ class SpoolmanagerPlugin(
         )
         if filament is not None:
             self._logger.info(
-                "filament usage for job 'printer:%s' parsed from downloaded file (plate %s): %s"
-                % (path, plate, {t: d["length"] for t, d in filament.items()})
+                "filament usage for job 'printer:%s' parsed from downloaded file (plate "
+                "%s): %s" % (path, plate, {t: d["length"] for t, d in filament.items()})
             )
         return filament
 
@@ -1619,13 +1633,13 @@ class SpoolmanagerPlugin(
                 # uploaded copy's analysis - so the selection checks find nothing yet.
                 # That is not missing metadata, it is on its way.
                 self._logger.debug(
-                    "filament usage of 'printer:%s' is still being analysed from the upload"
-                    % path
+                    "filament usage of 'printer:%s' is still being analysed from the "
+                    "upload" % path
                 )
                 return False
             self._logger.warning(
-                "calculating filament aborted because filament analysis metadata was missing for '%s:%s'"
-                % (origin, path)
+                "calculating filament aborted because filament analysis metadata was "
+                "missing for '%s:%s'" % (origin, path)
             )
             return False
 
@@ -1732,7 +1746,8 @@ class SpoolmanagerPlugin(
                             self._sendMessageToClient(
                                 "warning",
                                 "Filament prediction not possible!",
-                                "One of the needed fields are not a number in Spool '%s' (in tool %d): %s"
+                                "One of the needed fields are not a number in Spool '%s' "
+                                "(in tool %d): %s"
                                 % (
                                     selectedSpool.displayName,
                                     toolIndex,
@@ -1741,7 +1756,8 @@ class SpoolmanagerPlugin(
                             )
                         someAttributesMissing = True
                     else:
-                        # Benötigtes Gewicht = gewicht(geplante länge, durchmesser, dichte)
+                        # Benötigtes Gewicht = gewicht(geplante länge, durchmesser,
+                        # dichte)
                         requiredWeight = self._calculateWeight(
                             filamentLength, diameter, density
                         )
@@ -1783,7 +1799,8 @@ class SpoolmanagerPlugin(
                                 self._sendMessageToClient(
                                     "warning",
                                     "Filament not enough!",
-                                    "Required on tool %d: %dg, available from Spool '%s': '%dg'"
+                                    "Required on tool %d: %dg, available from Spool "
+                                    "'%s': '%dg'"
                                     % (
                                         toolIndex,
                                         requiredWeight,
@@ -1926,9 +1943,9 @@ class SpoolmanagerPlugin(
     def _notePrinterState(self, stateId):
         """
         Follows a pause by the printer's state, which every connector reports, while some
-        (bambu) send no PRINT_PAUSED - and no end event at all for a print that is canceled
-        during a pause. Such a print is booked here: any other connector goes through
-        CANCELLING and reports the end before the printer is OPERATIONAL again.
+        (bambu) send no PRINT_PAUSED - and no end event at all for a print that is
+        canceled during a pause. Such a print is booked here: any other connector goes
+        through CANCELLING and reports the end before the printer is OPERATIONAL again.
         """
         wasPaused = self._printerPaused
         self._printerPaused = stateId == "PAUSED"
@@ -1944,8 +1961,9 @@ class SpoolmanagerPlugin(
             self._on_printJobFinished("canceled", {"progress": self._pausedProgress})
 
     def _printJobFileLocation(self):
-        # The job being booked: the current one while the printer still reports it, else the
-        # one this job started with - a connector may clear the job before its end event.
+        # The job being booked: the current one while the printer still reports it, else
+        # the one this job started with - a connector may clear the job before its end
+        # event.
         origin, path = self._getCurrentJobFileLocation()
         if origin is not None and path is not None:
             return origin, path
@@ -1977,9 +1995,10 @@ class SpoolmanagerPlugin(
         the job under, see _moonrakerJobFilename().
 
         Such jobs stream nothing through OctoPrint, so the odometer stays at 0. The sliced
-        length stood in for it, but only for a successful job: a canceled or failed one was
-        booked as nothing at all, however much it had extruded. Klipper counts every job up
-        to its end, whichever end that is, and holds the count until the next job starts.
+        length stood in for it, but only for a successful job: a canceled or failed one
+        was booked as nothing at all, however much it had extruded. Klipper counts every
+        job up to its end, whichever end that is, and holds the count until the next job
+        starts.
 
         The count has to be final and this job's: print_stats must report a finished state
         and this job's file, or the value belongs to the previous or the next job.
@@ -1999,8 +2018,8 @@ class SpoolmanagerPlugin(
             return None
         if printStats.get("filename") != path:
             self._logger.info(
-                "Moonraker reports '%s', not this job's '%s' - its filament count is not used"
-                % (printStats.get("filename"), path)
+                "Moonraker reports '%s', not this job's '%s' - its filament count is not "
+                "used" % (printStats.get("filename"), path)
             )
             return None
         if printStats.get("state") not in self.MOONRAKER_FINISHED_PRINT_STATES:
@@ -2044,16 +2063,17 @@ class SpoolmanagerPlugin(
 
     def _moonrakerUsagePerTool(self):
         """
-        What Klipper counted for the ending job and is not booked yet, split onto the tools:
-        (filamentUsed, {toolIndex: length}, source) - or None, which leaves the odometer and
-        the sliced fallback in charge.
+        What Klipper counted for the ending job and is not booked yet, split onto the
+        tools:
+        (filamentUsed, {toolIndex: length}, source) - or None, which leaves the odometer
+        and the sliced fallback in charge.
 
-        Klipper keeps one count for the whole job and none per extruder, so the split follows
-        the sliced shares: exact for a job on a single tool ("moonraker"), an estimate
-        otherwise ("moonrakerEstimated").
+        Klipper keeps one count for the whole job and none per extruder, so the split
+        follows the sliced shares: exact for a job on a single tool ("moonraker"), an
+        estimate otherwise ("moonrakerEstimated").
 
-        A job from OctoPrint's own storage is counted the same way: the connector hands the
-        file to Klipper whole, so the odometer counts nothing for it either.
+        A job from OctoPrint's own storage is counted the same way: the connector hands
+        the file to Klipper whole, so the odometer counts nothing for it either.
         """
         origin, path = self._printJobFileLocation()
         klipperFilename = self._moonrakerJobFilename(origin, path)
@@ -2150,7 +2170,8 @@ class SpoolmanagerPlugin(
             return None
         split = {int(toolName[4:]): data["length"] for toolName, data in usage.items()}
         self._logger.info(
-            "job 'printer:%s' ended at byte %s of %s, booking the extrusion sliced up to there (sdPositionEstimated): %s"
+            "job 'printer:%s' ended at byte %s of %s, booking the extrusion sliced up to "
+            "there (sdPositionEstimated): %s"
             % (
                 path,
                 filePosition,
@@ -2220,7 +2241,8 @@ class SpoolmanagerPlugin(
         if not split:
             return None
         self._logger.info(
-            "job '%s:%s' ended at %.1f%%, booking that share of its sliced usage (progressEstimated): %s"
+            "job '%s:%s' ended at %.1f%%, booking that share of its sliced usage "
+            "(progressEstimated): %s"
             % (
                 origin,
                 path,
@@ -2236,8 +2258,8 @@ class SpoolmanagerPlugin(
 
         A printer lists all of its tools and a job mostly uses only some of them - on a
         four-tool printer, a job on tool 3 left three of these behind at every end. Only a
-        tool the job put filament through is worth a warning: that usage has no spool to go
-        to and is lost.
+        tool the job put filament through is worth a warning: that usage has no spool to
+        go to and is lost.
         """
         try:
             extrudedLength = self.myFilamentOdometer.getExtrusionAmount()[toolIndex]
@@ -2288,15 +2310,16 @@ class SpoolmanagerPlugin(
             printDuration is None
             or printDuration >= self.MINIMUM_PRINT_DURATION_FOR_SLICED_USAGE
         )
-        # Klipper's own count of a job on a Moonraker printer, read once at
-        # the job's end, whichever end it is - see _moonrakerUsagePerTool(). The same guard
-        # against a spurious end event applies as to the sliced fallback below.
+        # Klipper's own count of a job on a Moonraker printer, read once at the job's end,
+        # whichever end it is - see _moonrakerUsagePerTool(). The same guard against a
+        # spurious end event applies as to the sliced fallback below.
         moonrakerUsage = None
         if printStatus in ("success", "failed", "canceled") and slicedUsagePlausible:
             try:
                 moonrakerUsage = self._moonrakerUsagePerTool()
             except Exception:
-                # must not cost the booking itself - odometer and sliced fallback still work
+                # must not cost the booking itself - odometer and sliced fallback still
+                # work
                 self._logger.exception("Reading Klipper's filament count failed")
         # A serial printer's SD job that ended early: the same guard, and only where
         # Klipper has nothing to say - see _sdPositionUsagePerTool(). A finished one
@@ -2335,9 +2358,9 @@ class SpoolmanagerPlugin(
             None,
         )
         # per-tool snapshot for api_getLastPrintJobUsage(), taken here because it's the
-        # last point where the odometer still holds this job's data - reset_extruded_length()
-        # below wipes it, and a second plugin's PRINT_DONE handler may run before or after
-        # ours with no defined order
+        # last point where the odometer still holds this job's data -
+        # reset_extruded_length() below wipes it, and a second plugin's PRINT_DONE handler
+        # may run before or after ours with no defined order
         toolSnapshots = []
         selectedSpools = self.loadSelectedSpools()
         # which tools the job is sliced for - only needed to tell whether a tool without a
@@ -2404,8 +2427,8 @@ class SpoolmanagerPlugin(
                     slicedUsageBooked = True
                     usageSource = "slicedMetaData"
                     self._logger.info(
-                        "Tool %d: no extrusion tracked by odometer, using sliced filament usage of %.1fmm instead"
-                        % (toolIndex, slicedLength)
+                        "Tool %d: no extrusion tracked by odometer, using sliced "
+                        "filament usage of %.1fmm instead" % (toolIndex, slicedLength)
                     )
 
             if currentExtrusionLength is None:
@@ -2437,8 +2460,8 @@ class SpoolmanagerPlugin(
             usedWeight = None
             if diameter is None or density is None:
                 self._logger.warning(
-                    "Tool %d: Could not update spool weight, because diameter or density not set in spool '%s'"
-                    % (toolIndex, spoolModel.displayName)
+                    "Tool %d: Could not update spool weight, because diameter or density "
+                    "not set in spool '%s'" % (toolIndex, spoolModel.displayName)
                 )
             else:
                 usedWeight = self._calculateWeight(
@@ -2483,11 +2506,12 @@ class SpoolmanagerPlugin(
             self._databaseManager.saveSpool(spoolModel)
             self._recordJobUsage(toolSnapshot)
 
-            # the usage values are carried in the event as well, so a consumer does not have
-            # to poll api_getLastPrintJobUsage() - that snapshot is only written after this
-            # loop, and another plugin's PRINT_DONE handler may read it before we get there.
-            # printStatus is None when this commit comes from a mid-print spool change
-            # (selectSpool with commitCurrentSpoolValues) rather than from the end of a job.
+            # the usage values are carried in the event as well, so a consumer does not
+            # have to poll api_getLastPrintJobUsage() - that snapshot is only written
+            # after this loop, and another plugin's PRINT_DONE handler may read it before
+            # we get there. printStatus is None when this commit comes from a mid-print
+            # spool change (selectSpool with commitCurrentSpoolValues) rather than from
+            # the end of a job.
             eventPayload = {
                 "toolId": toolIndex,
                 "databaseId": spoolModel.databaseId,
@@ -2544,9 +2568,10 @@ class SpoolmanagerPlugin(
                 "tools": reportTools,
                 "job": self._printJobIdentity(),
             }
-            # One report per job end, sent once the snapshot exists - also when nothing was
-            # booked. A consumer can wait for it instead of reading api_getLastPrintJobUsage()
-            # from its own end-of-job handler, which OctoPrint may well run before this one.
+            # One report per job end, sent once the snapshot exists - also when nothing
+            # was booked. A consumer can wait for it instead of reading
+            # api_getLastPrintJobUsage() from its own end-of-job handler, which OctoPrint
+            # may well run before this one.
             self._sendPayload2EventBus(
                 EventBusKeys.EVENT_BUS_PRINT_JOB_USAGE_BOOKED,
                 copy.deepcopy(self._lastPrintJobUsage),
@@ -2554,11 +2579,13 @@ class SpoolmanagerPlugin(
             self._printJobUsageReported = True
         elif printStatus in ("success", "failed", "canceled"):
             self._logger.info(
-                "end of this job reported again, but nothing new to book - the earlier report stands"
+                "end of this job reported again, but nothing new to book - the earlier "
+                "report stands"
             )
 
         # the snapshot above must be taken before this reset - it discards the odometer's
-        # per-tool data that a second plugin's own PRINT_DONE handler could otherwise race us for
+        # per-tool data that a second plugin's own PRINT_DONE handler could otherwise race
+        # us for
         self.myFilamentOdometer.reset_extruded_length()
 
         if slicedUsageBooked:
@@ -2590,8 +2617,8 @@ class SpoolmanagerPlugin(
 
     def _jobUsageReportTools(self, toolSnapshots):
         # The per-tool entries of a job usage report: what the whole job booked on each
-        # tool, not just its end. One entry per tool index - a consumer keys them by tool -
-        # and None for a tool that booked nothing and has no spool.
+        # tool, not just its end. One entry per tool index - a consumer keys them by tool
+        # - and None for a tool that booked nothing and has no spool.
         toolCount = max(
             [len(toolSnapshots)]
             + [toolIndex + 1 for toolIndex in self._printJobUsagePerTool]
@@ -2625,7 +2652,8 @@ class SpoolmanagerPlugin(
                 for key in ("databaseId", "spoolName", "vendor", "material"):
                     spool[key] = booking[key]
                 spool["usedLength"] += booking["usedLength"]
-                # unknown stays unknown - a sum missing one of its parts would look complete
+                # unknown stays unknown - a sum missing one of its parts would look
+                # complete
                 for key in ("usedWeight", "usedCost"):
                     if spool[key] is None or booking[key] is None:
                         spool[key] = None
@@ -2667,8 +2695,8 @@ class SpoolmanagerPlugin(
         # elsewhere, books what it always books - "finished" was simply wrong there.
         if printStatus == "success":
             self._logger.info(
-                "print 'finished' after only %.1fs - sliced filament usage will not be booked (spurious event?)"
-                % printDuration
+                "print 'finished' after only %.1fs - sliced filament usage will not be "
+                "booked (spurious event?)" % printDuration
             )
         elif printStatus in ("failed", "canceled") and self._isMoonrakerConnection():
             self._logger.info(
@@ -2792,7 +2820,7 @@ class SpoolmanagerPlugin(
 
     pass
 
-    ######################################################################################### PUBLIC IMPLEMENTATION API
+    ############################################################ PUBLIC IMPLEMENTATION API
     def api_getSelectedSpoolInformations(self):
         """
         Returns the current extruded filament for each tool
@@ -2834,11 +2862,12 @@ class SpoolmanagerPlugin(
     def api_getLastPrintJobUsage(self):
         """
         Returns a per-tool filament usage/cost snapshot of the most recently booked print
-        job (success, failed or canceled - never a pause), taken inside commitOdometerData()
-        before the odometer reset. Covers both odometer-tracked and sliced-metadata-fallback
-        usage, so external consumers don't lose usage to either the odometer reset race or
-        the fallback being invisible on api_getExtrusionAmount(). Returns None if no print
-        has been booked yet in this session.
+        job (success, failed or canceled - never a pause), taken inside
+        commitOdometerData() before the odometer reset. Covers both odometer-tracked and
+        sliced-metadata-fallback usage, so external consumers don't lose usage to either
+        the odometer reset race or the fallback being invisible on
+        api_getExtrusionAmount(). Returns None if no print has been booked yet in this
+        session.
 
         Each tool's usage is the whole job's: what pauses and mid-print spool changes
         booked along the way is included. tools[i]["spools"] lists the spools behind
@@ -2857,10 +2886,10 @@ class SpoolmanagerPlugin(
         the job started last.
 
         It differs from the file's own analysis where that one is wrong: a printer-storage
-        job on a Moonraker printer is read per extruder from Moonraker (the connector files
-        every job under tool0, see _getFilamentFromMoonraker), and other printer-storage
-        files are read from the file on the printer.
-        :return: dict, or None when nothing is known
+        job on a Moonraker printer is read per extruder from Moonraker (the connector
+        files every job under tool0, see _getFilamentFromMoonraker), and other
+        printer-storage files are read from the file on the printer. :return: dict, or
+        None when nothing is known
         """
         if origin is None or path is None:
             origin, path = self._printJobFileLocation()
@@ -2886,7 +2915,7 @@ class SpoolmanagerPlugin(
                 usage[toolName] = dict(toolData)
         return usage or None
 
-    ######################################################################################### Hooks and public functions
+    ########################################################### Hooks and public functions
 
     def on_after_startup(self):
         # check if needed plugins were available
@@ -2978,7 +3007,8 @@ class SpoolmanagerPlugin(
             and not getattr(capabilities, "read_file", False)
         )
 
-    # Listen to all  g-code which where already sent to the printer (thread: comm.sending_thread)
+    # Listen to all  g-code which where already sent to the printer (thread:
+    # comm.sending_thread)
     def on_sentGCodeHook(
         self, comm_instance, phase, cmd, cmd_type, gcode, *args, **kwargs
     ):
@@ -3088,17 +3118,17 @@ class SpoolmanagerPlugin(
         pass
 
     def get_settings_restricted_paths(self):
-        # Settings that must not be handed to clients without admin rights. OctoPrint keeps
-        # these out of the settings payload it serves, so an anonymous or read-only session
-        # cannot read them back out of the browser.
+        # Settings that must not be handed to clients without admin rights. OctoPrint
+        # keeps these out of the settings payload it serves, so an anonymous or read-only
+        # session cannot read them back out of the browser.
         #
         # Both entries are credentials the user supplied, not plugin data: the database
-        # password, and the manufacturer keys for reading protected vendor tags. Neither is
-        # needed to render anything - the settings dialog shows a status ("set" / "not set"
-        # / "does not match") rather than the value itself.
+        # password, and the manufacturer keys for reading protected vendor tags. Neither
+        # is needed to render anything - the settings dialog shows a status ("set" / "not
+        # set" / "does not match") rather than the value itself.
         #
-        # This hook did not exist in this plugin before; the database password was public to
-        # any logged-in client. Adding the tag keys was the occasion to close that too.
+        # This hook did not exist in this plugin before; the database password was public
+        # to any logged-in client. Adding the tag keys was the occasion to close that too.
         return {
             "admin": [
                 [SettingsKeys.SETTINGS_KEY_DATABASE_PASSWORD],
@@ -3194,7 +3224,8 @@ class SpoolmanagerPlugin(
         #   # TODO Send to client
         #   pass
 
-    # explicitly declare the API protection status, will become the default in a future OctoPrint version
+    # explicitly declare the API protection status, will become the default in a future
+    # OctoPrint version
     def is_api_protected(self):
         return True
 
@@ -3209,13 +3240,17 @@ class SpoolmanagerPlugin(
             if "getDefaultSettings" == action:
                 return flask.jsonify(self.get_settings_defaults())
 
-            # because of some race conditions, we can't push the initialDate during client-open event. So we provide the settings on request
+            # because of some race conditions, we can't push the initialDate during
+            # client-open event. So we provide the settings on request
             if "additionalSettingsValues" == action:
                 return flask.jsonify(
                     {
-                        "isFilamentManagerPluginAvailable": self._filamentManagerPluginImplementation
-                        is not None,
-                        "isMqttPluginAvailable": self._mqttManager.isMqttPluginAvailable(),
+                        "isFilamentManagerPluginAvailable": (
+                            self._filamentManagerPluginImplementation is not None
+                        ),
+                        "isMqttPluginAvailable": (
+                            self._mqttManager.isMqttPluginAvailable()
+                        ),
                         "mqttStatus": self._mqttManager.statusInfo(),
                         "mqttInstancePlaceholder": self._mqttManager.instanceName(),
                     }
@@ -3271,14 +3306,14 @@ class SpoolmanagerPlugin(
         settings[SettingsKeys.SETTINGS_KEY_OCTOSCALE_URL] = ""
         settings[SettingsKeys.SETTINGS_KEY_OCTOSCALE_NFCV_FORMAT] = "extended"
         # Extended by default here too, matching NFC-V above: it is the only format that
-        # carries every field (drying values, TD, multi-color, transparent/rainbow), so the
-        # tag round-trips a spool without silently dropping data.
-        # Two consequences worth knowing:
+        # carries every field (drying values, TD, multi-color, transparent/rainbow), so
+        # the tag round-trips a spool without silently dropping data. Two consequences
+        # worth knowing:
         #  - This only affects FRESH installs. An existing instance keeps whatever it has
         #    stored; a default never rewrites a saved setting.
-        #  - NTAG213 cannot do Extended - the firmware rejects such a write outright rather
-        #    than falling back (see TagFormats.py's TAG_FORMAT_NTAG_EXTENDED). Anyone using
-        #    NTAG213 has to switch this to OpenSpool by hand.
+        #  - NTAG213 cannot do Extended - the firmware rejects such a write outright
+        #    rather than falling back (see TagFormats.py's TAG_FORMAT_NTAG_EXTENDED).
+        #    Anyone using NTAG213 has to switch this to OpenSpool by hand.
         settings[SettingsKeys.SETTINGS_KEY_OCTOSCALE_NTAG_FORMAT] = "extended"
         settings[SettingsKeys.SETTINGS_KEY_OCTOSCALE_TAG_READING_ENABLED] = False
         settings[SettingsKeys.SETTINGS_KEY_OCTOSCALE_VENDOR_TAG_WRITE_ENABLED] = False
@@ -3325,7 +3360,9 @@ class SpoolmanagerPlugin(
         settings[SettingsKeys.SETTINGS_KEY_LEGACY_MIGRATION_DISMISSED] = False
 
         ## Database
-        ## nested settings are not working, because if only a few attributes are changed it only returns these few attributes, instead the default values + adjusted values
+        ## nested settings are not working, because if only a few attributes are changed
+        #    it only returns these few attributes, instead the default values + adjusted
+        #    values
         settings[SettingsKeys.SETTINGS_KEY_DATABASE_USE_EXTERNAL] = False
         databaseLocation = DatabaseManager.buildDefaultDatabaseFileLocation(
             self.get_plugin_data_folder()
@@ -3353,9 +3390,10 @@ class SpoolmanagerPlugin(
 
     ##~~ TemplatePlugin mixin
     def get_template_configs(self):
-        # The template files keep their original "SpoolManager_" prefix after the plugin was
-        # renamed to SpoolManagerExtended, so every entry names its template explicitly -
-        # otherwise OctoPrint derives the filename from the identifier and finds nothing.
+        # The template files keep their original "SpoolManager_" prefix after the plugin
+        # was renamed to SpoolManagerExtended, so every entry names its template
+        # explicitly - otherwise OctoPrint derives the filename from the identifier and
+        # finds nothing.
         return [
             dict(type="tab", name="Spools", template="SpoolManager_tab.jinja2"),
             dict(
@@ -3373,9 +3411,10 @@ class SpoolmanagerPlugin(
         ]
 
     def is_template_autoescaped(self):
-        # Without this OctoPrint wraps the templates in "autoesc false" and logs a warning on
-        # every start; OctoPrint 2.1 enforces autoescaping anyway. The templates output only
-        # _() strings (Markup under autoescape), macros, element ids and url_for() URLs.
+        # Without this OctoPrint wraps the templates in "autoesc false" and logs a warning
+        # on every start; OctoPrint 2.1 enforces autoescaping anyway. The templates output
+        # only _() strings (Markup under autoescape), macros, element ids and url_for()
+        # URLs.
         return True
 
     ##~~ AssetPlugin mixin
@@ -3385,10 +3424,12 @@ class SpoolmanagerPlugin(
         return dict(
             js=[
                 "js/quill.min.js",
-                # Minified 3rd-party assets adopted from mdziekon/OctoPrint-SpoolManager PR #13 (GH-12)
+                # Minified 3rd-party assets adopted from mdziekon/OctoPrint-SpoolManager
+                # PR #13 (GH-12)
                 "js/tinycolor.min.js",
-                # Shared constants/helpers, adopted from mdziekon/OctoPrint-SpoolManager PR #11 (GH-10).
-                # Load order matters: constants -> utils -> dialogs -> ComponentFactory -> SpoolItem -> consumers
+                # Shared constants/helpers, adopted from mdziekon/OctoPrint-SpoolManager
+                # PR #11 (GH-10). Load order matters: constants -> utils -> dialogs ->
+                # ComponentFactory -> SpoolItem -> consumers
                 "js/common/constants.js",
                 "js/common/utils.js",
                 "js/common/colorPicker.js",
@@ -3413,9 +3454,10 @@ class SpoolmanagerPlugin(
 
     ##~~ Softwareupdate hook
     def get_update_information(self):
-        # Define the configuration for your plugin to use with the Software Update
-        # Plugin here. See https://docs.octoprint.org/en/master/bundledplugins/softwareupdate.html
-        # for details.
+        # Define the configuration for your plugin to use with the Software Update Plugin
+        # here. See
+        # https://docs.octoprint.org/en/master/bundledplugins/softwareupdate.html for
+        # details.
         return dict(
             SpoolManagerExtended=dict(
                 displayName="SpoolManagerExtended Plugin",
@@ -3426,7 +3468,8 @@ class SpoolmanagerPlugin(
                 repo="OctoPrint-SpoolManagerExtended",
                 current=self._plugin_version,
                 # Pre-releases are offered only on the pre-release channel; its key must
-                # differ from the stable branch, or OctoPrint treats the channel as stable.
+                # differ from the stable branch, or OctoPrint treats the channel as
+                # stable.
                 stable_branch=dict(name="Stable", branch="main", commitish=["main"]),
                 prerelease_branches=[
                     dict(
@@ -3436,7 +3479,7 @@ class SpoolmanagerPlugin(
                     )
                 ],
                 # update method: pip
-                pip="https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/archive/{target_version}.zip",
+                pip="https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/archive/{target_version}.zip",  # noqa: E501
             )
         )
 
@@ -3462,16 +3505,17 @@ class SpoolmanagerPlugin(
     #   return prefix, postfix, variables
 
 
-# If you want your plugin to be registered within OctoPrint under a different name than what you defined in setup.py
-# ("OctoPrint-PluginSkeleton"), you may define that here. Same goes for the other metadata derived from setup.py that
-# can be overwritten via __plugin_xyz__ control properties. See the documentation for that.
+# If you want your plugin to be registered within OctoPrint under a different name than
+# what you defined in setup.py ("OctoPrint-PluginSkeleton"), you may define that here.
+# Same goes for the other metadata derived from setup.py that can be overwritten via
+# __plugin_xyz__ control properties. See the documentation for that.
 __plugin_name__ = "SpoolManagerExtended Plugin"
 __plugin_pythoncompat__ = ">=3.10,<3.16"
 
 # OctoPrint has no __plugin_octoprintcompat__ control property - only Python compatibility
 # is gated automatically. The 1.x branch is not supported, so check the core version here
-# instead: __plugin_check__ is called before the plugin is loaded and refuses the load when
-# it returns False. Note ">=2.0.0" already accepts 2.0.0 release candidates.
+# instead: __plugin_check__ is called before the plugin is loaded and refuses the load
+# when it returns False. Note ">=2.0.0" already accepts 2.0.0 release candidates.
 OCTOPRINT_COMPAT = ">=2.0.0"
 
 
@@ -3494,10 +3538,18 @@ def __plugin_load__():
 
     global __plugin_hooks__
     __plugin_hooks__ = {
-        "octoprint.plugin.softwareupdate.check_config": __plugin_implementation__.get_update_information,
+        "octoprint.plugin.softwareupdate.check_config": (
+            __plugin_implementation__.get_update_information
+        ),
         "octoprint.comm.protocol.gcode.sent": __plugin_implementation__.on_sentGCodeHook,
-        "octoprint.comm.protocol.gcode.received": __plugin_implementation__.on_receivedGCodeHook,
-        "octoprint.filemanager.preprocessor": __plugin_implementation__.on_filePreprocessor,
+        "octoprint.comm.protocol.gcode.received": (
+            __plugin_implementation__.on_receivedGCodeHook
+        ),
+        "octoprint.filemanager.preprocessor": (
+            __plugin_implementation__.on_filePreprocessor
+        ),
         # "octoprint.comm.protocol.scripts": __plugin_implementation__.message_on_connect
-        "octoprint.events.register_custom_events": __plugin_implementation__.register_custom_events,
+        "octoprint.events.register_custom_events": (
+            __plugin_implementation__.register_custom_events
+        ),
     }

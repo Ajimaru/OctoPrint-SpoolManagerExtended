@@ -3,9 +3,10 @@
 # The tag carries a date as two separate fields: the day (days since 1970-01-01) and,
 # optionally, the time of day in minutes. This split is not an aesthetic choice - the
 # firmware stores these as uint16 on the wire, so a single "minutes since the epoch" value
-# (~29.8 million today) would exceed 65535 and be written as the 0xFFFF "not set" sentinel.
-# Every timestamp would then read back as no date at all, silently. The tests below pin
-# both the range and the round trip so that encoding cannot be reintroduced by accident.
+# (~29.8 million today) would exceed 65535 and be written as the 0xFFFF "not set"
+# sentinel. Every timestamp would then read back as no date at all, silently. The tests
+# below pin both the range and the round trip so that encoding cannot be reintroduced by
+# accident.
 #
 # Run with:  python3 octoprint_SpoolManagerExtended/test/test_TagFormatDates.py
 # (or `pytest --import-mode=importlib`)
@@ -43,8 +44,8 @@ TagFormats = _loadModule("TagFormats")
 epochDays = TagFormats._epochDaysOrNone
 minuteOfDay = TagFormats._minuteOfDayOrNone
 
-# The firmware writes these fields with pn5180ScaleU16; anything above this is the "not set"
-# sentinel rather than a value.
+# The firmware writes these fields with pn5180ScaleU16; anything above this is the "not
+# set" sentinel rather than a value.
 UINT16_MAX = 65535
 
 
@@ -68,8 +69,8 @@ class TestDateEncodingRoundTrip(unittest.TestCase):
             )
 
     def test_plain_date_has_no_time_of_day(self):
-        # purchasedOn is a date, not a timestamp: the day field alone already says midnight,
-        # so writing a 0 here would claim a precision the value does not have.
+        # purchasedOn is a date, not a timestamp: the day field alone already says
+        # midnight, so writing a 0 here would claim a precision the value does not have.
         purchased = datetime.date(2024, 2, 27)
         self.assertIsNone(minuteOfDay(purchased))
         self.assertEqual(
@@ -90,9 +91,9 @@ class TestValuesFitTheWireFormat(unittest.TestCase):
         self.assertLess(latest, UINT16_MAX)
 
     def test_minutes_since_epoch_would_have_overflowed(self):
-        # Guards the reasoning, not the code: this is the encoding that was almost used, and
-        # the number below is why it cannot be. If a future change starts sending minutes
-        # since the epoch, this test explains what breaks.
+        # Guards the reasoning, not the code: this is the encoding that was almost used,
+        # and the number below is why it cannot be. If a future change starts sending
+        # minutes since the epoch, this test explains what breaks.
         moment = datetime.datetime(2025, 1, 3, 23, 14)
         minutesSinceEpoch = int(
             (moment - datetime.datetime(1970, 1, 1)).total_seconds() // 60

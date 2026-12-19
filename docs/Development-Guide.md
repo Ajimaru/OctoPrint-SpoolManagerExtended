@@ -23,6 +23,12 @@ pre-commit run --all-files
 commits to those branches on purpose. Work on a feature branch, or skip that hook for a
 one-off check: `SKIP=no-commit-to-branch pre-commit run --all-files`.
 
+Python lines are limited to 90 characters, comments, docstrings and strings included
+(`ruff.toml`, `.flake8` and `.editorconfig` agree). The `ruff-check` hook and CI reject
+longer lines, and `ruff format` does not wrap comments or strings, so break those by hand:
+long strings by implicit concatenation, long dict values in parentheses. `# noqa: E501` is
+only for what cannot be broken, such as URLs, long regexes or hex test data.
+
 After changing `plugin_version` in `setup.py`, install the plugin again
 (`pip install --no-build-isolation -e .`): an editable install keeps the version it was
 installed with, and the settings dialog shows that one.

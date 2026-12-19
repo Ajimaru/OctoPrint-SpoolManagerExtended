@@ -35,7 +35,8 @@ from octoprint_SpoolManagerExtended.models.SpoolModel import SpoolModel
 from octoprint_SpoolManagerExtended.WrappedLoggingHandler import WrappedLoggingHandler
 
 # from octoprint_SpoolManagerExtended.models.MaterialModel import MaterialModel
-# from octoprint_SpoolManagerExtended.models.MaterialCharacteristicModel import MaterialCharacteristicModel
+# from octoprint_SpoolManagerExtended.models.MaterialCharacteristicModel import
+#     MaterialCharacteristicModel
 
 FORCE_CREATE_TABLES = False
 
@@ -96,10 +97,10 @@ class DatabaseManager:
         )
 
         # Connection state is per thread, because the connection is: peewee keeps one
-        # connection per thread on a database object. A single shared flag let one request's
-        # closeDatabase() report "Database not connected" to another request still in the
-        # middle of its own work. Created before _isConnected and _currentErrorMessageDict,
-        # which are stored in here.
+        # connection per thread on a database object. A single shared flag let one
+        # request's closeDatabase() report "Database not connected" to another request
+        # still in the middle of its own work. Created before _isConnected and
+        # _currentErrorMessageDict, which are stored in here.
         self._threadState = threading.local()
         # One database object per database the settings point at - see
         # _getOrBuildBoundDatabase(). _databaseSignature says which one it was built for.
@@ -110,12 +111,13 @@ class DatabaseManager:
         self._sendDataToClient = None
         self._isConnected = False
         self._currentErrorMessageDict = None
-        # True when an external database still has an old scheme (auto-upgrade only runs for local SQLite)
+        # True when an external database still has an old scheme (auto-upgrade only runs
+        # for local SQLite)
         self._schemeUpgradeNeeded = False
 
-    # Whether the calling thread holds a connection it opened through connectoToDatabase() -
-    # see _threadState in __init__. Tests set it directly to hand the manager a connection
-    # they opened themselves.
+    # Whether the calling thread holds a connection it opened through connectoToDatabase()
+    # - see _threadState in __init__. Tests set it directly to hand the manager a
+    # connection they opened themselves.
     @property
     def _isConnected(self):
         return getattr(self._threadState, "isConnected", False)
@@ -125,10 +127,11 @@ class DatabaseManager:
         self._threadState.isConnected = value
 
     # The connection error of the calling thread's last connect. Every connect and close
-    # resets it, and every request connects and closes - with a single shared value, another
-    # request cleared or replaced an error between its writer storing it and reading it back
-    # (connection-problem dialog, dump export/import, scheme upgrade). Every reader runs in
-    # the thread that stored the error, so nothing needs to see another thread's value.
+    # resets it, and every request connects and closes - with a single shared value,
+    # another request cleared or replaced an error between its writer storing it and
+    # reading it back (connection-problem dialog, dump export/import, scheme upgrade).
+    # Every reader runs in the thread that stored the error, so nothing needs to see
+    # another thread's value.
     @property
     def _currentErrorMessageDict(self):
         return getattr(self._threadState, "currentErrorMessageDict", None)
@@ -137,7 +140,7 @@ class DatabaseManager:
     def _currentErrorMessageDict(self, value):
         self._threadState.currentErrorMessageDict = value
 
-    ################################################################################################## private functions
+    #################################################################### private functions
     # "databaseSettings"] = {
     # "type": "mysql",
     # "host": "localhost",
@@ -149,7 +152,8 @@ class DatabaseManager:
     def _buildDatabaseConnection(self, databaseSettings=None):
         # Builds an unbound, unconnected database object for the given settings (default:
         # the active ones). Callers that only look at another database - metadata, a
-        # connection test - query it through query.bind(database) and never bind the models.
+        # connection test - query it through query.bind(database) and never bind the
+        # models.
         if databaseSettings is None:
             databaseSettings = self._databaseSettings
         database = None
@@ -179,8 +183,8 @@ class DatabaseManager:
     @staticmethod
     def _connectionSignature(databaseSettings):
         # What identifies the database a settings object points at. Computed from the
-        # current values on every connect, so a settings object changed in place is noticed
-        # just like a replaced one.
+        # current values on every connect, so a settings object changed in place is
+        # noticed just like a replaced one.
         if databaseSettings is None:
             return None
         if not databaseSettings.useExternal:
@@ -196,10 +200,11 @@ class DatabaseManager:
 
     def _getOrBuildBoundDatabase(self):
         # Builds and binds a database object only when the settings point at a different
-        # database than the current object does. It used to be rebuilt and re-bound on every
-        # connect: each call got an object of its own and re-pointed the process-wide model
-        # binding at it, so a request running in parallel suddenly queried through an object
-        # it had never connected - its transaction on one object, its writes on another.
+        # database than the current object does. It used to be rebuilt and re-bound on
+        # every connect: each call got an object of its own and re-pointed the
+        # process-wide model binding at it, so a request running in parallel suddenly
+        # queried through an object it had never connected - its transaction on one
+        # object, its writes on another.
         signature = self._connectionSignature(self._databaseSettings)
         with self._databaseBuildLock:
             if self._database is None or signature != self._databaseSignature:
@@ -225,11 +230,12 @@ class DatabaseManager:
     @contextlib.contextmanager
     def _separateDatabase(self, databaseSettings):
         # A connection of its own to the database the settings point at, for work on a
-        # database other than - or besides - the active one: the Storage tab's metadata and
-        # its admin actions. Queries inside are bound to it explicitly (query.bind(database)),
-        # so the process-wide model binding and every other thread using it stay untouched.
-        # Switching the active settings instead sent every request running meanwhile - the
-        # sidebar, the spool dialog, the usage a finishing print books - to that database.
+        # database other than - or besides - the active one: the Storage tab's metadata
+        # and its admin actions. Queries inside are bound to it explicitly
+        # (query.bind(database)), so the process-wide model binding and every other thread
+        # using it stay untouched. Switching the active settings instead sent every
+        # request running meanwhile - the sidebar, the spool dialog, the usage a finishing
+        # print books - to that database.
         database = self._buildDatabaseConnection(databaseSettings)
         database.connect()
         try:
@@ -261,13 +267,13 @@ class DatabaseManager:
 
     @staticmethod
     def _copySQLiteFile(sourcePath, targetPath):
-        # Copies a SQLite database through SQLite's backup API rather than as a plain file.
-        # A file copy took no notice of other connections: taken from a database being
-        # written it could come out torn, and copied over one it went underneath connections
-        # that still had the file open - their next commit then wrote their pages into the
-        # new content. The backup API takes SQLite's own locks and waits while the target is
-        # busy. The source is opened read-only, so a missing one raises instead of being
-        # created empty.
+        # Copies a SQLite database through SQLite's backup API rather than as a plain
+        # file. A file copy took no notice of other connections: taken from a database
+        # being written it could come out torn, and copied over one it went underneath
+        # connections that still had the file open - their next commit then wrote their
+        # pages into the new content. The backup API takes SQLite's own locks and waits
+        # while the target is busy. The source is opened read-only, so a missing one
+        # raises instead of being created empty.
         sourceUri = pathlib.Path(os.path.abspath(sourcePath)).as_uri() + "?mode=ro"
         source = sqlite3.connect(sourceUri, uri=True)
         try:
@@ -300,18 +306,19 @@ class DatabaseManager:
             )
             result = cursor.value
             if result is not None:
-                # int(result[0]) - only the FIRST CHARACTER - used to stand here, which read
-                # every two-digit version as 1 ("13" -> 1). The auto-upgrade below then saw a
-                # version 1 database and would have replayed every migration from the start,
-                # so the startup path has been effectively unusable since version 10. Visible
-                # in the log as "Current databasescheme: 1" on a database that is long past
-                # that. The other two readers of this row (recheckSchemeUpgradeNeeded,
-                # upgradeExternalDatabaseScheme) always parsed the whole value.
+                # int(result[0]) - only the FIRST CHARACTER - used to stand here, which
+                # read every two-digit version as 1 ("13" -> 1). The auto-upgrade below
+                # then saw a version 1 database and would have replayed every migration
+                # from the start, so the startup path has been effectively unusable since
+                # version 10. Visible in the log as "Current databasescheme: 1" on a
+                # database that is long past that. The other two readers of this row
+                # (recheckSchemeUpgradeNeeded, upgradeExternalDatabaseScheme) always
+                # parsed the whole value.
                 #
                 # A value that is not a number at all is treated like a missing one rather
                 # than allowed to raise: the except branch below is there to recognize a
-                # missing *table*, and a ValueError falling into it would close the database
-                # and leave the caller with no scheme version and no explanation.
+                # missing *table*, and a ValueError falling into it would close the
+                # database and leave the caller with no scheme version and no explanation.
                 try:
                     schemeVersionFromDatabase = int(str(result).strip())
                 except (TypeError, ValueError):
@@ -328,7 +335,8 @@ class DatabaseManager:
                 )
             else:
                 self._logger.warning(
-                    "Strange, table is found (maybe), but there is no result of the scheme version. Try to recreate a new db-scheme"
+                    "Strange, table is found (maybe), but there is no result of the "
+                    "scheme version. Try to recreate a new db-scheme"
                 )
                 self.backupDatabaseFile()  # safety first
                 self._createDatabaseTables()
@@ -360,7 +368,9 @@ class DatabaseManager:
                 # auto upgrade done only for local database
                 if self._databaseSettings.useExternal:
                     self._logger.warning(
-                        "Scheme upgrade is only done for local database. Use the 'Upgrade database scheme' button in the plugin settings (Storage tab)."
+                        "Scheme upgrade is only done for local database. Use the "
+                        "'Upgrade database scheme' button in the plugin settings "
+                        "(Storage tab)."
                     )
                     self._schemeUpgradeNeeded = True
                     return
@@ -430,11 +440,12 @@ class DatabaseManager:
         self._logger.info(" Starting 13 -> 14")
         # What is changed:
         # - rfidTagKeySource = CharField(null=True) # since V14
-        # Records that a spool's rfidTagKey was taught in by the plugin itself after writing
-        # a TigerTag/OpenPrintTag ("ownWrite"), so reading such a tag back is not flagged as
-        # a foreign tag that merely shares the key - see common/RfidKeyCollision.py. Same
-        # shape as the 9 -> 10 migration: database-agnostic and idempotent through the
-        # column check, since several OctoPrint instances may share one external database.
+        # Records that a spool's rfidTagKey was taught in by the plugin itself after
+        # writing a TigerTag/OpenPrintTag ("ownWrite"), so reading such a tag back is not
+        # flagged as a foreign tag that merely shares the key - see
+        # common/RfidKeyCollision.py. Same shape as the 9 -> 10 migration:
+        # database-agnostic and idempotent through the column check, since several
+        # OctoPrint instances may share one external database.
         columnNames = [
             column.name for column in self._database.get_columns("spo_spoolmodel")
         ]
@@ -457,11 +468,11 @@ class DatabaseManager:
         self._logger.info(" Starting 12 -> 13")
         # What is changed:
         # - colorName values normalized to Title Case
-        # Before this version, colors picked via the built-in color picker used tinycolor's
-        # lowercase CSS names (e.g. "red"), while colors picked from SpoolmanDB kept
-        # SpoolmanDB's Title Case names (e.g. "Galaxy Purple"). The mixed casing made the
-        # color filter show the same color twice. Same shape as the 6 -> 7 migration:
-        # iterate all spools and rewrite the field in place.
+        # Before this version, colors picked via the built-in color picker used
+        # tinycolor's lowercase CSS names (e.g. "red"), while colors picked from
+        # SpoolmanDB kept SpoolmanDB's Title Case names (e.g. "Galaxy Purple"). The mixed
+        # casing made the color filter show the same color twice. Same shape as the 6 -> 7
+        # migration: iterate all spools and rewrite the field in place.
         with self._database.atomic() as transaction:  # Opens new transaction.
             try:
                 allSpoolModels = self.loadAllSpoolsByQuery(None)
@@ -509,15 +520,15 @@ class DatabaseManager:
         # - dryingTime = IntegerField(null=True)        # since V12, hours
         # - td = FloatField(null=True)                  # since V12, mm
         # Added for the vendor RFID tag reading: most tags carry drying values (and some a
-        # TD value) that previously had nowhere to go.
-        # Same shape as the 10 -> 11 migration: database-agnostic (local SQLite and external
-        # MySQL/PostgreSQL) and made idempotent by the column check, since several OctoPrint
-        # instances may share one external database and run this migration in turn.
+        # TD value) that previously had nowhere to go. Same shape as the 10 -> 11
+        # migration: database-agnostic (local SQLite and external MySQL/PostgreSQL) and
+        # made idempotent by the column check, since several OctoPrint instances may share
+        # one external database and run this migration in turn.
         columnNames = [
             column.name for column in self._database.get_columns("spo_spoolmodel")
         ]
-        # td is a REAL: unlike the two drying values it is a measured optical property, not
-        # a whole-number setpoint.
+        # td is a REAL: unlike the two drying values it is a measured optical property,
+        # not a whole-number setpoint.
         for columnName, columnType in (
             ("dryingTemperature", "INTEGER"),
             ("dryingTime", "INTEGER"),
@@ -548,8 +559,9 @@ class DatabaseManager:
         # - maxTemperature = IntegerField(null=True) # since V11
         # - minBedTemperature = IntegerField(null=True) # since V11
         # - maxBedTemperature = IntegerField(null=True) # since V11
-        # Database-agnostic migration (local SQLite and external MySQL/PostgreSQL),
-        # column check makes the migration idempotent (several OctoPrint instances may share one external database)
+        # Database-agnostic migration (local SQLite and external MySQL/PostgreSQL), column
+        # check makes the migration idempotent (several OctoPrint instances may share one
+        # external database)
         columnNames = [
             column.name for column in self._database.get_columns("spo_spoolmodel")
         ]
@@ -578,8 +590,9 @@ class DatabaseManager:
         self._logger.info(" Starting 9 -> 10")
         # What is changed:
         # - rfidTagKey = CharField(null=True, index=True) # since V10
-        # Database-agnostic migration (local SQLite and external MySQL/PostgreSQL),
-        # column check makes the migration idempotent (several OctoPrint instances may share one external database)
+        # Database-agnostic migration (local SQLite and external MySQL/PostgreSQL), column
+        # check makes the migration idempotent (several OctoPrint instances may share one
+        # external database)
         columnNames = [
             column.name for column in self._database.get_columns("spo_spoolmodel")
         ]
@@ -602,8 +615,9 @@ class DatabaseManager:
         self._logger.info(" Starting 8 -> 9")
         # What is changed:
         # - finish = CharField(null=True) # since V9
-        # Database-agnostic migration (local SQLite and external MySQL/PostgreSQL),
-        # column check makes the migration idempotent (several OctoPrint instances may share one external database)
+        # Database-agnostic migration (local SQLite and external MySQL/PostgreSQL), column
+        # check makes the migration idempotent (several OctoPrint instances may share one
+        # external database)
         columnNames = [
             column.name for column in self._database.get_columns("spo_spoolmodel")
         ]
@@ -624,10 +638,12 @@ class DatabaseManager:
         self._logger.info(" Starting 7 -> 8")
         # What is changed:
         # - batchNumber = CharField(null=True) # since V8
-        # Unlike the legacy migrations this one is database-agnostic (local SQLite and external MySQL/PostgreSQL):
-        # it uses the already open peewee connection instead of a direct sqlite3 connection.
+        # Unlike the legacy migrations this one is database-agnostic (local SQLite and
+        # external MySQL/PostgreSQL): it uses the already open peewee connection instead
+        # of a direct sqlite3 connection.
 
-        # column check makes the migration idempotent (several OctoPrint instances may share one external database)
+        # column check makes the migration idempotent (several OctoPrint instances may
+        # share one external database)
         columnNames = [
             column.name for column in self._database.get_columns("spo_spoolmodel")
         ]
@@ -683,7 +699,8 @@ class DatabaseManager:
                 # to rollback().
                 transaction.rollback()
                 self._logger.exception(
-                    "Could not calculate remainingWeight during scheme update from 6 To 7:"
+                    "Could not calculate remainingWeight during scheme update from 6 To "
+                    "7:"
                 )
 
                 return
@@ -709,7 +726,8 @@ class DatabaseManager:
             ALTER TABLE 'spo_spoolmodel' ADD 'offsetBedTemperature' INTEGER;
             ALTER TABLE 'spo_spoolmodel' ADD 'offsetEnclosureTemperature' INTEGER;
 
-            UPDATE 'spo_pluginmetadatamodel' SET value=6 WHERE key='databaseSchemeVersion';
+            UPDATE 'spo_pluginmetadatamodel' SET value=6 WHERE
+                key='databaseSchemeVersion';
         COMMIT;
         PRAGMA foreign_keys=on;
         """
@@ -739,8 +757,8 @@ class DatabaseManager:
                 # to rollback().
                 transaction.rollback()
                 self._logger.exception(
-                    "Could not calculate remainingWeight during scheme update from 5 To 6:"
-                    + str(e)
+                    "Could not calculate remainingWeight during scheme update from 5 To "
+                    "6:" + str(e)
                 )
 
                 return
@@ -751,9 +769,10 @@ class DatabaseManager:
 
     def _upgradeFrom4To5(self):
         self._logger.info(" Starting 4 -> 5")
-        # What is changed:
-        # SpoolModel (needed, because last script created a new table and altering was already done
-        # - materialCharacteristic = CharField(null=True, index=True) # strong, soft,... # since V4: new
+        # What is changed: SpoolModel (needed, because last script created a new table and
+        # altering was already done
+        # - materialCharacteristic = CharField(null=True, index=True) # strong, soft,... #
+        #   since V4: new
         # - material = CharField(null=True, index=True)	# since V4: added index
         # - vendor = CharField(null=True, index=True) # since V4: added index
         connection = sqlite3.connect(self._databaseSettings.fileLocation)
@@ -775,7 +794,8 @@ class DatabaseManager:
         self._executeSQLQuietly(cursor, "UPDATE 'spo_spoolmodel' SET isActive=1")
         self._executeSQLQuietly(
             cursor,
-            "CREATE INDEX spoolmodel_materialCharacteristic ON spo_spoolmodel (materialCharacteristic)",
+            "CREATE INDEX spoolmodel_materialCharacteristic ON spo_spoolmodel "
+            "(materialCharacteristic)",
         )
         self._executeSQLQuietly(
             cursor, "CREATE INDEX spoolmodel_material ON spo_spoolmodel (material)"
@@ -786,7 +806,8 @@ class DatabaseManager:
 
         self._executeSQLQuietly(
             cursor,
-            "UPDATE 'spo_pluginmetadatamodel' SET value=5 WHERE key='databaseSchemeVersion'",
+            "UPDATE 'spo_pluginmetadatamodel' SET value=5 WHERE "
+            "key='databaseSchemeVersion'",
         )
 
         # sql = """
@@ -799,11 +820,13 @@ class DatabaseManager:
         # 	ALTER TABLE 'spo_spoolmodel' ADD 'isActive' INTEGER;
         # 	UPDATE 'spo_spoolmodel' SET isActive=1;
         #
-        # 	CREATE INDEX spoolmodel_materialCharacteristic ON spo_spoolmodel (materialCharacteristic);
+        # 	CREATE INDEX spoolmodel_materialCharacteristic ON spo_spoolmodel
+        # 	    (materialCharacteristic);
         # 	CREATE INDEX spoolmodel_material ON spo_spoolmodel (material);
         # 	CREATE INDEX spoolmodel_vendor ON spo_spoolmodel (vendor);
         #
-        # 	UPDATE 'spo_pluginmetadatamodel' SET value=5 WHERE key='databaseSchemeVersion';
+        # 	UPDATE 'spo_pluginmetadatamodel' SET value=5 WHERE
+        # 	    key='databaseSchemeVersion';
         # COMMIT;
         # PRAGMA foreign_keys=on;
         # """
@@ -837,9 +860,9 @@ class DatabaseManager:
         # ALTER TABLE 'spo_spoolmodel' ADD 'isActive' INTEGER;
         # UPDATE 'spo_spoolmodel' SET isActive=1;
         #
-        # CREATE INDEX spoolmodel_materialCharacteristic ON spo_spoolmodel (materialCharacteristic);
-        # CREATE INDEX spoolmodel_material ON spo_spoolmodel (material);
-        # CREATE INDEX spoolmodel_vendor ON spo_spoolmodel (vendor);
+        # CREATE INDEX spoolmodel_materialCharacteristic ON spo_spoolmodel
+        # (materialCharacteristic); CREATE INDEX spoolmodel_material ON spo_spoolmodel
+        # (material); CREATE INDEX spoolmodel_vendor ON spo_spoolmodel (vendor);
         #
         # UPDATE 'spo_pluginmetadatamodel' SET value=5 WHERE key='databaseSchemeVersion';
 
@@ -862,17 +885,22 @@ class DatabaseManager:
         # - version = SmallIntegerField(null=True)
         # - originator = FixedCharField(null=True, max_length=60)
         # SpoolModel
-        # - materialCharacteristic = CharField(null=True, index=True) # strong, soft,... # since V4: new
+        # - materialCharacteristic = CharField(null=True, index=True) # strong, soft,... #
+        #   since V4: new
         # - material = CharField(null=True, index=True)	# since V4: added index
         # - vendor = CharField(null=True, index=True) # since V4: added index
         # - encloser -> rename to enclosureTemperature
-        #               ALTER TABLE spo_spoolmodel RENAME COLUMN encloserTemperature to enclosureTemperature; not working
-        #               SQLite did not support the ALTER TABLE RENAME COLUMN syntax before version 3.25.0.
-        #               see https://www.sqlitetutorial.net/sqlite-rename-column/#:~:text=SQLite%20did%20not%20support%20the,the%20version%20lower%20than%203.25.
+        #               ALTER TABLE spo_spoolmodel RENAME COLUMN encloserTemperature to
+        #                   enclosureTemperature; not working
+        #               SQLite did not support the ALTER TABLE RENAME COLUMN syntax before
+        #                   version 3.25.0.
+        #               see
+        #                   https://www.sqlitetutorial.net/sqlite-rename-column/#:~:text=SQLite%20did%20not%20support%20the,the%20version%20lower%20than%203.25.
         connection = sqlite3.connect(self._databaseSettings.fileLocation)
         cursor = connection.cursor()
 
-        # SCHROTT!!!!! zuerst 'ALTER' und dann eine neue Tabelle erstellen ohne die ALTER-Spalten, SUPER !!!!
+        # SCHROTT!!!!! zuerst 'ALTER' und dann eine neue Tabelle erstellen ohne die
+        # ALTER-Spalten, SUPER !!!!
         sql = """
         PRAGMA foreign_keys=off;
         BEGIN TRANSACTION;
@@ -888,7 +916,8 @@ class DatabaseManager:
             ALTER TABLE 'spo_spoolmodel' ADD 'isActive' INTEGER;
             UPDATE 'spo_spoolmodel' SET isActive=1;
 
-            CREATE INDEX spoolmodel_materialCharacteristic ON spo_spoolmodel (materialCharacteristic);
+            CREATE INDEX spoolmodel_materialCharacteristic ON spo_spoolmodel
+                (materialCharacteristic);
             CREATE INDEX spoolmodel_material ON spo_spoolmodel (material);
             CREATE INDEX spoolmodel_vendor ON spo_spoolmodel (vendor);
 
@@ -929,13 +958,26 @@ class DatabaseManager:
                 'totalLength' INTEGER);
 
                 INSERT INTO 'spo_spoolmodel'
-                (databaseId, created, isTemplate, displayName, vendor, material, density, diameter, diameter, colorName, color, temperature, totalWeight, usedWeight, remainingWeight, usedLength, code, firstUse, lastUse, purchasedFrom, purchasedOn, cost, costUnit, labels, noteText, noteDeltaFormat, noteHtml, version, diameterTolerance, spoolWeight, flowRateCompensation, bedTemperature, enclosureTemperature, totalLength)
-                  SELECT databaseId, created, isTemplate, displayName, vendor, material, density, diameter, diameter, colorName, color, temperature, totalWeight, usedWeight, remainingWeight, usedLength, code, firstUse, lastUse, purchasedFrom, purchasedOn, cost, costUnit, labels, noteText, noteDeltaFormat, noteHtml, version, diameterTolerance, spoolWeight, flowRateCompensation, bedTemperature, encloserTemperature, totalLength
+                (databaseId, created, isTemplate, displayName, vendor, material, density,
+                    diameter, diameter, colorName, color, temperature, totalWeight,
+                    usedWeight, remainingWeight, usedLength, code, firstUse, lastUse,
+                    purchasedFrom, purchasedOn, cost, costUnit, labels, noteText,
+                    noteDeltaFormat, noteHtml, version, diameterTolerance, spoolWeight,
+                    flowRateCompensation, bedTemperature, enclosureTemperature,
+                    totalLength)
+                  SELECT databaseId, created, isTemplate, displayName, vendor, material,
+                      density, diameter, diameter, colorName, color, temperature,
+                      totalWeight, usedWeight, remainingWeight, usedLength, code,
+                      firstUse, lastUse, purchasedFrom, purchasedOn, cost, costUnit,
+                      labels, noteText, noteDeltaFormat, noteHtml, version,
+                      diameterTolerance, spoolWeight, flowRateCompensation,
+                      bedTemperature, encloserTemperature, totalLength
                   FROM 'spo_spoolmodel_old';
 
                 DROP TABLE 'spo_spoolmodel_old';
 
-            UPDATE 'spo_pluginmetadatamodel' SET value=4 WHERE key='databaseSchemeVersion';
+            UPDATE 'spo_pluginmetadatamodel' SET value=4 WHERE
+                key='databaseSchemeVersion';
         COMMIT;
         PRAGMA foreign_keys=on;
         """
@@ -972,7 +1014,8 @@ class DatabaseManager:
 
             UPDATE 'spo_spoolmodel' SET version=1;
 
-            UPDATE 'spo_pluginmetadatamodel' SET value=3 WHERE key='databaseSchemeVersion';
+            UPDATE 'spo_pluginmetadatamodel' SET value=3 WHERE
+                key='databaseSchemeVersion';
         COMMIT;
         PRAGMA foreign_keys=on;
         """
@@ -996,7 +1039,8 @@ class DatabaseManager:
 
             ALTER TABLE 'spo_spoolmodel' ADD 'remainingWeight' REAL;
 
-            UPDATE 'spo_pluginmetadatamodel' SET value=2 WHERE key='databaseSchemeVersion';
+            UPDATE 'spo_pluginmetadatamodel' SET value=2 WHERE
+                key='databaseSchemeVersion';
         COMMIT;
         PRAGMA foreign_keys=on;
         """
@@ -1035,7 +1079,8 @@ class DatabaseManager:
                 self._passMessageToClient(
                     "error",
                     "DatabaseManager",
-                    "Could not upgrade database scheme V1 to V2. See OctoPrint.log for details!",
+                    "Could not upgrade database scheme V1 to V2. See OctoPrint.log for "
+                    "details!",
                 )
             pass
 
@@ -1045,7 +1090,8 @@ class DatabaseManager:
     def _createDatabaseTables(self, database=None):
         self._logger.info("Creating new database tables for spoolmanager-plugin")
         if database is not None:
-            # A database of the caller's own (see _separateDatabase), connected by the caller.
+            # A database of the caller's own (see _separateDatabase), connected by the
+            # caller.
             self._recreateTables(database)
             return
 
@@ -1096,7 +1142,7 @@ class DatabaseManager:
         if sendErrorPopUp:
             self._passMessageToClient(type, title, message)
 
-    ################################################################################################### public functions
+    ##################################################################### public functions
     @staticmethod
     def buildDefaultDatabaseFileLocation(pluginDataBaseFolder):
         databaseFileLocation = os.path.join(pluginDataBaseFolder, DATABASE_FILE_NAME)
@@ -1153,10 +1199,11 @@ class DatabaseManager:
         self._databaseSettings = databaseSettings
 
     def getDatabaseSettings(self):
-        # Return a shallow COPY, not the live object. Callers change it to describe another
-        # database (e.g. useExternal for an export), and on the live object that change
-        # switched the active database in place for every request, until the next restart.
-        # DatabaseSettings holds only flat attributes, so copy.copy is sufficient.
+        # Return a shallow COPY, not the live object. Callers change it to describe
+        # another database (e.g. useExternal for an export), and on the live object that
+        # change switched the active database in place for every request, until the next
+        # restart. DatabaseSettings holds only flat attributes, so copy.copy is
+        # sufficient.
         if self._databaseSettings is None:
             return None
         return copy.copy(self._databaseSettings)
@@ -1245,10 +1292,15 @@ class DatabaseManager:
                 )
             # TODO do I really need to check the meta-infos in the connect function
             # schemeVersionFromPlugin = str(CURRENT_DATABASE_SCHEME_VERSION)
-            # schemeVersionFromDatabaseModel = str(PluginMetaDataModel.get(PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION).value)
+            # schemeVersionFromDatabaseModel =
+            #     str(PluginMetaDataModel.get(PluginMetaDataModel.key ==
+            #     PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION).value)
             # if (schemeVersionFromPlugin != schemeVersionFromDatabaseModel):
-            # 	errorMessage = "Plugin needs database scheme version: "+str(schemeVersionFromPlugin)+", but database has version: "+str(schemeVersionFromDatabaseModel);
-            # 	self._storeErrorMessage("error", "database scheme version", errorMessage , False)
+            # 	errorMessage = "Plugin needs database scheme version:
+            # 	    "+str(schemeVersionFromPlugin)+", but database has version:
+            # 	    "+str(schemeVersionFromDatabaseModel);
+            # 	self._storeErrorMessage("error", "database scheme version", errorMessage ,
+            # 	    False)
             # 	self._logger.error(errorMessage)
             # 	self._isConnected = False
             # else:
@@ -1257,8 +1309,9 @@ class DatabaseManager:
             self._isConnected = True
         except Exception as e:
             # _currentErrorMessageDict is shown to the user (connection-problem popup in
-            # __init__.py) and appended to several API error bodies, so the raw driver text -
-            # host, port, user, internals - must not go in. The full exception is in the log.
+            # __init__.py) and appended to several API error bodies, so the raw driver
+            # text - host, port, user, internals - must not go in. The full exception is
+            # in the log.
             errorMessage = ErrorMessages.classifyConnectionError(e)
             self._logger.exception("connectoToDatabase")
             self.closeDatabase()
@@ -1329,9 +1382,10 @@ class DatabaseManager:
             self._sqlLogger.setLevel(logging.ERROR)
 
     def backupDatabaseFile(self, databaseSettings=None):
-        # Backs up the local SQLite file the settings point at (default: the active database).
-        # Scheme version and copy go straight to the file, so it works for a database other
-        # than the active one as well, without a connection through the models' binding.
+        # Backs up the local SQLite file the settings point at (default: the active
+        # database). Scheme version and copy go straight to the file, so it works for a
+        # database other than the active one as well, without a connection through the
+        # models' binding.
         if databaseSettings is None:
             databaseSettings = self._databaseSettings
 
@@ -1362,7 +1416,8 @@ class DatabaseManager:
                     + ".db"
                 )
                 # backupDatabaseFileName = "spoolmanager-backup-"+currentDate+".db"
-                # backupDatabaseFilePath = os.path.join(backupFolder, backupDatabaseFileName)
+                # backupDatabaseFilePath = os.path.join(backupFolder,
+                #     backupDatabaseFileName)
                 if not os.path.exists(backupDatabaseFilePath):
                     self._copySQLiteFile(
                         databaseSettings.fileLocation, backupDatabaseFilePath
@@ -1405,9 +1460,9 @@ class DatabaseManager:
             os.remove(snapshotFile.name)
 
     def reCreateDatabase(self, databaseSettings=None):
-        # Drops and recreates all tables of the database the settings point at (default: the
-        # active one), over a connection of its own - see _separateDatabase(). Raises when
-        # that database cannot be reached.
+        # Drops and recreates all tables of the database the settings point at (default:
+        # the active one), over a connection of its own - see _separateDatabase(). Raises
+        # when that database cannot be reached.
         self._currentErrorMessageDict = None
         if databaseSettings is None:
             databaseSettings = self._databaseSettings
@@ -1418,10 +1473,10 @@ class DatabaseManager:
             self._createDatabaseTables(database)
 
     def insertSpools(self, spoolModels, databaseSettings, onProgress=None):
-        # Stores new spools in the database the settings point at, over a connection of its
-        # own and in one transaction - all of them or, on an error, none. Raises on failure.
-        # Each insert is what save() does for a new spool; save() itself would go through
-        # the models' process-wide binding, i.e. to the active database.
+        # Stores new spools in the database the settings point at, over a connection of
+        # its own and in one transaction - all of them or, on an error, none. Raises on
+        # failure. Each insert is what save() does for a new spool; save() itself would go
+        # through the models' process-wide binding, i.e. to the active database.
         primaryKeyName = SpoolModel._meta.primary_key.name
         with self._separateDatabase(databaseSettings) as database:
             with database.atomic():
@@ -1434,11 +1489,12 @@ class DatabaseManager:
         return len(spoolModels)
 
     def copySpoolData(self, databaseSettings=None):
-        # Copies all spools of the local SQLite file into the external database the settings
-        # describe (default: the active settings' external database), replacing what is
-        # there. Both sides get a connection of their own: this used to switch the active
-        # settings twice - to the local file for reading, to the external database for
-        # writing - and without an argument it rewrote the live settings object in place.
+        # Copies all spools of the local SQLite file into the external database the
+        # settings describe (default: the active settings' external database), replacing
+        # what is there. Both sides get a connection of their own: this used to switch the
+        # active settings twice - to the local file for reading, to the external database
+        # for writing - and without an argument it rewrote the live settings object in
+        # place.
         loadResult = False
         copySpoolCount = 0
 
@@ -1473,21 +1529,24 @@ class DatabaseManager:
 
         return {"success": loadResult, "copySpoolCount": copySpoolCount}
 
-    ######################################################################################### SQLITE .db RESTORE / IMPORT
+    ########################################################## SQLITE .db RESTORE / IMPORT
     def _validateUploadedSQLiteFile(self, uploadedDbPath):
-        # Returns (isValid, errorMessage). A valid file is a readable SQLite database that contains
-        # the spo_spoolmodel table (i.e. actually a SpoolManager database, not some random .db).
+        # Returns (isValid, errorMessage). A valid file is a readable SQLite database that
+        # contains the spo_spoolmodel table (i.e. actually a SpoolManager database, not
+        # some random .db).
         try:
             connection = sqlite3.connect(uploadedDbPath)
             try:
                 cursor = connection.cursor()
                 cursor.execute(
-                    "SELECT name FROM sqlite_master WHERE type='table' AND name='spo_spoolmodel';"
+                    "SELECT name FROM sqlite_master WHERE type='table' AND "
+                    "name='spo_spoolmodel';"
                 )
                 if cursor.fetchone() is None:
                     return (
                         False,
-                        "The uploaded .db file is not a SpoolManager database (table 'spo_spoolmodel' is missing).",
+                        "The uploaded .db file is not a SpoolManager database (table "
+                        "'spo_spoolmodel' is missing).",
                     )
             finally:
                 connection.close()
@@ -1501,8 +1560,9 @@ class DatabaseManager:
         return (True, None)
 
     def _readSpoolDictsFromSQLiteFile(self, uploadedDbPath):
-        # Reads all spool rows from an uploaded SpoolManager .db as a list of dicts (column -> value),
-        # using a raw sqlite3 connection so we don't have to rebind peewee models to a foreign file.
+        # Reads all spool rows from an uploaded SpoolManager .db as a list of dicts
+        # (column -> value), using a raw sqlite3 connection so we don't have to rebind
+        # peewee models to a foreign file.
         connection = sqlite3.connect(uploadedDbPath)
         try:
             connection.row_factory = sqlite3.Row
@@ -1514,9 +1574,12 @@ class DatabaseManager:
             connection.close()
 
     # Restores the active LOCAL SQLite database from an uploaded .db file.
-    #   mode == replace : the uploaded file becomes the new database file (whole-file swap),
-    #                     then we reconnect and re-check the scheme version (auto-upgrade path).
-    #   mode == append  : spool rows from the uploaded file are inserted into the current database.
+    #   mode == replace : the uploaded file becomes the new database file (whole-file
+    #       swap),
+    #                     then we reconnect and re-check the scheme version (auto-upgrade
+    #                     path).
+    #   mode == append  : spool rows from the uploaded file are inserted into the current
+    #       database.
     # Only valid for the internal SQLite database (never touches an external DB).
     def restoreFromSQLiteFile(self, uploadedDbPath, mode):
         result = {"success": False, "importedSpoolCount": 0, "errorMessage": None}
@@ -1538,15 +1601,17 @@ class DatabaseManager:
             if mode == "replace":
                 # count the spools we are about to import (for the result message)
                 importedSpools = self._readSpoolDictsFromSQLiteFile(uploadedDbPath)
-                # whole-database swap through SQLite's backup API (see _copySQLiteFile): it
-                # waits for other connections' transactions instead of copying underneath them
+                # whole-database swap through SQLite's backup API (see _copySQLiteFile):
+                # it waits for other connections' transactions instead of copying
+                # underneath them
                 self.closeDatabase()
                 self._copySQLiteFile(uploadedDbPath, targetFileLocation)
-                # reconnect and ACTUALLY run the local auto-upgrade: an older uploaded .db (e.g.
-                # scheme 7) must be migrated to the current scheme now, otherwise the UI shows the
-                # "outdated scheme" hint with no upgrade button available for the internal database.
-                # _createOrUpgradeSchemeIfNecessary performs the real migration for local SQLite
-                # (recheckSchemeUpgradeNeeded only sets a flag, it does NOT migrate).
+                # reconnect and ACTUALLY run the local auto-upgrade: an older uploaded .db
+                # (e.g. scheme 7) must be migrated to the current scheme now, otherwise
+                # the UI shows the "outdated scheme" hint with no upgrade button available
+                # for the internal database. _createOrUpgradeSchemeIfNecessary performs
+                # the real migration for local SQLite (recheckSchemeUpgradeNeeded only
+                # sets a flag, it does NOT migrate).
                 self.connectoToDatabase(sendErrorPopUp=False)
                 self._createOrUpgradeSchemeIfNecessary()
                 self._schemeUpgradeNeeded = self.recheckSchemeUpgradeNeeded()
@@ -1560,7 +1625,8 @@ class DatabaseManager:
                     insertedCount = 0
                     with self._database.atomic():
                         for spoolDict in importedSpools:
-                            # let the target database assign a fresh databaseId to avoid PK clashes
+                            # let the target database assign a fresh databaseId to avoid
+                            # PK clashes
                             spoolDict.pop("databaseId", None)
                             SpoolModel.insert(spoolDict).execute()
                             insertedCount = insertedCount + 1
@@ -1582,14 +1648,15 @@ class DatabaseManager:
 
         return result
 
-    ######################################################################################### MYSQL DUMP EXPORT / IMPORT
+    ########################################################### MYSQL DUMP EXPORT / IMPORT
     # The dump format is self-generated and fully parsed on import:
     # - first line is SQL_DUMP_MARKER
-    # - one INSERT per row on a single line (pymysql escaping produces no literal newlines)
+    # - one INSERT per row on a single line (pymysql escaping produces no literal
+    #   newlines)
     # - databaseId is always the first column (append-import relies on it)
-    # Dump content is NEVER executed as SQL text: DDL statements are only recognized and skipped
-    # (peewee drops/creates the tables), INSERT rows are parsed into plain values and re-inserted
-    # with parameterized queries.
+    # Dump content is NEVER executed as SQL text: DDL statements are only recognized and
+    # skipped (peewee drops/creates the tables), INSERT rows are parsed into plain values
+    # and re-inserted with parameterized queries.
     SQL_DUMP_MARKER = "-- SpoolManager MySQL dump"
 
     def _isExternalMySQL(self):
@@ -1605,7 +1672,8 @@ class DatabaseManager:
             raise ValueError("Unsafe SQL identifier: '" + str(identifier) + "'")
         return identifier
 
-    # builds the dump text, requires an already open MySQL connection (caller handles connect/close)
+    # builds the dump text, requires an already open MySQL connection (caller handles
+    # connect/close)
     def _generateMySQLDumpText(self):
 
         # raw pymysql connection, needed for proper SQL value escaping
@@ -1622,7 +1690,8 @@ class DatabaseManager:
             )
         except Exception:
             self._logger.warning(
-                "Could not read the database scheme version for the dump header, using default."
+                "Could not read the database scheme version for the dump header, using "
+                "default."
             )
         try:
             pluginVersion = str(
@@ -1631,7 +1700,8 @@ class DatabaseManager:
                 ).value
             )
         except DoesNotExist:
-            # the plugin never writes this metadata key, so it being absent is the normal case
+            # the plugin never writes this metadata key, so it being absent is the normal
+            # case
             pass
         except Exception:
             self._logger.warning(
@@ -1694,7 +1764,8 @@ class DatabaseManager:
             return {
                 "success": False,
                 "dump": None,
-                "errorMessage": "Database dump export is only supported for external MySQL databases.",
+                "errorMessage": "Database dump export is only supported for external "
+                "MySQL databases.",
             }
 
         try:
@@ -1737,7 +1808,8 @@ class DatabaseManager:
             )
             return result
         try:
-            # connect so backupDatabaseFile() can read the current scheme version for the file name
+            # connect so backupDatabaseFile() can read the current scheme version for the
+            # file name
             self.connectoToDatabase(sendErrorPopUp=False)
             backupFilePath = self.backupDatabaseFile()
             if backupFilePath is None:
@@ -1757,15 +1829,16 @@ class DatabaseManager:
         return result
 
     def upgradeExternalDatabaseScheme(self, createBackupFile=True, useExternal=None):
-        # user-triggered scheme upgrade (Settings dialog).
-        # Local SQLite databases are normally upgraded automatically during plugin startup,
-        # but the auto-upgrade can be skipped (e.g. the database file was restored/replaced
-        # at an old scheme version). This button lets the user re-trigger the upgrade for both
-        # local SQLite and external databases.
+        # user-triggered scheme upgrade (Settings dialog). Local SQLite databases are
+        # normally upgraded automatically during plugin startup, but the auto-upgrade can
+        # be skipped (e.g. the database file was restored/replaced at an old scheme
+        # version). This button lets the user re-trigger the upgrade for both local SQLite
+        # and external databases.
         #  - external: a dump backup is mandatory (already downloaded by the frontend when
         #    createBackupFile=False, otherwise written to the plugin data folder here)
-        #  - local: a .db file copy is downloaded by the frontend first (createBackupFile=False);
-        #    createBackupFile=True only as a fallback writes the copy here
+        #  - local: a .db file copy is downloaded by the frontend first
+        #    (createBackupFile=False); createBackupFile=True only as a fallback writes the
+        #    copy here
         # Always upgrades the database in use. `useExternal` is the database the caller
         # means - the Storage tab's selection, saved or not - and the upgrade is refused
         # when that is the other one. Without it the frontend's local selection upgraded
@@ -1841,11 +1914,13 @@ class DatabaseManager:
                 )
                 return result
             if useExternal and currentSchemeVersion < 7:
-                # the legacy migrations (1..7) use SQLite-specific scripts and can't run against external databases
+                # the legacy migrations (1..7) use SQLite-specific scripts and can't run
+                # against external databases
                 result["errorMessage"] = (
                     "Upgrades from scheme version "
                     + str(currentSchemeVersion)
-                    + " are not supported for external databases. Please migrate manually via SQL console."
+                    + " are not supported for external databases. Please migrate "
+                    "manually via SQL console."
                 )
                 return result
 
@@ -1854,7 +1929,8 @@ class DatabaseManager:
                 if not self._isExternalMySQL():
                     result["errorMessage"] = (
                         "No dump backup is available for this database type. "
-                        "Please create a backup manually (e.g. pg_dump) and migrate via SQL console."
+                        "Please create a backup manually (e.g. pg_dump) and migrate via "
+                        "SQL console."
                     )
                     return result
                 if createBackupFile:
@@ -1890,18 +1966,21 @@ class DatabaseManager:
                         return result
                 else:
                     self._logger.info(
-                        "Backup dump was already downloaded by the frontend, skipping backup file creation."
+                        "Backup dump was already downloaded by the frontend, skipping "
+                        "backup file creation."
                     )
             else:
-                # local SQLite: the .db file backup is downloaded by the frontend BEFORE the upgrade
-                # (createBackupFile=False). Only create it here as a fallback when that did not happen.
+                # local SQLite: the .db file backup is downloaded by the frontend BEFORE
+                # the upgrade (createBackupFile=False). Only create it here as a fallback
+                # when that did not happen.
                 if createBackupFile:
                     try:
                         backupFilePath = self.backupDatabaseFile()
                         result["backupFilePath"] = backupFilePath
                     except Exception:
                         self._logger.exception(
-                            "Could not create the database file backup, scheme upgrade aborted"
+                            "Could not create the database file backup, scheme upgrade "
+                            "aborted"
                         )
                         result["errorMessage"] = ErrorMessages.userFacingError(
                             "create the database file backup",
@@ -1910,7 +1989,8 @@ class DatabaseManager:
                         return result
                 else:
                     self._logger.info(
-                        "Database file backup was already downloaded by the frontend, skipping backup file creation."
+                        "Database file backup was already downloaded by the frontend, "
+                        "skipping backup file creation."
                     )
 
             databaseKind = "external" if useExternal else "local"
@@ -1954,7 +2034,8 @@ class DatabaseManager:
             )
             return result
 
-        # - validate the marker, only self-generated dumps are accepted (see comment above SQL_DUMP_MARKER)
+        # - validate the marker, only self-generated dumps are accepted (see comment above
+        #   SQL_DUMP_MARKER)
         firstContentLine = None
         for line in dumpText.splitlines():
             if line.strip() != "":
@@ -1962,7 +2043,8 @@ class DatabaseManager:
                 break
         if firstContentLine != self.SQL_DUMP_MARKER:
             result["errorMessage"] = (
-                "Not a SpoolManager dump file. Only dumps exported by this plugin can be imported."
+                "Not a SpoolManager dump file. Only dumps exported by this plugin can be "
+                "imported."
             )
             return result
 
@@ -1989,9 +2071,9 @@ class DatabaseManager:
             result["errorMessage"] = "Dump file contains no SQL statements."
             return result
 
-        # - parse and validate ALL statements before touching the database.
-        #   DDL statements (DROP/CREATE) and SET NAMES are only recognized and skipped,
-        #   INSERTs must fully parse into plain value literals - anything else aborts the import.
+        # - parse and validate ALL statements before touching the database. DDL statements
+        #   (DROP/CREATE) and SET NAMES are only recognized and skipped, INSERTs must
+        #   fully parse into plain value literals - anything else aborts the import.
         allowedModelsByTableName = {model._meta.table_name: model for model in MODELS}
         parsedInsertRows = []  # entries: (model, columnNames, values)
         for index, statement in enumerate(statements):
@@ -2003,7 +2085,8 @@ class DatabaseManager:
             if parsedInsert is None:
                 result["errorMessage"] = (
                     "Statement #" + str(index + 1) + " is not allowed or malformed. "
-                    "Only SET NAMES, DROP/CREATE/INSERT for the SpoolManager tables are accepted."
+                    "Only SET NAMES, DROP/CREATE/INSERT for the SpoolManager tables are "
+                    "accepted."
                 )
                 return result
             parsedInsertRows.append(parsedInsert)
@@ -2023,8 +2106,8 @@ class DatabaseManager:
                 return result
 
             if "replace" == importMode:
-                # DROP/CREATE force implicit commits in MySQL, but they are peewee-generated now;
-                # all row inserts afterwards run in one transaction
+                # DROP/CREATE force implicit commits in MySQL, but they are
+                # peewee-generated now; all row inserts afterwards run in one transaction
                 self._database.drop_tables(MODELS)
                 self._database.create_tables(MODELS)
                 try:
@@ -2049,7 +2132,8 @@ class DatabaseManager:
                                 result["importedSpoolCount"] = result[
                                     "importedSpoolCount"
                                 ] + len(rows)
-                        # safety net: the dump should contain the scheme-version row, recreate it if missing
+                        # safety net: the dump should contain the scheme-version row,
+                        # recreate it if missing
                         schemeVersionQuery = PluginMetaDataModel.select().where(
                             PluginMetaDataModel.key
                             == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
@@ -2069,7 +2153,8 @@ class DatabaseManager:
                     )
                     return result
             else:
-                # append: only spool rows, without databaseId (first column) so that new ids are generated
+                # append: only spool rows, without databaseId (first column) so that new
+                # ids are generated
                 spoolRows = [
                     (columnNames, values)
                     for model, columnNames, values in parsedInsertRows
@@ -2129,10 +2214,12 @@ class DatabaseManager:
         return False
 
     def _parseInsertDumpStatement(self, statement, allowedModelsByTableName):
-        # expected single-line exporter format: INSERT INTO `table` (`databaseId`, ...) VALUES (123, ...);
-        # returns (model, columnNames, values) or None if the statement deviates in any way
+        # expected single-line exporter format: INSERT INTO `table` (`databaseId`, ...)
+        # VALUES (123, ...); returns (model, columnNames, values) or None if the statement
+        # deviates in any way
         insertMatch = re.match(
-            r"^INSERT INTO `([A-Za-z0-9_]+)` \(((?:`[A-Za-z0-9_]+`, )*`[A-Za-z0-9_]+`)\) VALUES \((.*)\);$",
+            r"^INSERT INTO `([A-Za-z0-9_]+)` \(((?:`[A-Za-z0-9_]+`, )*`[A-Za-z0-9_]+`)\) "
+            r"VALUES \((.*)\);$",
             statement,
             re.DOTALL,
         )
@@ -2157,10 +2244,11 @@ class DatabaseManager:
         return (model, columnNames, values)
 
     def _parseInsertValuesText(self, valuesText):
-        # tokenizes the VALUES(...) body into plain Python values, returns None on ANY deviation.
-        # Only quoted string literals, NULL and numeric literals separated by commas are accepted -
-        # unquoted parentheses/semicolons/backticks/comments (subqueries, functions, statement
-        # smuggling, ON DUPLICATE KEY tails) can never parse as a bare token and abort the import.
+        # tokenizes the VALUES(...) body into plain Python values, returns None on ANY
+        # deviation. Only quoted string literals, NULL and numeric literals separated by
+        # commas are accepted - unquoted parentheses/semicolons/backticks/comments
+        # (subqueries, functions, statement smuggling, ON DUPLICATE KEY tails) can never
+        # parse as a bare token and abort the import.
         values = []
         index = 0
         length = len(valuesText)
@@ -2202,9 +2290,10 @@ class DatabaseManager:
         return values
 
     def _parseQuotedDumpLiteral(self, text, startIndex):
-        # startIndex points at the opening quote; returns (rawLiteralBody, indexAfterClosingQuote) or None.
-        # Inside the literal a backslash always consumes the next character (pymysql escaping)
-        # and a doubled '' is an escaped quote, so an embedded "'); DROP TABLE ..." stays data.
+        # startIndex points at the opening quote; returns (rawLiteralBody,
+        # indexAfterClosingQuote) or None. Inside the literal a backslash always consumes
+        # the next character (pymysql escaping) and a doubled '' is an escaped quote, so
+        # an embedded "'); DROP TABLE ..." stays data.
         index = startIndex + 1
         length = len(text)
         literalBody = []
@@ -2268,7 +2357,7 @@ class DatabaseManager:
             index += 1
         return "".join(resultCharacters)
 
-    ################################################################################################ DATABASE OPERATIONS
+    ################################################################## DATABASE OPERATIONS
     def _handleReusableConnection(
         self,
         databaseCallMethode,
@@ -2288,20 +2377,22 @@ class DatabaseManager:
             errorMessage = "Database call error in method " + methodeNameForLogging
             self._logger.exception(errorMessage)
 
-            # the startup check goes stale when the database is replaced at runtime, so re-evaluate;
-            # the connection from this call is still open at this point
+            # the startup check goes stale when the database is replaced at runtime, so
+            # re-evaluate; the connection from this call is still open at this point
             try:
                 self.recheckSchemeUpgradeNeeded(withReusedConnection=True)
             except Exception:
                 pass
 
             if self._schemeUpgradeNeeded:
-                # most likely cause: the model expects columns the old scheme doesn't have yet
+                # most likely cause: the model expects columns the old scheme doesn't have
+                # yet
                 self._passMessageToClient(
                     "error",
                     "DatabaseManager",
                     "The database scheme is outdated. "
-                    "Open Plugin Settings -> Spool Manager Extended -> Storage and press 'Upgrade database scheme'!",
+                    "Open Plugin Settings -> Spool Manager Extended -> Storage and press "
+                    "'Upgrade database scheme'!",
                 )
             else:
                 self._passMessageToClient(
@@ -2322,8 +2413,8 @@ class DatabaseManager:
         pass
 
     def _readMetaInformations(self, databaseSettings):
-        # Scheme version and spool count of the database the settings point at, read over a
-        # connection of its own - see _separateDatabase().
+        # Scheme version and spool count of the database the settings point at, read over
+        # a connection of its own - see _separateDatabase().
         with self._separateDatabase(databaseSettings) as database:
             schemeVersion = self._readSchemeVersion(database)
             spoolItemCount = SpoolModel.select().bind(database).count()
@@ -2331,10 +2422,11 @@ class DatabaseManager:
 
     def loadDatabaseMetaInformations(self, databaseSettings=None):
         # Works on copies and never assigns self._databaseSettings. It used to switch the
-        # active settings to the local SQLite file for the local half - with no argument (the
-        # Storage tab) by rewriting the live settings object in place - and connect through
-        # the process-wide model binding, so every request running in the meantime, writes
-        # included, went to the local SQLite file instead of the configured database.
+        # active settings to the local SQLite file for the local half - with no argument
+        # (the Storage tab) by rewriting the live settings object in place - and connect
+        # through the process-wide model binding, so every request running in the
+        # meantime, writes included, went to the local SQLite file instead of the
+        # configured database.
         if databaseSettings is None:
             databaseSettings = self._databaseSettings
         externalSettings = copy.copy(databaseSettings)
@@ -2391,7 +2483,9 @@ class DatabaseManager:
             "schemeVersionFromPlugin": schemeVersionFromPlugin,
             "localSchemeVersionFromDatabaseModel": localSchemeVersionFromDatabaseModel,
             "localSpoolItemCount": localSpoolItemCount,
-            "externalSchemeVersionFromDatabaseModel": externalSchemeVersionFromDatabaseModel,
+            "externalSchemeVersionFromDatabaseModel": (
+                externalSchemeVersionFromDatabaseModel
+            ),
             "externalSpoolItemCount": externalSpoolItemCount,
         }
 
@@ -2468,11 +2562,11 @@ class DatabaseManager:
         )
 
     def loadOwnWriteSpoolByRfidTagKey(self, rfidTagKey, withReusedConnection=False):
-        # The spool whose rfidTagKey the plugin taught in after writing that very tag itself
-        # (rfidTagKeySource "ownWrite", see common/RfidKeyCollision.py), or None. Unlike
-        # loadSpoolByRfidTagKey() it only considers such spools: when a typed-in key shares
-        # the value, the newest-match-wins pick there could land on the wrong one and hide
-        # the spool the tag was actually written for.
+        # The spool whose rfidTagKey the plugin taught in after writing that very tag
+        # itself (rfidTagKeySource "ownWrite", see common/RfidKeyCollision.py), or None.
+        # Unlike loadSpoolByRfidTagKey() it only considers such spools: when a typed-in
+        # key shares the value, the newest-match-wins pick there could land on the wrong
+        # one and hide the spool the tag was actually written for.
         def databaseCallMethode():
             if rfidTagKey is None or len(str(rfidTagKey).strip()) == 0:
                 return None
@@ -2497,15 +2591,16 @@ class DatabaseManager:
     def markRfidTagKeySource(
         self, databaseId, rfidTagKey, rfidTagKeySource, withReusedConnection=False
     ):
-        # Records where a spool's rfidTagKey came from (SpoolModel.rfidTagKeySource) without
-        # going through saveSpool(): the source is bookkeeping, not spool content, so it
-        # neither bumps the version nor counts as a concurrent edit. An edit dialog open on
-        # the same spool still saves without a conflict, and that save keeps the source as
-        # long as it leaves the key alone (SpoolManagerAPI._updateSpoolModelFromJSONData).
+        # Records where a spool's rfidTagKey came from (SpoolModel.rfidTagKeySource)
+        # without going through saveSpool(): the source is bookkeeping, not spool content,
+        # so it neither bumps the version nor counts as a concurrent edit. An edit dialog
+        # open on the same spool still saves without a conflict, and that save keeps the
+        # source as long as it leaves the key alone
+        # (SpoolManagerAPI._updateSpoolModelFromJSONData).
         #
-        # Matches on the key as well: a key changed in the meantime is no longer the one the
-        # source describes. Returns the number of rows changed (0 or 1), None on a database
-        # error.
+        # Matches on the key as well: a key changed in the meantime is no longer the one
+        # the source describes. Returns the number of rows changed (0 or 1), None on a
+        # database error.
         def databaseCallMethode():
             return (
                 SpoolModel.update(rfidTagKeySource=rfidTagKeySource)
@@ -2521,14 +2616,14 @@ class DatabaseManager:
         )
 
     def countSpoolsByRfidTagKey(self, rfidTagKey, withReusedConnection=False):
-        # How many spools loadSpoolByRfidTagKey() had to choose between. That method returns
-        # the newest match and says nothing about the others, so a caller cannot tell an
-        # unambiguous hit from an arbitrary pick - see common/RfidKeyCollision.py for why that
-        # distinction matters (4-byte UIDs are keyed on 4 hex characters, real collision
-        # measured).
+        # How many spools loadSpoolByRfidTagKey() had to choose between. That method
+        # returns the newest match and says nothing about the others, so a caller cannot
+        # tell an unambiguous hit from an arbitrary pick - see common/RfidKeyCollision.py
+        # for why that distinction matters (4-byte UIDs are keyed on 4 hex characters,
+        # real collision measured).
         #
-        # Deliberately a separate method rather than a change to loadSpoolByRfidTagKey(): every
-        # existing caller of that one keeps behaving exactly as before.
+        # Deliberately a separate method rather than a change to loadSpoolByRfidTagKey():
+        # every existing caller of that one keeps behaving exactly as before.
         def databaseCallMethode():
             if rfidTagKey is None or len(str(rfidTagKey).strip()) == 0:
                 return 0
@@ -2564,9 +2659,9 @@ class DatabaseManager:
     def loadAllSpoolsByQuery(
         self, tableQuery=None, withReusedConnection=False, databaseSettings=None
     ):
-        # With databaseSettings: the spools of that database, read over a connection of its
-        # own (see _separateDatabase) and returned as a list, since the connection is gone
-        # afterwards. Unlike the default path, errors are raised to the caller.
+        # With databaseSettings: the spools of that database, read over a connection of
+        # its own (see _separateDatabase) and returned as a list, since the connection is
+        # gone afterwards. Unlike the default path, errors are raised to the caller.
 
         def databaseCallMethode():
             if tableQuery is None:
@@ -2683,7 +2778,8 @@ class DatabaseManager:
                     myQuery = myQuery.where(SpoolModel.vendor.in_(allVendors))
 
             # colorFilter
-            # u'#ff0000;red,#ff0000;keinRot,#ff0000;deinRot,#ff0000;meinRot,#ffff00;yellow'
+            # u'#ff0000;red,#ff0000;keinRot,#ff0000;deinRot,'
+            # u'#ff0000;meinRot,#ffff00;yellow'
             # u''
             # u'all'
             colorFilter = StringUtils.to_native_str(colorFilter)
@@ -2731,11 +2827,11 @@ class DatabaseManager:
 
         return myQuery
 
-    # suppressConflictMessage: the HTTP API reports concurrent-modification conflicts itself
-    # (409 + a dialog that offers reload/overwrite). Without this flag the caller would get the
-    # 409 *and* this socket popup, so the user has to dismiss a second, redundant error.
-    # Callers without an HTTP response - print usage booking, CSV import - leave it False,
-    # because there the popup is the only feedback the user ever gets.
+    # suppressConflictMessage: the HTTP API reports concurrent-modification conflicts
+    # itself (409 + a dialog that offers reload/overwrite). Without this flag the caller
+    # would get the 409 *and* this socket popup, so the user has to dismiss a second,
+    # redundant error. Callers without an HTTP response - print usage booking, CSV import
+    # - leave it False, because there the popup is the only feedback the user ever gets.
     def saveSpool(
         self, spoolModel, withReusedConnection=False, suppressConflictMessage=False
     ):
@@ -2747,14 +2843,18 @@ class DatabaseManager:
             # 	spoolModel = self.loadSpool(databaseId)
             # 	if (spoolModel == None):
             # 		self._passMessageToClient("error", "DatabaseManager",
-            # 								  "Could not update the Spool, because it is already deleted!")
+            # 								  "Could not update the Spool, because it is
+            # 								      already deleted!")
             # 		return
             # 	else:
             # 		versionFromUI = model.version if model.version != None else 1
-            # 		versionFromDatabase = spoolModel.version if spoolModel.version != None else 1
+            # 		versionFromDatabase = spoolModel.version if spoolModel.version != None
+            # 		    else 1
             # 		if (versionFromUI != versionFromDatabase):
             # 			self._passMessageToClient("error", "DatabaseManager",
-            # 									  "Could not update the Spool, because someone already modified the spool. Do a reload!")
+            # 									  "Could not update the Spool, because
+            # 									      someone already modified the spool.
+            # 									      Do a reload!")
             # 			return
 
             with self._database.atomic() as transaction:  # Opens new transaction.
@@ -2762,7 +2862,8 @@ class DatabaseManager:
                     databaseId = spoolModel.databaseId
                     if databaseId is not None:
                         versionFromUI = None
-                        # we need to update and we need to make sure nobody else modify the data
+                        # we need to update and we need to make sure nobody else modify
+                        # the data
                         currentSpoolModel = self.loadSpool(
                             databaseId, withReusedConnection
                         )
@@ -2772,7 +2873,8 @@ class DatabaseManager:
                                 self._passMessageToClient(
                                     "error",
                                     "DatabaseManager",
-                                    "Could not update the Spool, because it is already deleted!",
+                                    "Could not update the Spool, because it is already "
+                                    "deleted!",
                                 )
                             return
                         else:
@@ -2794,7 +2896,8 @@ class DatabaseManager:
                                     self._passMessageToClient(
                                         "error",
                                         "DatabaseManager",
-                                        "Could not update the Spool, because someone already modified the spool. Do a manuel reload!",
+                                        "Could not update the Spool, because someone "
+                                        "already modified the spool. Do a manuel reload!",
                                     )
                                 return
                         # okay fits, increase version
@@ -2804,11 +2907,13 @@ class DatabaseManager:
                     # Not needed any more, we have multi-temlates
                     # if (spoolModel.isTemplate == True):
                     # 	#  remove template flag from last templateSpool
-                    # 	SpoolModel.update({SpoolModel.isTemplate: False}).where(SpoolModel.isTemplate == True).execute()
+                    # 	SpoolModel.update({SpoolModel.isTemplate:
+                    # 	    False}).where(SpoolModel.isTemplate == True).execute()
 
-                    # "updated" only ever had its column default, so it kept the creation time
-                    # through every later save. Set here, after the version check, so a refused
-                    # save never reaches it - and on the one path every spool change takes.
+                    # "updated" only ever had its column default, so it kept the creation
+                    # time through every later save. Set here, after the version check, so
+                    # a refused save never reaches it - and on the one path every spool
+                    # change takes.
                     spoolModel.updated = datetime.datetime.now()
                     spoolModel.save()
                     databaseId = spoolModel.get_id()
@@ -2825,7 +2930,8 @@ class DatabaseManager:
                     self._passMessageToClient(
                         "error",
                         "DatabaseManager",
-                        "Could not insert the spool into the database. See OctoPrint.log for details!",
+                        "Could not insert the spool into the database. See OctoPrint.log "
+                        "for details!",
                     )
                     # Nothing was written. Answering with the id - still set from the
                     # update check above - reported the failed save as stored, and the
@@ -2915,9 +3021,10 @@ class DatabaseManager:
             for spool in myQuery:
                 value = spool.labels
                 if value is not None:
-                    # a row holding the string "null" (or any non-list payload) used to raise
-                    # here and take the whole label catalog down, which disables the spool
-                    # search in the UI. Skip such rows instead of failing the entire query.
+                    # a row holding the string "null" (or any non-list payload) used to
+                    # raise here and take the whole label catalog down, which disables the
+                    # spool search in the UI. Skip such rows instead of failing the entire
+                    # query.
                     try:
                         spoolLabels = json.loads(value)
                     except ValueError:
@@ -2958,8 +3065,10 @@ class DatabaseManager:
             with self._database.atomic() as transaction:  # Opens new transaction.
                 try:
                     # first delete relations
-                    # n = FilamentModel.delete().where(FilamentModel.printJob == databaseId).execute()
-                    # n = TemperatureModel.delete().where(TemperatureModel.printJob == databaseId).execute()
+                    # n = FilamentModel.delete().where(FilamentModel.printJob ==
+                    #     databaseId).execute()
+                    # n = TemperatureModel.delete().where(TemperatureModel.printJob ==
+                    #     databaseId).execute()
 
                     deleteResult = SpoolModel.delete_by_id(databaseId)
                     if deleteResult == 0:

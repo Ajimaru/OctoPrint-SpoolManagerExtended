@@ -11,7 +11,8 @@
 # onto tool0) cannot produce: if the parser silently stopped working, these fail rather
 # than passing on some other source's value.
 #
-# Run with:  .venv/bin/python -m pytest octoprint_SpoolManagerExtended/test/test_PlainGcodeFilamentMetaData.py -v
+# Run with:  .venv/bin/python -m pytest
+# octoprint_SpoolManagerExtended/test/test_PlainGcodeFilamentMetaData.py -v
 
 import io
 import logging

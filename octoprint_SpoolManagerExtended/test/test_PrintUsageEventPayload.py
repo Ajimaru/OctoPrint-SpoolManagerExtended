@@ -13,7 +13,8 @@
 # apart: it is None in that case. Without it a consumer would book a spool change as a
 # finished job and then count the same filament again when the job really ends.
 #
-# Run with:  .venv/bin/python -m pytest octoprint_SpoolManagerExtended/test/test_PrintUsageEventPayload.py -v
+# Run with:  .venv/bin/python -m pytest
+# octoprint_SpoolManagerExtended/test/test_PrintUsageEventPayload.py -v
 
 import logging
 import unittest
@@ -27,7 +28,7 @@ from octoprint_SpoolManagerExtended.models.SpoolModel import SpoolModel
 
 EVENT_NAME = "plugin_spoolmanagerextended_spool_weight_updated_after_print"
 
-################################################################################################ fakes
+#################################################################################### fakes
 
 
 class FakeSettings:
@@ -175,7 +176,7 @@ class TestPrintUsageEventPayload(unittest.TestCase):
             if name == EVENT_NAME
         ]
 
-    ############################################################################ payload contents
+    ##################################################################### payload contents
 
     def test_payloadCarriesUsageValuesOfThisJob(self):
         # usedLength must be this job's extrusion, not the spool's running total
@@ -225,7 +226,7 @@ class TestPrintUsageEventPayload(unittest.TestCase):
         self.assertEqual(payload["colorName"], "Signal Red")
         self.assertEqual(payload["remainingWeight"], spool.remainingWeight)
 
-    ############################################################################ None-vs-zero
+    ######################################################################### None-vs-zero
 
     def test_usedCostIsNoneWithoutPrice(self):
         # None means "no price on file" and must not be normalised to 0.0,
@@ -248,7 +249,7 @@ class TestPrintUsageEventPayload(unittest.TestCase):
         self.assertIsNone(payload["usedCost"])
         self.assertEqual(payload["usedLength"], 200.0)
 
-    ############################################################################ printStatus
+    ########################################################################## printStatus
 
     def test_printStatusIsNoneOnMidPrintSpoolChange(self):
         # selectSpool with commitCurrentSpoolValues books the current tool mid-print;
@@ -292,7 +293,7 @@ class TestPrintUsageEventPayload(unittest.TestCase):
         self.assertEqual(payload["source"], "slicedMetaData")
         self.assertEqual(payload["usedLength"], 407.0)
 
-    ############################################################################ tools without events
+    ################################################################# tools without events
 
     def test_toolWithoutSpoolFiresNoEvent(self):
         # tool 0 has no spool at all - a consumer cannot expect one event per tool

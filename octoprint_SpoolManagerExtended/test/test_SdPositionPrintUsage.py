@@ -3,7 +3,8 @@
 # when the file was uploaded (PrinterUploadAnalysis.usageAtPosition), source
 # "sdPositionEstimated". A finished SD job keeps booking the sliced plan.
 #
-# Run with:  .venv/bin/python -m pytest octoprint_SpoolManagerExtended/test/test_SdPositionPrintUsage.py
+# Run with:  .venv/bin/python -m pytest
+# octoprint_SpoolManagerExtended/test/test_SdPositionPrintUsage.py
 
 import logging
 import types
@@ -25,7 +26,7 @@ FILE_POSITION = 123456
 FILE_SIZE = 456789
 LENGTH_AT_POSITION = 98.76
 
-################################################################################################ fakes
+#################################################################################### fakes
 
 
 class FakeSettings:
@@ -161,7 +162,7 @@ class FakePlugin:
         ]
 
 
-################################################################################################ tests
+#################################################################################### tests
 
 
 class _SdBookingTestCase(unittest.TestCase):
@@ -256,7 +257,8 @@ class TestBookingBySdPosition(_SdBookingTestCase):
         self.assertEqual(len(plugin._printerUploadAnalysis.asked), 1)
 
     def test_aJobThatEndedWithinAMinuteBooksNothing(self):
-        # the same guard as for the sliced fallback and Klipper's count: spurious end events
+        # the same guard as for the sliced fallback and Klipper's count: spurious end
+        # events
         spool, plugin = self._sdJob()
 
         plugin.commitOdometerData(printStatus="canceled", printDuration=30.0)

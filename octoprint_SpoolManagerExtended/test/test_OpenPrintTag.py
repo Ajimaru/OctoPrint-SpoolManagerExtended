@@ -1,8 +1,9 @@
-# Tests for the OpenPrintTag encoding chain (issue #56). No hardware and no database involved:
-# the mapper only reads attributes, so a plain stub object stands in for a SpoolModel.
+# Tests for the OpenPrintTag encoding chain (issue #56). No hardware and no database
+# involved: the mapper only reads attributes, so a plain stub object stands in for a
+# SpoolModel.
 #
-# Run with:  python3 octoprint_SpoolManagerExtended/test/test_OpenPrintTag.py
-# (pytest's default import mode inserts the plugin package, whose __init__ needs flask/OctoPrint;
+# Run with:  python3 octoprint_SpoolManagerExtended/test/test_OpenPrintTag.py (pytest's
+# default import mode inserts the plugin package, whose __init__ needs flask/OctoPrint;
 #  `pytest --import-mode=importlib` works too.)
 
 import datetime
@@ -13,17 +14,19 @@ import sys
 import types
 import unittest
 
-# Loaded by path rather than by package import: octoprint_SpoolManagerExtended/__init__.py pulls in flask
-# and OctoPrint, which are not available in a bare test environment. Both modules under test are
-# dependency-free on purpose, so this keeps them runnable with plain pytest.
+# Loaded by path rather than by package import: octoprint_SpoolManagerExtended/__init__.py
+# pulls in flask and OctoPrint, which are not available in a bare test environment. Both
+# modules under test are dependency-free on purpose, so this keeps them runnable with
+# plain pytest.
 _COMMON_DIR = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "common"
 )
 
-# OpenPrintTag.spoolModelToFields() does `from . import TagFormats` (a relative import, to reuse
-# resolveTemperatureRange() without duplicating the fallback-to-target-temperature logic) - that
-# needs a real package in sys.modules to resolve against, hence this stand-in package rather than
-# the bare spec_from_file_location loading used for the rest of this test suite.
+# OpenPrintTag.spoolModelToFields() does `from . import TagFormats` (a relative import, to
+# reuse resolveTemperatureRange() without duplicating the fallback-to-target-temperature
+# logic) - that needs a real package in sys.modules to resolve against, hence this
+# stand-in package rather than the bare spec_from_file_location loading used for the rest
+# of this test suite.
 _PACKAGE_NAME = "spoolmanager_test_common_pkg"
 if _PACKAGE_NAME not in sys.modules:
     _package = types.ModuleType(_PACKAGE_NAME)
@@ -113,7 +116,8 @@ class TestCBOREncoder(unittest.TestCase):
 
     def test_floats_use_double_precision_by_default(self):
         # The default `float` path stays float64 on purpose - narrowing it would silently
-        # regress precision for any future non-spec float, and this is the RFC 8949 vector.
+        # regress precision for any future non-spec float, and this is the RFC 8949
+        # vector.
         self.assertEqual(
             OpenPrintTag.encodeCBOR(1.5), b"\xfb\x3f\xf8\x00\x00\x00\x00\x00\x00"
         )
@@ -154,7 +158,8 @@ class TestCBOREncoder(unittest.TestCase):
         self.assertEqual(OpenPrintTag.encodeCBOR({1: 2, 3: 4}), b"\xa2\x01\x02\x03\x04")
 
     def test_map_key_order_is_deterministic(self):
-        # the same spool must always produce identical bytes, whatever order the dict was built in
+        # the same spool must always produce identical bytes, whatever order the dict was
+        # built in
         first = OpenPrintTag.encodeCBOR({3: "c", 1: "a", 2: "b"})
         second = OpenPrintTag.encodeCBOR({1: "a", 2: "b", 3: "c"})
         self.assertEqual(first, second)
@@ -227,7 +232,8 @@ class TestMaterialTypeIndex(unittest.TestCase):
         self.assertEqual(OpenPrintTag.materialTypeIndex("PA612"), 42)
 
     def test_no_fuzzy_matching(self):
-        # the enum is normative - a descriptive suffix must not resolve to the base material
+        # the enum is normative - a descriptive suffix must not resolve to the base
+        # material
         self.assertIsNone(OpenPrintTag.materialTypeIndex("PLA Silk"))
 
     def test_empty_or_missing(self):
@@ -320,7 +326,8 @@ class TestDryingAndTransmissionDistance(unittest.TestCase):
     """Spec keys 57/58/27, added with database scheme V12."""
 
     def test_absent_values_are_not_written(self):
-        # An unset field must stay off the tag entirely - writing 0 would claim "dry at 0 C"
+        # An unset field must stay off the tag entirely - writing 0 would claim "dry at 0
+        # C"
         main = OpenPrintTag.spoolModelToFields(SpoolStub())["main"]
         for name in ("drying_temperature", "drying_time", "transmission_distance"):
             self.assertNotIn(name, main)
@@ -350,8 +357,8 @@ class TestDryingAndTransmissionDistance(unittest.TestCase):
 
     def test_all_three_keys_are_registered(self):
         keys = OpenPrintTag.FIELD_KEY_MAP[OpenPrintTag.SECTION_MAIN]
-        # Transcribed from the specification's main_fields.yaml, never guessed: a wrong key
-        # would silently overwrite a different field on the tag.
+        # Transcribed from the specification's main_fields.yaml, never guessed: a wrong
+        # key would silently overwrite a different field on the tag.
         self.assertEqual(57, keys["drying_temperature"])
         self.assertEqual(58, keys["drying_time"])
         self.assertEqual(27, keys["transmission_distance"])
@@ -363,7 +370,8 @@ class TestDryingAndTransmissionDistance(unittest.TestCase):
 
 class TestUnmappedFields(unittest.TestCase):
     def test_unresolved_field_names_is_empty_for_a_normal_spool(self):
-        # regression guard: FIELD_KEY_MAP must cover everything spoolModelToFields() produces
+        # regression guard: FIELD_KEY_MAP must cover everything spoolModelToFields()
+        # produces
         fields = OpenPrintTag.spoolModelToFields(SpoolStub())
         self.assertEqual(OpenPrintTag.getUnresolvedFieldNames(fields), [])
         self.assertTrue(OpenPrintTag.isEncodingComplete(fields))
@@ -441,11 +449,11 @@ class TestEncoding(unittest.TestCase):
         self.assertIsInstance(payload, bytes)
         self.assertIn(OpenPrintTag.OPENPRINTTAG_MIME_TYPE.encode("ascii"), payload)
 
-    # Golden-bytes reference: pins the full encoding of one fully-populated stub spool so a
-    # real tag written by OctoScale's firmware can be diffed against it byte-for-byte. If this
-    # test starts failing after an intentional encoder change, regenerate the expected hex by
-    # printing OpenPrintTag.buildTagPayload(SpoolStub(...)).hex() and update the constant below
-    # together with a note of what changed and why.
+    # Golden-bytes reference: pins the full encoding of one fully-populated stub spool so
+    # a real tag written by OctoScale's firmware can be diffed against it byte-for-byte.
+    # If this test starts failing after an intentional encoder change, regenerate the
+    # expected hex by printing OpenPrintTag.buildTagPayload(SpoolStub(...)).hex() and
+    # update the constant below together with a note of what changed and why.
     def test_golden_bytes_for_a_fully_populated_spool(self):
         stub = SpoolStub(
             databaseId=42,
@@ -470,7 +478,13 @@ class TestEncoding(unittest.TestCase):
             enclosureTemperature=None,
         )
         payload = OpenPrintTag.buildTagPayload(stub)
-        expectedHex = "d21c7d6170706c69636174696f6e2f766e642e6f70656e7072696e74746167a400181801184502185d0318200000000000000000000000ae080009000a63504c410b664e6f4e616d6510fa447a000012fa4316000013430000ff181dfa3f9eb852181efa3fe00000182218be182318e6182418d2182518281826183ca000000000000000000000000000000000000000000000000000000000000000"
+        expectedHex = (
+            "d21c7d6170706c69636174696f6e2f766e642e6f70656e7072696e74746167a4"
+            "00181801184502185d0318200000000000000000000000ae080009000a63504c"
+            "410b664e6f4e616d6510fa447a000012fa4316000013430000ff181dfa3f9eb8"
+            "52181efa3fe00000182218be182318e6182418d2182518281826183ca0000000"
+            "00000000000000000000000000000000000000000000000000000000"
+        )
         self.assertEqual(payload.hex(), expectedHex)
         self.assertEqual(len(payload), 156)
 
@@ -612,9 +626,9 @@ class TestTagFormats(unittest.TestCase):
 
 
 class TestFieldsForJson(unittest.TestCase):
-    # The preview endpoint returns the field map as JSON, and Float32 - the marker that tells
-    # the CBOR encoder to emit binary32 - is not serializable. Before this existed, asking for
-    # a preview of any spool with a density or diameter set returned a 500.
+    # The preview endpoint returns the field map as JSON, and Float32 - the marker that
+    # tells the CBOR encoder to emit binary32 - is not serializable. Before this existed,
+    # asking for a preview of any spool with a density or diameter set returned a 500.
 
     def test_unwraps_float32_markers(self):
         fields = {
@@ -646,7 +660,8 @@ class TestFieldsForJson(unittest.TestCase):
 
     def test_renders_byte_values_as_hex(self):
         # primary_color is a byte array per the spec. Decoding it as text raises on the
-        # first non-ASCII byte - "#fd7412" fails on byte 0 - so it is shown as hex instead.
+        # first non-ASCII byte - "#fd7412" fails on byte 0 - so it is shown as hex
+        # instead.
         plain = OpenPrintTag.fieldsForJson({"main": {"primary_color": b"\xfd\x74\x12"}})
         self.assertEqual("fd7412", plain["main"]["primary_color"])
         json.dumps(plain)

@@ -4,9 +4,11 @@
 # download for it, and OctoPrint keeps "analysis": None in its metadata. Without anything
 # else, allowedToPrint could not tell what a job from the SD card needs, and the end of a
 # successful job had no sliced usage to book. The upload passes through OctoPrint though -
-# PrinterUploadAnalysis takes a copy on the way in and keeps the odometer's count per file.
+# PrinterUploadAnalysis takes a copy on the way in and keeps the odometer's count per
+# file.
 #
-# Run with:  .venv/bin/python -m pytest octoprint_SpoolManagerExtended/test/test_PrinterUploadAnalysis.py -v
+# Run with:  .venv/bin/python -m pytest
+# octoprint_SpoolManagerExtended/test/test_PrinterUploadAnalysis.py -v
 
 import io
 import json
@@ -56,7 +58,7 @@ def _runNow(target, *args):
     target(*args)
 
 
-################################################################################################ TeeStream
+################################################################################ TeeStream
 
 
 class TestTeeStream(unittest.TestCase):
@@ -96,7 +98,7 @@ class TestTeeStream(unittest.TestCase):
         self.assertEqual(ends, [False])
 
 
-################################################################################################ manager
+################################################################################## manager
 
 
 class TestPrinterUploadAnalysis(unittest.TestCase):
@@ -421,7 +423,7 @@ class TestPrinterUploadAnalysis(unittest.TestCase):
         self._assertSampleUsage(self.analysis.filamentFor("rocket~1.gco"))
 
 
-################################################################################################ plugin wiring
+############################################################################ plugin wiring
 
 
 class FakeConnection:

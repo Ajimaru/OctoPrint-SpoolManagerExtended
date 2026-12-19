@@ -1,8 +1,8 @@
 # This file has two halves:
 #
 # 1. TestLoadSpool - real, self-contained tests for DatabaseManager.loadSpool(), run by
-#    the suite. They use an in-memory SQLite database, the same way test_loadSpoolByCode.py
-#    does, and need nothing from the environment.
+#    the suite. They use an in-memory SQLite database, the same way
+#    test_loadSpoolByCode.py does, and need nothing from the environment.
 #
 # 2. TestDatabase - manual developer scripts against real postgres/mysql/sqlite instances,
 #    kept from the original project. Every method there is deliberately prefixed with
@@ -156,7 +156,7 @@ class TestDatabase(unittest.TestCase):
         logging.info("Start Database-Test")
         self.databaseManager = DatabaseManager(self.testLogger, True)
 
-    ##################################################################################################   SQLITE CONNECTION
+    ##################################################################   SQLITE CONNECTION
     def _test_connectToSQLite(self):
         self.testLogger.info("--------------------- SQLITE CONNECTION")
         self.databaseManager.initDatabase(self.sqliteDatabaseSettings, self._clientOutput)
@@ -166,7 +166,7 @@ class TestDatabase(unittest.TestCase):
         )
         self.testLogger.info("--------------------- SQLITE CONNECTION - DONE")
 
-    ##################################################################################################   POSTGRES CONNECTION
+    ################################################################   POSTGRES CONNECTION
     def _test_connectToPostgres(self):
         self.testLogger.info("--------------------- POSTGRESQL CONNECTION")
         self.databaseManager.initDatabase(
@@ -178,7 +178,7 @@ class TestDatabase(unittest.TestCase):
         )
         self.testLogger.info("--------------------- POSTGRESQL CONNECTION - DONE")
 
-    ##################################################################################################   MYSQL CONNECTION
+    ###################################################################   MYSQL CONNECTION
     def _test_connectToMySQL(self):
         self.testLogger.info("--------------------- MYSQL CONNECTION")
         self.databaseManager.initDatabase(self.mysqlDatabaseSettings, self._clientOutput)
@@ -189,16 +189,18 @@ class TestDatabase(unittest.TestCase):
         )
         self.testLogger.info("--------------------- MYSQL CONNECTION - DONE")
 
-    ##################################################################################################   LOAD META DATA
+    #####################################################################   LOAD META DATA
     def _test_readMetadata(self):
 
         self.databaseManager.initDatabase(self.sqliteDatabaseSettings, self._clientOutput)
-        # self.databaseManager.initDatabase(self.postgresDatabaseSettings, self._clientOutput)
-        # self.databaseManager.initDatabase(self.mysqlDatabaseSettings, self._clientOutput)
+        # self.databaseManager.initDatabase(self.postgresDatabaseSettings,
+        #     self._clientOutput)
+        # self.databaseManager.initDatabase(self.mysqlDatabaseSettings,
+        #     self._clientOutput)
         metadata = self.databaseManager.loadDatabaseMetaInformations()
         print(metadata)
 
-    ##################################################################################################   CREATE DATABASE
+    ####################################################################   CREATE DATABASE
     def _test_createDatabase(self):
 
         self.databaseManager.initDatabase(
@@ -212,7 +214,7 @@ class TestDatabase(unittest.TestCase):
             0, len(allSpoolModels), "Database not reCreated. Still spools inside"
         )
 
-    ##################################################################################################   REUSABEL CONNECTION
+    ################################################################   REUSABEL CONNECTION
     def _test_handleReusableConnectionl(self):
 
         self.databaseManager.initDatabase(
@@ -239,7 +241,7 @@ class TestDatabase(unittest.TestCase):
 
         self.databaseManager.closeDatabase()
 
-    ##################################################################################################   LOAD SINGLE SPOOL
+    ##################################################################   LOAD SINGLE SPOOL
     # Superseded by TestLoadSpool above; kept as a manual script like its siblings.
     def _test_loadSingleSpool(self):
 
@@ -249,7 +251,7 @@ class TestDatabase(unittest.TestCase):
         # time.sleep(3)
         print(spool.displayName)
 
-    ##################################################################################################   LOAD ALL SPOOLS
+    ####################################################################   LOAD ALL SPOOLS
     def _test_loadAllSpools(self):
 
         self.databaseManager.initDatabase(self.sqliteDatabaseSettings, self._clientOutput)
@@ -285,7 +287,7 @@ class TestDatabase(unittest.TestCase):
                     + "'"
                 )
 
-    ##################################################################################################   SAVE SPOOL
+    #########################################################################   SAVE SPOOL
     def _test_saveSpool(self):
         spoolModel = SpoolModel()
         spoolModel.displayName = "TESTSPOOL - Number1"
@@ -301,7 +303,7 @@ class TestDatabase(unittest.TestCase):
         self.assertTrue(spoolModel is not None, "Spool not loaded")
         self.assertEqual("TESTSPOOL - Number1", spoolModel.displayName, "Spool not saved")
 
-    ##################################################################################################   DELETE SPOOL
+    #######################################################################   DELETE SPOOL
     def _test_deleteSpool(self):
         self.databaseManager.initDatabase(
             self.postgresDatabaseSettings, self._clientOutput
@@ -312,7 +314,7 @@ class TestDatabase(unittest.TestCase):
         deletedDatabaseId = self.databaseManager.deleteSpool(databaseId)
         self.assertEqual(databaseId, deletedDatabaseId, "Spool not deleted")
 
-    ##################################################################################################   DELETE SPOOL
+    #######################################################################   DELETE SPOOL
     def _test_materialModels(self):
         self.databaseManager.initDatabase(self.sqliteDatabaseSettings, self._clientOutput)
 

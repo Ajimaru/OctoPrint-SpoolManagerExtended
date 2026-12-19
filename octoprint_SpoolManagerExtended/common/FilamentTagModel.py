@@ -12,11 +12,13 @@
 #    suggestion rather than a fact.
 #  - pretty_text() dropped (logging only).
 #  - TagType is an int-valued enum resolved from the tagType strings OctoScale reports,
-#    with the SAK lookup kept as a fallback. Upstream's `match` statement is a lookup here.
+#    with the SAK lookup kept as a fallback. Upstream's `match` statement is a lookup
+#    here.
 #  - VALID_BASE_MATERIALS also lists PEBA and TPE (Snapmaker main types 22 and 23).
 #  - GenericFilament has an optional finish, remaining weight, display name and the two
 #    colour flags transparent/rainbow (TigerTag's aspect, measure_available, custom
-#    message, colour 1 alpha and Rainbow aspect, see FilamentTagParsers.TigerTagTagParser).
+#    message, colour 1 alpha and Rainbow aspect, see
+#    FilamentTagParsers.TigerTagTagParser).
 
 from __future__ import annotations
 
@@ -107,8 +109,8 @@ VALID_BASE_MATERIALS = [
 
 class TagType:
     # Plain constants rather than enum.Enum: they are only ever compared, and this keeps
-    # the ported parser bodies (which do `scan_result.tag_type != TagType.MifareUltralight`)
-    # working unchanged.
+    # the ported parser bodies (which do `scan_result.tag_type !=
+    # TagType.MifareUltralight`) working unchanged.
     UNKNOWN = 0xFF
     MIFARE_CLASSIC_1K = 0x08
     MIFARE_ULTRALIGHT = 0x00
@@ -122,10 +124,10 @@ class TagType:
     MifareUltralight = MIFARE_ULTRALIGHT
 
 
-# What OctoScale's /nfcprobe reports in its "tagType" field. NTAG and Mifare Ultralight are
-# the same protocol class as far as the parsers are concerned - the firmware buckets both
-# as "ntag" (verified: it tests explicitly for the Mifare Classic SAKs and lets everything
-# else fall through to the NTAG branch).
+# What OctoScale's /nfcprobe reports in its "tagType" field. NTAG and Mifare Ultralight
+# are the same protocol class as far as the parsers are concerned - the firmware buckets
+# both as "ntag" (verified: it tests explicitly for the Mifare Classic SAKs and lets
+# everything else fall through to the NTAG branch).
 _OCTOSCALE_TAG_TYPES = {
     "mifareClassic1k": TagType.MIFARE_CLASSIC_1K,
     "ntag": TagType.MIFARE_ULTRALIGHT,
@@ -211,10 +213,12 @@ class GenericFilament:
         bed_min_temp_c=None,  # optional: only a few tag formats carry a bed range
         bed_max_temp_c=None,  # (TigerTag and OpenSpool, see FilamentTagParsers)
         finish=None,  # optional: a spool finish key (TigerTag's aspect), not a modifier
-        remaining_weight_grams=None,  # optional: an amount the tag itself keeps (TigerTag)
+        # optional: an amount the tag itself keeps (TigerTag)
+        remaining_weight_grams=None,
         display_name=None,  # optional: a name the tag carries (TigerTag's message)
         is_transparent=False,  # optional: SpoolManager's "transparent:" colour prefix
-        is_rainbow=False,  # optional: SpoolManager's "rainbow" colour, no colours of its own
+        # optional: SpoolManager's "rainbow" colour, no colours of its own
+        is_rainbow=False,
     ):
         self.source_processor = source_processor
         self.unique_id = unique_id

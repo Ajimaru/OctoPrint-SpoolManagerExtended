@@ -1,17 +1,18 @@
 # Tests for the parameter check of GET /loadSpoolsByQuery.
 #
-# A request without the table parameters used to reach DatabaseManager.loadAllSpoolsByQuery(),
-# which raised a KeyError ('sortColumn') inside the database layer: an ERROR with traceback in
-# octoprint.log and a "Database call error" popup in every open browser tab, although nothing
-# was wrong with the database. Such a request is now answered with a 400 before the database
-# is touched.
+# A request without the table parameters used to reach
+# DatabaseManager.loadAllSpoolsByQuery(), which raised a KeyError ('sortColumn') inside
+# the database layer: an ERROR with traceback in octoprint.log and a "Database call error"
+# popup in every open browser tab, although nothing was wrong with the database. Such a
+# request is now answered with a 400 before the database is touched.
 #
-# loadAllSpoolsByQuery() is bound from the real SpoolManagerAPI class, and requests that pass
-# the check run against the real DatabaseManager, so the check is held to what the database
-# layer actually accepts.
+# loadAllSpoolsByQuery() is bound from the real SpoolManagerAPI class, and requests that
+# pass the check run against the real DatabaseManager, so the check is held to what the
+# database layer actually accepts.
 #
 # Run with:  .venv/bin/python -m pytest --import-mode=importlib \
-#                octoprint_SpoolManagerExtended/test/test_LoadSpoolsByQueryValidation.py -v
+#                octoprint_SpoolManagerExtended/test/test_LoadSpoolsByQueryValidation.py
+#                -v
 
 import logging
 import unittest
@@ -46,12 +47,13 @@ TABLE_QUERY = {
     "textFilter": "",
 }
 
-################################################################################################ fakes
+#################################################################################### fakes
 
 
 class FakePlugin:
-    # @no_firstrun_access needs OctoPrint's global settings singleton, which does not exist
-    # outside a running server - unwrap to the plain implementation, that is what we test
+    # @no_firstrun_access needs OctoPrint's global settings singleton, which does not
+    # exist outside a running server - unwrap to the plain implementation, that is what we
+    # test
     loadAllSpoolsByQuery = SpoolManagerAPI.loadAllSpoolsByQuery.__wrapped__
     # getattr, so this module still loads against code that predates the check
     _tableQueryValidationErrors = getattr(
@@ -76,7 +78,7 @@ class FakePlugin:
         )
 
 
-################################################################################################ tests
+#################################################################################### tests
 
 
 class TestLoadSpoolsByQueryValidation(unittest.TestCase):

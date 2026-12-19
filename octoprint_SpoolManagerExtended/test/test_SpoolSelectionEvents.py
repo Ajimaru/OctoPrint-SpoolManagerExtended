@@ -8,7 +8,8 @@
 # of whether the tool's spool actually changed. Both are exercised here against the
 # real production methods (bound from the actual classes), not a reimplementation.
 #
-# Run with:  .venv/bin/python -m pytest octoprint_SpoolManagerExtended/test/test_SpoolSelectionEvents.py -v
+# Run with:  .venv/bin/python -m pytest
+# octoprint_SpoolManagerExtended/test/test_SpoolSelectionEvents.py -v
 
 import logging
 import unittest
@@ -21,7 +22,7 @@ from octoprint_SpoolManagerExtended.common.SettingsKeys import SettingsKeys
 from octoprint_SpoolManagerExtended.DatabaseManager import MODELS, DatabaseManager
 from octoprint_SpoolManagerExtended.models.SpoolModel import SpoolModel
 
-################################################################################################ fakes
+#################################################################################### fakes
 
 
 class FakeSettings:

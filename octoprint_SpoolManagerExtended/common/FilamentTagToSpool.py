@@ -14,8 +14,8 @@ MAX_COLOR_SLOTS = 3
 def _noneIfZero(value):
     # Several parsers hardcode 0 for "the tag does not carry this" (Qidi sets all four
     # temperatures to 0, Elegoo and TigerTag the bed temperature). Zero must never reach
-    # the database as a real temperature - "not set" and "set to 0 C" are different things,
-    # and only one of them is true here.
+    # the database as a real temperature - "not set" and "set to 0 C" are different
+    # things, and only one of them is true here.
     if value is None:
         return None
     try:
@@ -31,8 +31,8 @@ def _colorCode(colors, isTransparent=False, isRainbow=False):
     """0xAARRGGBB ints -> "#RRGGBB", multi-color joined with ";" like the U1 path does.
 
     With the two flags a format sets explicitly (TigerTag, see FilamentTagParsers), the
-    result is SpoolManager's own grammar: "rainbow", or a "transparent:" prefix ("transparent"
-    alone when no colour is known). Alpha itself is never read here.
+    result is SpoolManager's own grammar: "rainbow", or a "transparent:" prefix
+    ("transparent" alone when no colour is known). Alpha itself is never read here.
     """
     if isRainbow:
         return "rainbow"
@@ -91,13 +91,14 @@ def genericFilamentToSpoolFields(filament, uid=None):
     if colorCode:
         fields["color"] = colorCode
     # colorName is deliberately not set: the frontend derives it from the color code, and
-    # having two writers for that field has caused a real bug before (see applyToSpoolItem).
+    # having two writers for that field has caused a real bug before (see
+    # applyToSpoolItem).
 
     if filament.diameter_mm:
         fields["diameter"] = filament.diameter_mm
     if filament.weight_grams:
-        # The nominal amount of filament, not what is left on the spool - remainingWeight is
-        # never derived from it, that would be a guess.
+        # The nominal amount of filament, not what is left on the spool - remainingWeight
+        # is never derived from it, that would be a guess.
         fields["totalWeight"] = filament.weight_grams
         # A tag that keeps its own remaining amount (TigerTag's measure_available) is a
         # different case: that value is on the tag. It goes in through usedWeight as well,
@@ -159,13 +160,14 @@ def genericFilamentToSpoolFields(filament, uid=None):
 
 
 def diagnosticsFor(filament, uid=None, rfidTagKey=None):
-    """Everything the tag said that is not a spool field - shown read-only, never stored."""
+    """Everything the tag said that is not a spool field - shown read-only, never
+    stored."""
     if filament is None:
         return {}
     return {
         "parserId": filament.source_processor,
-        # Identifies a filament *product*, not a physical spool: two identical spools share
-        # it. Never use it to match a spool - that is what the tag UID is for.
+        # Identifies a filament *product*, not a physical spool: two identical spools
+        # share it. Never use it to match a spool - that is what the tag UID is for.
         "uniqueId": filament.unique_id,
         "typeRecognized": filament.typeRecognized,
         "manufacturingDate": filament.manufacturing_date,

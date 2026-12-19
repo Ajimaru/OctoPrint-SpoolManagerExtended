@@ -90,8 +90,8 @@ def parseNdefRecords(dataBuffer):
         dataIo = io.BytesIO(data)
 
         # The capability container starts with 0xE1. A dump that begins at page 0 carries
-        # UID and lock bytes first, so scan the first few bytes for it rather than assuming
-        # a fixed offset.
+        # UID and lock bytes first, so scan the first few bytes for it rather than
+        # assuming a fixed offset.
         startOffset = 0
         if len(data) > 12 and data[0] != 0xE1:
             for index in range(min(16, len(data) - 4)):

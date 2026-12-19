@@ -113,10 +113,11 @@ class OctoScaleTagReader:
         if keyA is not None:
             requestBody["keyA"] = keyA
         if keyB is not None:
-            # Only sent when a parser actually needs it: after a failed key A auth the card
-            # drops out of the selected state and has to be re-selected before every key B
-            # attempt. Measured across 16 sectors: 765 ms for key A alone, 2547 ms with key
-            # B added - 3.3x, so sending it "just in case" triples every rejection.
+            # Only sent when a parser actually needs it: after a failed key A auth the
+            # card drops out of the selected state and has to be re-selected before every
+            # key B attempt. Measured across 16 sectors: 765 ms for key A alone, 2547 ms
+            # with key B added - 3.3x, so sending it "just in case" triples every
+            # rejection.
             requestBody["keyB"] = keyB
         if sectors is not None:
             # Reading only the sectors a parser needs is the single biggest saving:
@@ -127,7 +128,8 @@ class OctoScaleTagReader:
             self._baseUrl, "/nfcreadstart", method="POST", json=requestBody
         )
         if errorMessage is not None:
-            # A 409 here means another RF job (write/dump/read) is in progress - transient.
+            # A 409 here means another RF job (write/dump/read) is in progress -
+            # transient.
             retryable = self._isBusyResponse(response)
             return TagReadResult(
                 retryable=retryable, error=self._errorFrom(response, errorMessage)
@@ -139,10 +141,10 @@ class OctoScaleTagReader:
         """Read a Classic tag whose sectors each need a different key.
 
         The firmware contract takes one key A per request, so a tag like Snapmaker - which
-        derives a separate key for every sector from the tag UID - has to be read one sector
-        at a time and reassembled here. The result is a full-size image with unread sectors
-        left as zeroes, so parsers keep indexing absolute offsets into a 1K dump and never
-        have to know how the bytes were obtained.
+        derives a separate key for every sector from the tag UID - has to be read one
+        sector at a time and reassembled here. The result is a full-size image with unread
+        sectors left as zeroes, so parsers keep indexing absolute offsets into a 1K dump
+        and never have to know how the bytes were obtained.
 
         Costly by nature (one HTTP round-trip and one re-selection per sector), so it is
         used only when the keys actually differ - see the caller.
@@ -163,9 +165,9 @@ class OctoScaleTagReader:
                 failedSectors.append(sector)
                 continue
 
-            # The firmware answers with a full-size image and zeroes what it could not read,
-            # so only this sector's own bytes may be copied out of it - taking the whole
-            # response would overwrite sectors already gathered.
+            # The firmware answers with a full-size image and zeroes what it could not
+            # read, so only this sector's own bytes may be copied out of it - taking the
+            # whole response would overwrite sectors already gathered.
             start = sector * BYTES_PER_CLASSIC_SECTOR
             end = start + BYTES_PER_CLASSIC_SECTOR
             chunk = result.data[start:end]
@@ -239,8 +241,8 @@ class OctoScaleTagReader:
                 retryable=False, error="OctoScale sent unreadable tag data", **common
             )
 
-        # Both of these guard against silently parsing the wrong bytes, which is worse than
-        # not parsing at all: every ultralight parser indexes absolute offsets.
+        # Both of these guard against silently parsing the wrong bytes, which is worse
+        # than not parsing at all: every ultralight parser indexes absolute offsets.
         byteCount = statusData.get("byteCount")
         if byteCount is not None and byteCount != len(data):
             return TagReadResult(

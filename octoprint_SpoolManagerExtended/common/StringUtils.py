@@ -1,7 +1,7 @@
 import datetime
 import re
 
-# see https://www.safaribooksonline.com/library/view/python-cookbook-2nd/0596007973/ch01s19.html
+# see https://www.safaribooksonline.com/library/view/python-cookbook-2nd/0596007973/ch01s19.html  # noqa: E501
 
 
 def multiple_replace(text, adict):
@@ -13,7 +13,7 @@ def multiple_replace(text, adict):
     return rx.sub(one_xlat, text)
 
 
-# see https://stackoverflow.com/questions/4048651/python-function-to-convert-seconds-into-minutes-hours-and-days/4048773
+# see https://stackoverflow.com/questions/4048651/python-function-to-convert-seconds-into-minutes-hours-and-days/4048773  # noqa: E501
 def secondsToText(secs):
     days = secs // 86400
     hours = (secs - days * 86400) // 3600

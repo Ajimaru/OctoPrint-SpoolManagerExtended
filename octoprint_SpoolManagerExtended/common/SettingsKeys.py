@@ -5,7 +5,8 @@ class SettingsKeys:
     SETTINGS_KEY_WARN_IF_SPOOL_NOT_SELECTED = "warnIfSpoolNotSelected"
     SETTINGS_KEY_WARN_IF_FILAMENT_NOT_ENOUGH = "warnIfFilamentNotEnough"
 
-    ## Edit dialog: simple view mode (issue #1) - default view when no per-browser choice is stored
+    ## Edit dialog: simple view mode (issue #1) - default view when no per-browser choice
+    #    is stored
     SETTINGS_KEY_DEFAULT_VIEW_MODE_SIMPLE = "defaultViewModeSimple"
 
     SETTINGS_KEY_CURRENCY_SYMBOL = "currencySymbol"
@@ -56,54 +57,58 @@ class SettingsKeys:
     SETTINGS_KEY_OCTOSCALE_ENABLED = "octoScaleEnabled"
     SETTINGS_KEY_OCTOSCALE_URL = "octoScaleUrl"
     # Which format an NFC-V/ISO15693 tag gets written in: "extended" (OctoScale's own
-    # full-field layout, default) or "openSpool" (NDEF/JSON, phone-readable, fewer fields -
-    # same tradeoff as NTAG's OpenSpool format). Global setting, not chosen per write -
-    # Mifare Classic has no OpenSpool option (see TagFormats.py's module docstring for why).
+    # full-field layout, default) or "openSpool" (NDEF/JSON, phone-readable, fewer fields
+    # - same tradeoff as NTAG's OpenSpool format). Global setting, not chosen per write -
+    # Mifare Classic has no OpenSpool option (see TagFormats.py's module docstring for
+    # why).
     SETTINGS_KEY_OCTOSCALE_NFCV_FORMAT = "octoScaleNfcvFormat"
     # Which format an NTAG213/215/216 tag gets written in: "openSpool" (NDEF/JSON,
     # phone-readable, default/unchanged) or "extended" (OctoScale's own full-field binary
-    # layout, mirrors the Mifare Classic/NFC-V extended format). Global setting, not chosen
-    # per write. NTAG213 has no Extended option - the firmware rejects it outright (too
-    # small), so the UI must warn rather than silently offer a write that always fails.
+    # layout, mirrors the Mifare Classic/NFC-V extended format). Global setting, not
+    # chosen per write. NTAG213 has no Extended option - the firmware rejects it outright
+    # (too small), so the UI must warn rather than silently offer a write that always
+    # fails.
     SETTINGS_KEY_OCTOSCALE_NTAG_FORMAT = "octoScaleNtagFormat"
-    # Reading vendor RFID tags (Bambu, Anycubic, Creality, ...) off a spool and offering to
-    # create a spool from them. Off by default and deliberately opt-in: it reads formats
-    # this project does not own, and a user who only ever writes their own tags should not
-    # have it running. Note that the foreign-tag *write protection* is NOT gated on this -
-    # that one is a safeguard against destroying a manufacturer tag and has to apply
-    # whether or not reading is enabled.
+    # Reading vendor RFID tags (Bambu, Anycubic, Creality, ...) off a spool and offering
+    # to create a spool from them. Off by default and deliberately opt-in: it reads
+    # formats this project does not own, and a user who only ever writes their own tags
+    # should not have it running. Note that the foreign-tag *write protection* is NOT
+    # gated on this - that one is a safeguard against destroying a manufacturer tag and
+    # has to apply whether or not reading is enabled.
     SETTINGS_KEY_OCTOSCALE_TAG_READING_ENABLED = "octoScaleTagReadingEnabled"
     # Writing over a tag the firmware has flagged as a manufacturer tag (occupancy
-    # "foreign", see isConfirmedForeignTag in the frontend) - normally still possible after
-    # the "this looks like a vendor tag, writing destroys it" confirmation. Off by default
-    # and deliberately opt-in, mirroring SETTINGS_KEY_OCTOSCALE_TAG_READING_ENABLED above:
-    # a user who wants a hard guarantee that their vendor tags are never touched, rather
-    # than relying on always clicking "Cancel" on the confirmation, can disable the
-    # possibility outright. Unlike the read setting, this does NOT gate the confirmation
-    # dialog itself - the warning always shows when a foreign tag is on the reader; this
-    # setting only removes "Overwrite anyway" as an option while it does.
+    # "foreign", see isConfirmedForeignTag in the frontend) - normally still possible
+    # after the "this looks like a vendor tag, writing destroys it" confirmation. Off by
+    # default and deliberately opt-in, mirroring
+    # SETTINGS_KEY_OCTOSCALE_TAG_READING_ENABLED above: a user who wants a hard guarantee
+    # that their vendor tags are never touched, rather than relying on always clicking
+    # "Cancel" on the confirmation, can disable the possibility outright. Unlike the read
+    # setting, this does NOT gate the confirmation dialog itself - the warning always
+    # shows when a foreign tag is on the reader; this setting only removes "Overwrite
+    # anyway" as an option while it does.
     SETTINGS_KEY_OCTOSCALE_VENDOR_TAG_WRITE_ENABLED = "octoScaleVendorTagWriteEnabled"
     # Vendor keys the user supplies for tag formats whose sectors are protected by a
-    # manufacturer secret (Bambu, Creality). A dict of {keyName: value}, empty by default -
-    # NO KEY MATERIAL IS SHIPPED WITH THIS PLUGIN, and the parsers that need one stay
+    # manufacturer secret (Bambu, Creality). A dict of {keyName: value}, empty by default
+    # - NO KEY MATERIAL IS SHIPPED WITH THIS PLUGIN, and the parsers that need one stay
     # disabled until the user enters it. One dict rather than one setting per parser, the
-    # same way the U1 integration deliberately has no per-device settings: whether a parser
-    # runs follows from whether its key validates, not from a separate switch.
+    # same way the U1 integration deliberately has no per-device settings: whether a
+    # parser runs follows from whether its key validates, not from a separate switch.
     #
-    # Snapmaker is deliberately NOT here: its keys are derived from each tag's own UID with
-    # salts that are published literals, so there is no secret to enter (see
-    # common/FilamentTagKeys.py). Adding a field for it would be a field that does nothing.
+    # Snapmaker is deliberately NOT here: its keys are derived from each tag's own UID
+    # with salts that are published literals, so there is no secret to enter (see
+    # common/FilamentTagKeys.py). Adding a field for it would be a field that does
+    # nothing.
     #
     # Listed in get_settings_restricted_paths() so it is not handed to unauthenticated
     # clients - see __init__.py.
     SETTINGS_KEY_OCTOSCALE_TAG_KEYS = "octoScaleTagKeys"
 
     ## Optional spool fields
-    # Shows the TD (transmission distance) field in the spool dialog. Off by default: it is
-    # a niche value used by HueForge and OrcaSlicer's full-spectrum mode, most users have no
-    # way to measure it, and an always-visible field would just be one more empty box. The
-    # value is still read from vendor tags and stored either way - this only controls
-    # whether the field is offered for manual editing.
+    # Shows the TD (transmission distance) field in the spool dialog. Off by default: it
+    # is a niche value used by HueForge and OrcaSlicer's full-spectrum mode, most users
+    # have no way to measure it, and an always-visible field would just be one more empty
+    # box. The value is still read from vendor tags and stored either way - this only
+    # controls whether the field is offered for manual editing.
     SETTINGS_KEY_TD_FIELD_ENABLED = "tdFieldEnabled"
 
     ## SpoolmanDB-Community (optional remote temperature suggestions)
@@ -115,7 +120,8 @@ class SettingsKeys:
     ## Enabled by default: unlike SpoolmanDB (an opt-in convenience feature), these tables
     ## are needed for TigerTag reading/writing to resolve anything beyond the sparse
     ## offline fallback snapshot - see common/tagdata/tigertag_ids.json. No configurable
-    ## TTL setting (unlike SpoolmanDB): the id tables change far less often than a filament
+    ## TTL setting (unlike SpoolmanDB): the id tables change far less often than a
+    #    filament
     ## price/spec database, so TigerTagIdService's fixed 7-day default is used throughout.
     SETTINGS_KEY_TIGERTAG_IDS_AUTO_UPDATE_ENABLED = "tigerTagIdsAutoUpdateEnabled"
 

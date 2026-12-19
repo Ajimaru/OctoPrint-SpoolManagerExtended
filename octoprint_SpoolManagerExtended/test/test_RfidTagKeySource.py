@@ -1,8 +1,9 @@
-# Tests for SpoolModel.rfidTagKeySource: set to "ownWrite" by the teach-in after the plugin
-# wrote a TigerTag/OpenPrintTag itself, cleared when the key is edited by hand, never taken
-# from a client, and turning a foreign-format read into a legitimate match.
+# Tests for SpoolModel.rfidTagKeySource: set to "ownWrite" by the teach-in after the
+# plugin wrote a TigerTag/OpenPrintTag itself, cleared when the key is edited by hand,
+# never taken from a client, and turning a foreign-format read into a legitimate match.
 #
-# Run with:  .venv/bin/python -m pytest octoprint_SpoolManagerExtended/test/test_RfidTagKeySource.py
+# Run with:  .venv/bin/python -m pytest
+# octoprint_SpoolManagerExtended/test/test_RfidTagKeySource.py
 
 import logging
 import unittest
@@ -31,7 +32,8 @@ BASE = {
 class _Api(SpoolManagerAPI):
     """The pieces under test only; SpoolManagerAPI.__init__ is deliberately not called."""
 
-    # @no_firstrun_access needs OctoPrint's settings singleton - unwrap to the plain method
+    # @no_firstrun_access needs OctoPrint's settings singleton - unwrap to the plain
+    #     method
     teachOctoScaleRfidTagKey = SpoolManagerAPI.teachOctoScaleRfidTagKey.__wrapped__
     getOctoScaleNfcStatus = SpoolManagerAPI.getOctoScaleNfcStatus.__wrapped__
 
@@ -270,7 +272,8 @@ class TestAnOwnWriteOnTheReader(_DatabaseTestCase):
         self.assertNotIn("ownWriteSpoolId", status)
 
     def test_an_own_extended_tag_is_not_looked_up(self):
-        # only extendedNoId tags need the lookup; anything else keeps its id-based handling
+        # only extendedNoId tags need the lookup; anything else keeps its id-based
+        # handling
         self._ownWriteSpool()
 
         status = self._nfcStatus(self._api(idSource="extended"))

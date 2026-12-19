@@ -249,7 +249,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         return flask.jsonify({"status": status})
 
     def _updateSpoolModelFromJSONData(self, spoolModel, jsonData):
-        # collects human readable validation errors; a non-empty list aborts the save with HTTP 400
+        # collects human readable validation errors; a non-empty list aborts the save with
+        # HTTP 400
         validationErrors = []
 
         spoolModel.version = self._toIntFromJSONOrNone(
@@ -272,10 +273,10 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         spoolModel.material = self._toStringFromJSONOrNone(
             "material", jsonData, validationErrors
         )
-        # The variant on top of the base material (Silk, Matte, SnapSpeed, ...). The column
-        # has existed since schema V4 but was never read here, so the value could not be
-        # saved at all - seven of the eight vendor tag parsers supply one and it was being
-        # dropped on every read.
+        # The variant on top of the base material (Silk, Matte, SnapSpeed, ...). The
+        # column has existed since schema V4 but was never read here, so the value could
+        # not be saved at all - seven of the eight vendor tag parsers supply one and it
+        # was being dropped on every read.
         spoolModel.materialCharacteristic = self._toStringFromJSONOrNone(
             "materialCharacteristic", jsonData, validationErrors
         )
@@ -339,11 +340,11 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             "dryingTemperature", jsonData, validationErrors, minValue=0
         )
         # Capped at 720 h (30 days), deliberately far above any real drying cycle (hours,
-        # at most a day or two). The cap is not about sane user input, it is a guard against
-        # a known bad data source: TigerTags written before the firmware's factor-60 fix
-        # carry MINUTES in the hours byte, so a 3 h spool reads back as 180 - and 255 there
-        # is indistinguishable from a genuine 255. Anything past 720 cannot be a real
-        # drying time and is far more likely to be that bug.
+        # at most a day or two). The cap is not about sane user input, it is a guard
+        # against a known bad data source: TigerTags written before the firmware's
+        # factor-60 fix carry MINUTES in the hours byte, so a 3 h spool reads back as 180
+        # - and 255 there is indistinguishable from a genuine 255. Anything past 720
+        # cannot be a real drying time and is far more likely to be that bug.
         spoolModel.dryingTime = self._toIntFromJSONOrNone(
             "dryingTime", jsonData, validationErrors, minValue=0, maxValue=720
         )
@@ -412,13 +413,15 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             "costUnit", jsonData, validationErrors
         )
 
-        # TextField payloads: sanity cap at the MySQL TEXT limit so all backends behave the same
+        # TextField payloads: sanity cap at the MySQL TEXT limit so all backends behave
+        # the same
         maxTextLength = 65535
 
-        # fall back to an empty list rather than dumping None: that would store the *string*
-        # "null", and loadCatalogLabels() does json.loads() + iterates the result, so a single
-        # such row breaks the label catalog (and with it the spool search) for the whole table.
-        # The edit dialog always sends an array, so this only bites API clients that omit it.
+        # fall back to an empty list rather than dumping None: that would store the
+        # *string* "null", and loadCatalogLabels() does json.loads() + iterates the
+        # result, so a single such row breaks the label catalog (and with it the spool
+        # search) for the whole table. The edit dialog always sends an array, so this only
+        # bites API clients that omit it.
         labelsJson = json.dumps(
             _labelsFromJson(self._getValueFromJSONOrNone("labels", jsonData))
         )
@@ -452,8 +455,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             )
         )
 
-        # required-field checks (mirrors the client-side rules so a direct API call cannot bypass them),
-        # but only for real spools - templates are allowed to be incomplete
+        # required-field checks (mirrors the client-side rules so a direct API call cannot
+        # bypass them), but only for real spools - templates are allowed to be incomplete
         if not spoolModel.isTemplate:
             if StringUtils.isEmpty(spoolModel.displayName):
                 validationErrors.append("Displayname must not be empty")
@@ -618,11 +621,11 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             )
 
     def _dateFromJSONOrNone(self, isoKey, displayKey, jsonData, validationErrors):
-        # The dialog sends a date as ISO under its *KO key. GET /spool/<id> only carries the
-        # display form ("25.02.2026", "25.02.2026 13:43") under the plain name, so a client
-        # saving that answer back used to wipe all three dates. Fall back to the display form,
-        # but only when the ISO key is absent altogether: the dialog sends it as null when
-        # the user cleared the date, and that has to stay a clear.
+        # The dialog sends a date as ISO under its *KO key. GET /spool/<id> only carries
+        # the display form ("25.02.2026", "25.02.2026 13:43") under the plain name, so a
+        # client saving that answer back used to wipe all three dates. Fall back to the
+        # display form, but only when the ISO key is absent altogether: the dialog sends
+        # it as null when the user cleared the date, and that has to stay a clear.
         if (
             isinstance(jsonData, dict)
             and isoKey not in jsonData
@@ -681,8 +684,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 self._databaseManager.closeDatabase()
                 if spoolModel is None:
                     self._logger.warning(
-                        "Last selected Spool for Tool %d from plugin-settings not found in database. Maybe deleted in the meantime."
-                        % toolIndex
+                        "Last selected Spool for Tool %d from plugin-settings not found "
+                        "in database. Maybe deleted in the meantime." % toolIndex
                     )
             spoolModelList.append(spoolModel)
             # No event fired here on purpose: this is a pure read, called on every
@@ -733,7 +736,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     def _calculateUsedLength(self, usedWeight, density, diameter):
         if diameter is None or density is None or usedWeight is None:
             self._logger.info(
-                "Could not calculate used length because some values (usedWeigth, density, diameter) were missing"
+                "Could not calculate used length because some values (usedWeigth, "
+                "density, diameter) were missing"
             )
             return None
         radius = diameter / 2.0
@@ -741,8 +745,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         # length = volume / cross-section. The divisor needs the parentheses: without them
         # Python evaluates left to right and multiplies by the radii instead of dividing,
         # which produced lengths ~1.7x too small. Cross-check: 1000 g of PLA-ish filament
-        # (density 1.04, diameter 1.75) yields 399761 mm, matching the totalLength the rest
-        # of the plugin computes for such a spool.
+        # (density 1.04, diameter 1.75) yields 399761 mm, matching the totalLength the
+        # rest of the plugin computes for such a spool.
         length = (volume * 1000) / (PI * radius * radius)
         lengthRounded = int(round(length))
         return lengthRounded
@@ -780,7 +784,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                             databaseIds[idx] = None
                             # check if tool changed, if yes inform user about the switch
                             if idx != toolIndex:
-                                # spool was already assigned and is now used for different tool
+                                # spool was already assigned and is now used for different
+                                # tool
                                 self._sendMessageToClient(
                                     "warning",
                                     "Spool swapped",
@@ -813,12 +818,13 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                     pass
             else:
                 self._logger.warning(
-                    "Selected Spool with id %d for tool %d not in database anymore. Maybe deleted in the meantime."
-                    % (databaseId, toolIndex)
+                    "Selected Spool with id %d for tool %d not in database anymore. "
+                    "Maybe deleted in the meantime." % (databaseId, toolIndex)
                 )
                 # remove spool from current toolIndex
                 # (the missing "i += 1" used to make this loop spin forever whenever the
-                #  requested id was not present in databaseIds, hanging the request thread)
+                #  requested id was not present in databaseIds, hanging the request
+                #  thread)
                 i = 0
                 while i < len(databaseIds):
                     if databaseIds[i] == databaseId:
@@ -843,7 +849,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         )
         self._settings.save()
 
-        # only check filament for the spool that was changed, as to not spam the user with warnings (for a specific toolIndex)
+        # only check filament for the spool that was changed, as to not spam the user with
+        # warnings (for a specific toolIndex)
         if spoolModel is not None and toolIndex != -1:
             self.checkRemainingFilament(toolIndex)
 
@@ -866,7 +873,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             },
         )
 
-    ##############################################################################################   ALLOWED TO PRINT
+    ###################################################################   ALLOWED TO PRINT
     @octoprint.plugin.BlueprintPlugin.route("/allowedToPrint", methods=["GET"])
     @no_firstrun_access
     def allowed_to_print(self):
@@ -882,8 +889,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         )
 
         spoolModels = self.loadSelectedSpools()
-        # define variables for missing data here because we might have multiple tools and one tool with missing data
-        # is enough to cause problems
+        # define variables for missing data here because we might have multiple tools and
+        # one tool with missing data is enough to cause problems
         metaOrAttributesMissing = False
         metaDataMissing = False
         attributesMissing = False
@@ -891,10 +898,11 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             "noSpoolSelected": [],
             "filamentNotEnough": [],
             "reminderSpoolSelection": [],
-            # Spools selected for tools this print does not touch at all. A slicer may map a
-            # single-colour job to extruder 1 (T0) while the spool physically sits in another
-            # slot and is selected there - the "no spool selected" warning is then correct but
-            # useless on its own, because the spool is visibly assigned somewhere else.
+            # Spools selected for tools this print does not touch at all. A slicer may map
+            # a single-colour job to extruder 1 (T0) while the spool physically sits in
+            # another slot and is selected there - the "no spool selected" warning is then
+            # correct but useless on its own, because the spool is visibly assigned
+            # somewhere else.
             "spoolsOnUnusedTools": [],
         }
 
@@ -906,10 +914,11 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             # we go over the filamentlength because those are what matters for this print
             if filamentLengthPresentInMeta:
                 if toolIndex >= len(self.metaDataFilamentLengths):
-                    # if this tool is not used (no filaLenght) in this print, everything is fine
-                    # ... but remember a spool selected here, so the frontend can point out that
-                    # the spool sits on a tool this print never uses. No checkRemainingFilament()
-                    # for these tools: the print does not consume from them.
+                    # if this tool is not used (no filaLenght) in this print, everything
+                    # is fine ... but remember a spool selected here, so the frontend can
+                    # point out that the spool sits on a tool this print never uses. No
+                    # checkRemainingFilament() for these tools: the print does not consume
+                    # from them.
                     unusedToolSpoolModel = (
                         spoolModels[toolIndex] if toolIndex < len(spoolModels) else None
                     )
@@ -937,8 +946,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 ),
                 "material": spoolModel.material if spoolModel else "",
                 "remainingWeight": spoolModel.remainingWeight if spoolModel else "",
-                # calculateRemainingWeight() is a generic total - used, the name is historical;
-                # a fresh spool has no usedLength yet, which means nothing used
+                # calculateRemainingWeight() is a generic total - used, the name is
+                # historical; a fresh spool has no usedLength yet, which means nothing
+                # used
                 "remainingLength": (
                     Transformer.calculateRemainingWeight(
                         spoolModel.usedLength or 0, spoolModel.totalLength
@@ -1024,8 +1034,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             #   # add every spool for reminding
             #   result['reminderSpoolSelection'].append(infoData)
             # elif checkForSelectedSpool:
-            #   # if no metadata is present we can't check if this tool is needed, so we can't inform the user that a selection is missing
-            #   if (filamentLengthPresentInMeta == True):
+            #   # if no metadata is present we can't check if this tool is needed, so we
+            #   can't inform the user that a selection is missing if
+            #   (filamentLengthPresentInMeta == True):
             #       result['noSpoolSelected'].append(infoData)
 
         # check if the user want a popup
@@ -1069,7 +1080,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             }
         )
 
-    #############################################################################################  START PRINT CONFIRMED
+    ###############################################################  START PRINT CONFIRMED
     @octoprint.plugin.BlueprintPlugin.route("/startPrintConfirmed", methods=["GET"])
     @no_firstrun_access
     def start_print_confirmed(self):
@@ -1080,7 +1091,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         for toolIndex in range(printerProfileToolCount):
             spoolModel = spoolModels[toolIndex] if toolIndex < len(spoolModels) else None
             if spoolModel is not None:
-                # - assign temp-offset here, because after the print is started (event: ) it is too late Events.PRINT_STARTED
+                # - assign temp-offset here, because after the print is started (event: )
+                #   it is too late Events.PRINT_STARTED
                 try:
                     self.set_temp_offsets(toolIndex, spoolModel)
                 except Exception:
@@ -1099,7 +1111,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         return flask.jsonify({"result": "goForIt"})
 
-    #####################################################################################################   SELECT SPOOL
+    #######################################################################   SELECT SPOOL
     @octoprint.plugin.BlueprintPlugin.route("/selectSpool", methods=["PUT"])
     @no_firstrun_access
     def select_spool(self):
@@ -1115,7 +1127,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             )
             if commitCurrentSpoolValues is None:
                 self._logger.warning(
-                    "selectSpool endpoint called mid-print without commitCurrentState parameter - this shouldn't happen"
+                    "selectSpool endpoint called mid-print without commitCurrentState "
+                    "parameter - this shouldn't happen"
                 )
                 abort(409)
 
@@ -1143,7 +1156,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         return flask.jsonify({"selectedSpool": spoolModelAsDict})
 
-    #####################################################################################################   LOAD SINGLE SPOOL
+    ##################################################################   LOAD SINGLE SPOOL
 
     @octoprint.plugin.BlueprintPlugin.route("/spool/<int:databaseId>", methods=["GET"])
     @no_firstrun_access
@@ -1162,25 +1175,26 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         The caveat for a spool that was found through its rfidTagKey, as
         {"foreignTag": bool, "ambiguous": bool} - or None when no such lookup happened.
 
-        A tag with a 4-byte UID is matched on the last few hex characters of its UID, which
-        is deliberate (a two-tag spool's tags share that suffix) but leaves a small key space;
-        7/8-byte UIDs are matched in full (see U1RfidManager.deriveRfidTagKey()). Observed on
-        real hardware, while 7-byte UIDs were still matched on their suffix: a foreign tag and
-        a spool's own tag shared a suffix and resolved to the same spool. The lookup result is
-        not changed - callers get the same spool they got before - but it is no longer
-        presented as if it were unique.
+        A tag with a 4-byte UID is matched on the last few hex characters of its UID,
+        which is deliberate (a two-tag spool's tags share that suffix) but leaves a small
+        key space; 7/8-byte UIDs are matched in full (see
+        U1RfidManager.deriveRfidTagKey()). Observed on real hardware, while 7-byte UIDs
+        were still matched on their suffix: a foreign tag and a spool's own tag shared a
+        suffix and resolved to the same spool. The lookup result is not changed - callers
+        get the same spool they got before - but it is no longer presented as if it were
+        unique.
 
-        idSource (the firmware's verdict) and tagFormat (what a parser made of the tag) are
-        both optional: a caller that never saw the tag - a typed code, a stored key - passes
-        neither and gets the ambiguity answer alone, rather than a foreignTag flag invented
-        from nothing.
+        idSource (the firmware's verdict) and tagFormat (what a parser made of the tag)
+        are both optional: a caller that never saw the tag - a typed code, a stored key -
+        passes neither and gets the ambiguity answer alone, rather than a foreignTag flag
+        invented from nothing.
 
-        matchedSpool is the spool the lookup found: a key the plugin taught in after writing
-        the tag itself (rfidTagKeySource "ownWrite") makes a foreign-format tag a legitimate
-        match rather than a collision.
+        matchedSpool is the spool the lookup found: a key the plugin taught in after
+        writing the tag itself (rfidTagKeySource "ownWrite") makes a foreign-format tag a
+        legitimate match rather than a collision.
 
-        Any doubt answers None rather than a cleared flag: an unreachable count must not read
-        as "checked, and it is fine".
+        Any doubt answers None rather than a cleared flag: an unreachable count must not
+        read as "checked, and it is fine".
         """
         if not rfidTagKey:
             return None
@@ -1203,11 +1217,12 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def getSpoolByCode(self, code):
-        # Resolves a spool by its `code` field (an RFID tag UID, e.g. a foreign/manufacturer
-        # tag such as a Snapmaker U1 tag) instead of databaseId. Mirrors getSpoolById's
-        # response shape so callers (e.g. OctoScale) can treat both lookups the same way.
-        # Matching itself lives in DatabaseManager.loadSpoolByCode() (also used to be U1's
-        # lookup) - this is just the HTTP-facing twin of getSpoolById above.
+        # Resolves a spool by its `code` field (an RFID tag UID, e.g. a
+        # foreign/manufacturer tag such as a Snapmaker U1 tag) instead of databaseId.
+        # Mirrors getSpoolById's response shape so callers (e.g. OctoScale) can treat both
+        # lookups the same way. Matching itself lives in DatabaseManager.loadSpoolByCode()
+        # (also used to be U1's lookup) - this is just the HTTP-facing twin of
+        # getSpoolById above.
         spoolModel = self._databaseManager.loadSpoolByCode(code)
         matchedByRfidTagKey = None
 
@@ -1216,14 +1231,15 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             # U1RfidManager.deriveRfidTagKey()'s PRELIMINARY collision note - a Snapmaker
             # spool's two physical tags report different full UIDs, so U1RfidManager now
             # matches on the rfidTagKey instead: the last 4 hex chars of a 4-byte UID, the
-            # whole UID of a 7/8-byte one). A caller here (e.g. OctoScale) may still pass a
-            # full tag UID it just scanned; try the same derivation before giving up, so
-            # spools taught in via the U1 flow remain resolvable through this endpoint too.
+            # whole UID of a 7/8-byte one). A caller here (e.g. OctoScale) may still pass
+            # a full tag UID it just scanned; try the same derivation before giving up, so
+            # spools taught in via the U1 flow remain resolvable through this endpoint
+            # too.
             #
-            # Normalized first: deriveRfidTagKey() expects an already-normalized UID and does
-            # no case folding or separator stripping of its own, while `code` arrives here
-            # straight off the URL. A caller sending "04:5c:6b..." or lowercase hex used to
-            # derive a key that matches nothing.
+            # Normalized first: deriveRfidTagKey() expects an already-normalized UID and
+            # does no case folding or separator stripping of its own, while `code` arrives
+            # here straight off the URL. A caller sending "04:5c:6b..." or lowercase hex
+            # used to derive a key that matches nothing.
             normalizedCode = normalizeCardUid(code)
             rfidTagKey = deriveRfidTagKey(normalizedCode) if normalizedCode else None
             if rfidTagKey:
@@ -1238,25 +1254,26 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             {
                 "spool": Transformer.transformSpoolModelToDict(spoolModel),
                 # Only ever set on the rfidTagKey fallback above: a `code` hit is an exact
-                # match on a whole field and needs no caveat. No idSource here - this endpoint
-                # is handed a string and never sees the reader, so it can only answer the
-                # ambiguity half. See common/RfidKeyCollision.py.
+                # match on a whole field and needs no caveat. No idSource here - this
+                # endpoint is handed a string and never sees the reader, so it can only
+                # answer the ambiguity half. See common/RfidKeyCollision.py.
                 "match": self._describeRfidMatch(
                     matchedByRfidTagKey, matchedSpool=spoolModel
                 ),
             }
         )
 
-    #####################################################################################################   MEASURED WEIGHT (SCALE)
+    ############################################################   MEASURED WEIGHT (SCALE)
 
-    # Translate a gross reading from a scale (spool core + filament) into the fields the database
-    # actually stores. Two things make this less obvious than it looks:
+    # Translate a gross reading from a scale (spool core + filament) into the fields the
+    # database actually stores. Two things make this less obvious than it looks:
     #  - remainingWeight is *derived*: DatabaseManager.saveSpool() recomputes it as
-    #    totalWeight - usedWeight on every save, so assigning it here would be thrown away.
-    #    The measurement therefore has to be written through usedWeight.
-    #  - a mis-tared or overloaded scale must never push negative weights into the database,
-    #    hence the clamping below.
-    # Returns the resolved remaining weight, or None if the spool lacks the reference values.
+    #    totalWeight - usedWeight on every save, so assigning it here would be thrown
+    #    away. The measurement therefore has to be written through usedWeight.
+    #  - a mis-tared or overloaded scale must never push negative weights into the
+    #    database, hence the clamping below.
+    # Returns the resolved remaining weight, or None if the spool lacks the reference
+    # values.
     def _applyMeasuredGrossWeight(
         self, spoolModel, grossWeight, spoolWeightOverride, validationErrors
     ):
@@ -1283,25 +1300,29 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         remainingWeight = grossWeight - spoolWeight
         if remainingWeight < 0:
-            # scale not tared, or the wrong spool weight stored - clamp instead of storing nonsense
+            # scale not tared, or the wrong spool weight stored - clamp instead of storing
+            # nonsense
             self._logger.warning(
-                "Measured gross weight %s g is below the empty spool weight %s g - clamping remaining filament to 0."
-                % (str(grossWeight), str(spoolWeight))
+                "Measured gross weight %s g is below the empty spool weight %s g - "
+                "clamping remaining filament to 0." % (str(grossWeight), str(spoolWeight))
             )
             remainingWeight = 0.0
         if remainingWeight > spoolModel.totalWeight:
-            # more filament than the spool ever held - clamp so usedWeight cannot go negative
+            # more filament than the spool ever held - clamp so usedWeight cannot go
+            # negative
             self._logger.warning(
-                "Measured remaining filament %s g exceeds the initial amount %s g - clamping to the initial amount."
+                "Measured remaining filament %s g exceeds the initial amount %s g - "
+                "clamping to the initial amount."
                 % (str(remainingWeight), str(spoolModel.totalWeight))
             )
             remainingWeight = spoolModel.totalWeight
 
         spoolModel.usedWeight = spoolModel.totalWeight - remainingWeight
 
-        # keep the length fields in step with the weights, otherwise the UI shows a spool as
-        # 38% used by weight and 0% used by length at the same time. Needs density+diameter;
-        # if either is missing the helper logs and returns None, and we leave the old value alone.
+        # keep the length fields in step with the weights, otherwise the UI shows a spool
+        # as 38% used by weight and 0% used by length at the same time. Needs
+        # density+diameter; if either is missing the helper logs and returns None, and we
+        # leave the old value alone.
         usedLength = self._calculateUsedLength(
             spoolModel.usedWeight, spoolModel.density, spoolModel.diameter
         )
@@ -1310,8 +1331,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         return remainingWeight
 
-    # Tool index this spool is currently loaded into, or None. Only used to enrich the event
-    # payload so MQTT/HA can republish the tool state for a spool that is currently in use.
+    # Tool index this spool is currently loaded into, or None. Only used to enrich the
+    # event payload so MQTT/HA can republish the tool state for a spool that is currently
+    # in use.
     def _findSelectedToolIndexForSpool(self, databaseId):
         databaseIds = self._settings.get(
             [SettingsKeys.SETTINGS_KEY_SELECTED_SPOOLS_DATABASE_IDS]
@@ -1329,8 +1351,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @no_firstrun_access
     def updateMeasuredWeight(self, databaseId):
         # Write back a weight measured by an external scale (e.g. an ESP32 + load cell).
-        # Deliberately *not* handled by /saveSpool: that route is a full replace built for the
-        # edit dialog and nulls every field the caller omits, which a scale has no way to supply.
+        # Deliberately *not* handled by /saveSpool: that route is a full replace built for
+        # the edit dialog and nulls every field the caller omits, which a scale has no way
+        # to supply.
         self._logger.info(
             "API update measured weight for spool with database id '"
             + str(databaseId)
@@ -1381,8 +1404,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             )
             return make_response(jsonify({"validationErrors": validationErrors}), 400)
 
-        # a scale calling this gets the 409 below; a popup in the browser would be noise for
-        # a conflict the user did not cause and cannot act on from here
+        # a scale calling this gets the 409 below; a popup in the browser would be noise
+        # for a conflict the user did not cause and cannot act on from here
         savedDatabaseId = self._databaseManager.saveSpool(
             spoolModel, withReusedConnection=True, suppressConflictMessage=True
         )
@@ -1403,7 +1426,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 return make_response(
                     jsonify(
                         {
-                            "error": "Could not store the measured weight because of a database error. Please try again."
+                            "error": "Could not store the measured weight because of a "
+                            "database error. Please try again."
                         }
                     ),
                     503,
@@ -1418,7 +1442,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             return make_response(
                 jsonify(
                     {
-                        "error": "Could not store the measured weight, the spool was modified or deleted in the meantime."
+                        "error": "Could not store the measured weight, the spool was "
+                        "modified or deleted in the meantime."
                     }
                 ),
                 409,
@@ -1445,21 +1470,23 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         self.checkRemainingFilament()
 
         # Push a live update to all connected OctoPrint clients so an already-open
-        # SpoolManager UI reflects the OctoScale weight update without a manual tab switch.
-        # This endpoint is called by an external scale, not the dialog's own JS, so there
-        # is no client-side state update happening on its own (unlike the edit dialog path).
+        # SpoolManager UI reflects the OctoScale weight update without a manual tab
+        # switch. This endpoint is called by an external scale, not the dialog's own JS,
+        # so there is no client-side state update happening on its own (unlike the edit
+        # dialog path).
         self._sendDataToClient(dict(action="reloadTable and sidebarSpools"))
 
         return flask.jsonify({"spool": Transformer.transformSpoolModelToDict(spoolModel)})
 
-    #####################################################################################################   CREATE SPOOL (SCALE)
+    ###############################################################   CREATE SPOOL (SCALE)
 
     @octoprint.plugin.BlueprintPlugin.route("/spool", methods=["POST"])
     @no_firstrun_access
     def createSpool(self):
-        # Create a spool and answer with its new database id, so an external device (scale, NFC
-        # writer) can put that id on a tag right away. /saveSpool could create spools too, but it
-        # answers with an empty body - the caller would have to guess the id it just created.
+        # Create a spool and answer with its new database id, so an external device
+        # (scale, NFC writer) can put that id on a tag right away. /saveSpool could create
+        # spools too, but it answers with an empty body - the caller would have to guess
+        # the id it just created.
         self._logger.info("API create spool")
         jsonData = request.json
         if jsonData is None:
@@ -1468,16 +1495,17 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             )
 
         spoolModel = SpoolModel()
-        # a create is exactly the full-replace case this mapper was written for, so it also
-        # applies the same required-field rules as the edit dialog
+        # a create is exactly the full-replace case this mapper was written for, so it
+        # also applies the same required-field rules as the edit dialog
         validationErrors = self._updateSpoolModelFromJSONData(spoolModel, jsonData)
         # ignore any client supplied id/version, this row does not exist yet
         spoolModel.databaseId = None
         spoolModel.version = None
 
-        # totalLength is derived from totalWeight in the edit dialog's JS and only ever reaches
-        # the backend as a submitted field. An API client has no such conversion, so derive it
-        # here when it was not supplied - otherwise every length based display stays empty.
+        # totalLength is derived from totalWeight in the edit dialog's JS and only ever
+        # reaches the backend as a submitted field. An API client has no such conversion,
+        # so derive it here when it was not supplied - otherwise every length based
+        # display stays empty.
         if spoolModel.totalLength is None:
             totalLength = self._calculateUsedLength(
                 spoolModel.totalWeight, spoolModel.density, spoolModel.diameter
@@ -1510,7 +1538,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             self._logger.error("Could not create spool")
             return make_response(jsonify({"error": "Could not create the spool."}), 500)
 
-        # resolve display name variables ({id} is only known after the initial save), but never inside templates
+        # resolve display name variables ({id} is only known after the initial save), but
+        # never inside templates
         if not spoolModel.isTemplate:
             if self._resolveDisplayNameVariables(spoolModel):
                 self._databaseManager.saveSpool(spoolModel, withReusedConnection=True)
@@ -1529,7 +1558,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         self.checkRemainingFilament()
 
         # Push a live update to all connected OctoPrint clients, same reasoning as
-        # updateMeasuredWeight above - this is an external-device endpoint (scale/NFC writer).
+        # updateMeasuredWeight above - this is an external-device endpoint (scale/NFC
+        # writer).
         self._sendDataToClient(dict(action="reloadTable and sidebarSpools"))
 
         return make_response(
@@ -1542,11 +1572,12 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             201,
         )
 
-    #####################################################################################################   OCTOSCALE PROXY
+    ####################################################################   OCTOSCALE PROXY
 
-    # OctoScale is an ESP32 based scale with an NFC reader, reachable over plain HTTP on the local
-    # network. The browser cannot talk to it directly: OctoPrint is frequently served over HTTPS
-    # (mixed content) and the device sends no CORS headers. So every call is proxied here.
+    # OctoScale is an ESP32 based scale with an NFC reader, reachable over plain HTTP on
+    # the local network. The browser cannot talk to it directly: OctoPrint is frequently
+    # served over HTTPS (mixed content) and the device sends no CORS headers. So every
+    # call is proxied here.
     #
     # Device API (see the OctoScale firmware): GET /version, /weight, /tare, /nfcprobe,
     # POST /nfcwritespool, GET /nfcwritestatus. /version, /weight and /tare answer plain
@@ -1560,33 +1591,37 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     # result must be polled via /nfcwritestatus - this plugin previously treated the write
     # call as synchronous, which never actually reflected a real success/failure.
 
-    # Requests to the device can occasionally take several seconds (measured: 0.02s to 5.0s for
-    # /weight while a tag is being polled). Timeouts below ~8s therefore report a connection
-    # failure for requests that actually succeed, which is what a short timeout looked like in
-    # practice. Kept generous rather than clever - a slow answer is still a correct answer.
+    # Requests to the device can occasionally take several seconds (measured: 0.02s to
+    # 5.0s for /weight while a tag is being polled). Timeouts below ~8s therefore report a
+    # connection failure for requests that actually succeed, which is what a short timeout
+    # looked like in practice. Kept generous rather than clever - a slow answer is still a
+    # correct answer.
     #
-    # The cause of that spread is NOT core contention, contrary to what this comment claimed
-    # before: the device is a dual-core ESP32-S3 (platformio.ini: esp32-s3-devkitc-1) whose NFC
-    # and scale tasks are pinned to core 0 while the web server runs in loop() on core 1, so they
-    # do not compete for a core at all. The firmware's own /weight handler merely reads a variable
-    # the scale task already filled in. The real cause is unconfirmed - WiFi power-save or TCP
-    # handling are the likelier candidates - so the generous timeout stays as a safety margin.
+    # The cause of that spread is NOT core contention, contrary to what this comment
+    # claimed before: the device is a dual-core ESP32-S3 (platformio.ini:
+    # esp32-s3-devkitc-1) whose NFC and scale tasks are pinned to core 0 while the web
+    # server runs in loop() on core 1, so they do not compete for a core at all. The
+    # firmware's own /weight handler merely reads a variable the scale task already filled
+    # in. The real cause is unconfirmed - WiFi power-save or TCP handling are the likelier
+    # candidates - so the generous timeout stays as a safety margin.
     #
-    # WiFi power-save has since gained evidence over the other candidates: the firmware calls
-    # neither WiFi.setSleep() nor esp_wifi_set_ps(), leaving the ESP32 default WIFI_PS_MIN_MODEM
-    # active, which produces exactly this kind of second-range latency spike. Still a candidate,
-    # not a diagnosis - nobody has measured it directly.
+    # WiFi power-save has since gained evidence over the other candidates: the firmware
+    # calls neither WiFi.setSleep() nor esp_wifi_set_ps(), leaving the ESP32 default
+    # WIFI_PS_MIN_MODEM active, which produces exactly this kind of second-range latency
+    # spike. Still a candidate, not a diagnosis - nobody has measured it directly.
     #
-    # The 0.02-5.0s figure above was measured 2026-07-26 and has not been reproducible since:
-    # 40 consecutive /weight calls with a tag on the reader peaked at 0.39s on 2026-09-15, with
-    # nothing above 0.5s. Between those dates the device's 5V supply chain was rebuilt and a
-    # firmware bug was fixed where an open preview page suppressed NFC polling entirely; either
-    # could explain it, and one run cannot separate them. The timeout stays at 8s regardless -
-    # it costs nothing when answers are fast, and a single good run does not retire a margin.
+    # The 0.02-5.0s figure above was measured 2026-07-26 and has not been reproducible
+    # since: 40 consecutive /weight calls with a tag on the reader peaked at 0.39s on
+    # 2026-09-15, with nothing above 0.5s. Between those dates the device's 5V supply
+    # chain was rebuilt and a firmware bug was fixed where an open preview page suppressed
+    # NFC polling entirely; either could explain it, and one run cannot separate them. The
+    # timeout stays at 8s regardless - it costs nothing when answers are fast, and a
+    # single good run does not retire a margin.
     OCTOSCALE_TIMEOUT_SECONDS = 8.0
 
     def _getOctoScaleBaseUrl(self):
-        # Returns (baseUrl, errorResponse). errorResponse is None when OctoScale is usable.
+        # Returns (baseUrl, errorResponse). errorResponse is None when OctoScale is
+        # usable.
         #
         # This checks configuration only, not the device. Callers that talk to the device
         # should use _getOctoScaleBaseUrlChecked() below, which adds the firmware gate.
@@ -1603,7 +1638,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                         {
                             "success": False,
                             "reason": "notEnabled",
-                            "error": "OctoScale is not enabled in the SpoolManager settings.",
+                            "error": "OctoScale is not enabled in the SpoolManager "
+                            "settings.",
                         }
                     ),
                     409,
@@ -1620,7 +1656,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                         {
                             "success": False,
                             "reason": "noAddress",
-                            "error": "No OctoScale address configured in the SpoolManager settings.",
+                            "error": "No OctoScale address configured in the "
+                            "SpoolManager settings.",
                         }
                     ),
                     409,
@@ -1729,11 +1766,11 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         return OctoScaleUrl.normalizeOctoScaleUrl(baseUrl)
 
     def _callOctoScale(self, baseUrl, path, timeout=None, method="GET", json=None):
-        # Returns (response, errorMessage). Never raises - every transport problem comes back
-        # as a message the UI can show next to the weight readout.
-        # /nfcwritespool needs a POST with a JSON body (the field write, not just a start
-        # signal) - method/json are only used by that caller, everything else keeps
-        # defaulting to the plain GETs the device otherwise expects.
+        # Returns (response, errorMessage). Never raises - every transport problem comes
+        # back as a message the UI can show next to the weight readout. /nfcwritespool
+        # needs a POST with a JSON body (the field write, not just a start signal) -
+        # method/json are only used by that caller, everything else keeps defaulting to
+        # the plain GETs the device otherwise expects.
         import requests
 
         url = baseUrl + path
@@ -1762,8 +1799,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 " that its address in the SpoolManager settings is correct.",
             )
 
-        # /nfcwritespool and /nfcwriteid answer 202 "started" for an accepted async write -
-        # that is success, not an error, so 2xx is accepted wholesale rather than just 200.
+        # /nfcwritespool and /nfcwriteid answer 202 "started" for an accepted async write
+        # - that is success, not an error, so 2xx is accepted wholesale rather than just
+        # 200.
         if response.status_code < 200 or response.status_code >= 300:
             # A 409 is not a transport failure but a decision by the device: it refuses to
             # overwrite a tag it recognized as foreign, or another RF job is already
@@ -1789,9 +1827,10 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/octoscale/testConnection", methods=["PUT"])
     @no_firstrun_access
     def testOctoScaleConnection(self):
-        # Takes the address from the request body, not from the stored settings, so the user can
-        # test what they just typed without saving first (same idea as testDatabaseConnection).
-        # That makes the server fetch any URL it is given: settings editors only.
+        # Takes the address from the request body, not from the stored settings, so the
+        # user can test what they just typed without saving first (same idea as
+        # testDatabaseConnection). That makes the server fetch any URL it is given:
+        # settings editors only.
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         jsonData = request.json
@@ -1824,8 +1863,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             self._setOctoScaleFirmwareCache(baseUrl, verdict)
 
         # success stays True for a too-old device: the connection genuinely worked, and
-        # reporting it as a connection failure would send the user looking at their network
-        # instead of at their firmware. The verdict rides alongside as its own signal.
+        # reporting it as a connection failure would send the user looking at their
+        # network instead of at their firmware. The verdict rides alongside as its own
+        # signal.
         return flask.jsonify(
             {
                 "success": True,
@@ -1882,7 +1922,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/octoscale/weight", methods=["GET"])
     @no_firstrun_access
     def getOctoScaleWeight(self):
-        # Polled roughly once per second while a weighing panel is open, so it stays quiet in the log.
+        # Polled roughly once per second while a weighing panel is open, so it stays quiet
+        # in the log.
         baseUrl, errorResponse = self._getOctoScaleBaseUrlChecked()
         if errorResponse is not None:
             return errorResponse
@@ -1927,8 +1968,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         # Talks to /nfcprobe (there is no "/nfc" endpoint on the device, see the class
         # comment above). /nfcprobe answers roughly:
         # {debug, ready, present, type, typeName, product, uid, idParsed, idText,
-        #  flowWouldUse, tagType, capacityBytes, writeFormat, formatLabel, hasExtendedData,
-        #  extended}
+        #  flowWouldUse, tagType, capacityBytes, writeFormat, formatLabel,
+        #  hasExtendedData, extended}
         # idParsed/idText hold the spool id already on the tag (idParsed is -1 / idText is
         # "" for a blank tag or a tag with no parseable id). tagType/capacityBytes/
         # writeFormat/formatLabel/hasExtendedData/extended are newer fields older firmware
@@ -1936,17 +1977,17 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         # the legacy format. NOTE: "typeName" is the coarse protocol class the firmware
         # reports ("NFC-A"/"NFC-V"/"no tag"), NOT a human label for the specific tag.
         # "formatLabel" is NOT the chip type either, despite reading like one ("Mifare
-        # Classic 1K", "NTAG215", ...) for NTAG/NFC-V - for Mifare Classic specifically it is
-        # always "Extended" (the only write format that chip supports, see
+        # Classic 1K", "NTAG215", ...) for NTAG/NFC-V - for Mifare Classic specifically it
+        # is always "Extended" (the only write format that chip supports, see
         # nfcClassifyTag() in the firmware's main.cpp), regardless of what is actually on
-        # the tag - a blank Mifare Classic, one SpoolManager wrote, and an unrelated vendor
-        # tag (e.g. Snapmaker) all report "Extended" here alike. The actual chip
+        # the tag - a blank Mifare Classic, one SpoolManager wrote, and an unrelated
+        # vendor tag (e.g. Snapmaker) all report "Extended" here alike. The actual chip
         # identification is the separate "product" field (via pn5180NfcaProduct(atqa, sak)
         # in main.cpp), which is what a "Tag detected: ..." UI label should show.
         # "extended", when present, mirrors the same field set _buildFullSpoolPayload()
         # writes (see TagFormats.py) with whatever subset actually fit on the tag - used
-        # by the UI to show a before/after diff when re-writing a tag that already
-        # belongs to the target spool, instead of just warning that data exists.
+        # by the UI to show a before/after diff when re-writing a tag that already belongs
+        # to the target spool, instead of just warning that data exists.
         baseUrl, errorResponse = self._getOctoScaleBaseUrlChecked()
         if errorResponse is not None:
             return errorResponse
@@ -1964,15 +2005,17 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         existingSpoolId = None
         idParsed = nfcData.get("idParsed")
-        # bool is a subclass of int, so an idParsed of True would otherwise read as spool id 1.
+        # bool is a subclass of int, so an idParsed of True would otherwise read as spool
+        # id 1.
         if isinstance(idParsed, bool):
             idParsed = None
         if isinstance(idParsed, int) and idParsed >= 0:
             existingSpoolId = idParsed
         elif idParsed is None:
-            # Only fall back to idText when the firmware reported no idParsed at all. A negative
-            # idParsed is the firmware positively saying "no id on this tag"; letting a stale
-            # numeric idText win over that would resurrect an id the firmware just denied.
+            # Only fall back to idText when the firmware reported no idParsed at all. A
+            # negative idParsed is the firmware positively saying "no id on this tag";
+            # letting a stale numeric idText win over that would resurrect an id the
+            # firmware just denied.
             rawIdText = nfcData.get("idText")
             if rawIdText is not None and str(rawIdText).strip().isdigit():
                 existingSpoolId = int(str(rawIdText).strip())
@@ -2003,35 +2046,36 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             "product": nfcData.get("product"),
             "hasExtendedData": nfcData.get("hasExtendedData") or False,
             "extended": nfcData.get("extended") or None,
-            # "empty" | "foreign" | "" - what the firmware makes of the data already on the
-            # tag. "foreign" means the tag carries data in a format OctoScale does not
+            # "empty" | "foreign" | "" - what the firmware makes of the data already on
+            # the tag. "foreign" means the tag carries data in a format OctoScale does not
             # recognize (most likely another vendor's), which a write would destroy.
             #
             # It is reported for all three carriers - NFC-V included, via
             # pn5180NfcvOccupancy() (main.cpp:4166). What actually decides whether it is
-            # computed at all is the firmware's "!extendedCacheHasExtended" guard sitting in
-            # front of every occupancy branch: once a tag is recognized as carrying an
+            # computed at all is the firmware's "!extendedCacheHasExtended" guard sitting
+            # in front of every occupancy branch: once a tag is recognized as carrying an
             # Extended payload, occupancy is skipped and arrives here as "". Measured on a
             # real TigerTag (2026-09-18, firmware 0.0.3-dev2): hasExtendedData true,
             # occupancy "".
             #
             # That is why "" must never be read as "nothing on this tag" - a TigerTag or
-            # OpenPrintTag, both formats this plugin writes itself, land here with an empty
-            # occupancy while carrying somebody else's data. The frontend keeps its own
-            # heuristic as a fallback (see isPossiblyForeignTag in SpoolManager-OctoScale.js),
-            # but that heuristic excludes hasExtendedData tags and so does not cover them
-            # either - see idSource below. Read with .get() like every other newer field:
-            # older firmware simply omits it.
+            # OpenPrintTag, both formats this plugin writes itself, land here with an
+            # empty occupancy while carrying somebody else's data. The frontend keeps its
+            # own heuristic as a fallback (see isPossiblyForeignTag in
+            # SpoolManager-OctoScale.js), but that heuristic excludes hasExtendedData tags
+            # and so does not cover them either - see idSource below. Read with .get()
+            # like every other newer field: older firmware simply omits it.
             "occupancy": nfcData.get("occupancy") or "",
-            # "extended" | "extendedNoId" | "legacy" | "unverified" | "" - where the firmware
-            # got the id from, and how far it trusts it. The value this plugin cares about is
-            # "extendedNoId": a verified format that carries no SpoolManager id, i.e. TigerTag
-            # or OpenPrintTag - somebody else's data on a tag we can write. hasExtendedData
-            # cannot express that on its own (it is true for our own Extended tags too), and
-            # occupancy is silent for any extended tag, so without this field a foreign
-            # payload is indistinguishable from one of ours. Measured on a real TigerTag
-            # (2026-09-18, firmware 0.0.3-dev2). Older firmware omits the field entirely; the
-            # frontend then falls back to its previous behaviour.
+            # "extended" | "extendedNoId" | "legacy" | "unverified" | "" - where the
+            # firmware got the id from, and how far it trusts it. The value this plugin
+            # cares about is "extendedNoId": a verified format that carries no
+            # SpoolManager id, i.e. TigerTag or OpenPrintTag - somebody else's data on a
+            # tag we can write. hasExtendedData cannot express that on its own (it is true
+            # for our own Extended tags too), and occupancy is silent for any extended
+            # tag, so without this field a foreign payload is indistinguishable from one
+            # of ours. Measured on a real TigerTag (2026-09-18, firmware 0.0.3-dev2).
+            # Older firmware omits the field entirely; the frontend then falls back to its
+            # previous behaviour.
             "idSource": nfcData.get("idSource") or "",
         }
 
@@ -2045,13 +2089,13 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 existingSpool.displayName if existingSpool is not None else None
             )
 
-        # Whether spoolId is an id this plugin can actually stand behind. The firmware's legacy
-        # write path stores the id as bare space-padded ASCII digits with no magic, NDEF or CRC
-        # (pn5180WriteNtagId behind /nfcwriteid), so digits sitting in that area are
-        # indistinguishable from digits any other system left there. See UnverifiableSpoolId for
-        # why "occupancy is foreign" alone must NOT be treated as grounds to discard an id -
-        # legitimate legacy tags report exactly that. Reuses the lookup just performed rather
-        # than hitting the database again.
+        # Whether spoolId is an id this plugin can actually stand behind. The firmware's
+        # legacy write path stores the id as bare space-padded ASCII digits with no magic,
+        # NDEF or CRC (pn5180WriteNtagId behind /nfcwriteid), so digits sitting in that
+        # area are indistinguishable from digits any other system left there. See
+        # UnverifiableSpoolId for why "occupancy is foreign" alone must NOT be treated as
+        # grounds to discard an id - legitimate legacy tags report exactly that. Reuses
+        # the lookup just performed rather than hitting the database again.
         result["spoolIdIsUnverifiable"] = UnverifiableSpoolId.isSpoolIdUnverifiable(
             spoolId=existingSpoolId,
             occupancy=result["occupancy"],
@@ -2059,11 +2103,12 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             spoolExistsInDatabase=spoolExistsInDatabase,
         )
 
-        # A TigerTag/OpenPrintTag this plugin wrote itself (rfidTagKeySource "ownWrite") is
-        # not a vendor tag: the frontend skips the vendor-tag protections for it and asks the
-        # ordinary "belongs to another spool" question instead, which these fields answer -
-        # the tag carries no SpoolManager id of its own. Looked up only for such tags, so the
-        # frequent NFC poll costs no database query for any other tag.
+        # A TigerTag/OpenPrintTag this plugin wrote itself (rfidTagKeySource "ownWrite")
+        # is not a vendor tag: the frontend skips the vendor-tag protections for it and
+        # asks the ordinary "belongs to another spool" question instead, which these
+        # fields answer - the tag carries no SpoolManager id of its own. Looked up only
+        # for such tags, so the frequent NFC poll costs no database query for any other
+        # tag.
         result["ownWrite"] = False
         if result["present"] is True and result["idSource"] == "extendedNoId":
             ownWriteSpool = self._loadOwnWriteSpoolForTagUid(result["uid"])
@@ -2076,13 +2121,14 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
     def _tagOnReaderHasForeignExtendedPayload(self):
         """
-        Whether the tag currently on the reader carries a verified payload that is not ours -
-        TigerTag or OpenPrintTag, which the firmware reports as idSource "extendedNoId".
+        Whether the tag currently on the reader carries a verified payload that is not
+        ours - TigerTag or OpenPrintTag, which the firmware reports as idSource
+        "extendedNoId".
 
-        Like _tagOnReaderHasUnverifiableId() this asks the device rather than the caller, and
-        any doubt answers False: an unreachable device or a firmware too old to send idSource
-        leaves the write to the guards that existed before, instead of blocking it on a
-        question that cannot be answered here.
+        Like _tagOnReaderHasUnverifiableId() this asks the device rather than the caller,
+        and any doubt answers False: an unreachable device or a firmware too old to send
+        idSource leaves the write to the guards that existed before, instead of blocking
+        it on a question that cannot be answered here.
         """
         nfcData = self._probeTagOnReader()
         if nfcData is None:
@@ -2090,9 +2136,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         if nfcData.get("idSource") != "extendedNoId":
             return False
         # Foreign in format, but written by this plugin for one of its spools: there is no
-        # manufacturer data on it for the vendor-tag setting to protect. Re-writing such a tag
-        # is the ordinary update case - and the only way a spool taught in before V14 gets
-        # its tag recognized as its own (see the "unchanged" teach-in branch).
+        # manufacturer data on it for the vendor-tag setting to protect. Re-writing such a
+        # tag is the ordinary update case - and the only way a spool taught in before V14
+        # gets its tag recognized as its own (see the "unchanged" teach-in branch).
         return self._loadOwnWriteSpoolForTagUid(nfcData.get("uid")) is None
 
     def _loadSpoolForTagDatabaseId(self, tagDatabaseId):
@@ -2123,8 +2169,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
     def _loadOwnWriteSpoolForTagUid(self, uid):
         """
-        The spool this plugin wrote the tag with this UID for (rfidTagKeySource "ownWrite"),
-        or None.
+        The spool this plugin wrote the tag with this UID for (rfidTagKeySource
+        "ownWrite"), or None.
 
         Any doubt answers None, which keeps a TigerTag/OpenPrintTag treated as foreign: an
         implausible (truncated) UID derives a key the tag never presents, and a failed
@@ -2144,10 +2190,11 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         The device reports present/uid as soon as it sees a tag but fills in idParsed, the
         extended cache and idSource only after classification, the extended read and up to
-        three occupancy probes have run - several hundred milliseconds on NTAG. A single read
-        inside that window describes a tag that looks blank, so both callers here would draw
-        the wrong conclusion from it. idSource is the device's own "done" signal: empty while
-        the read is in flight, non-empty for every finished outcome including "no id at all".
+        three occupancy probes have run - several hundred milliseconds on NTAG. A single
+        read inside that window describes a tag that looks blank, so both callers here
+        would draw the wrong conclusion from it. idSource is the device's own "done"
+        signal: empty while the read is in flight, non-empty for every finished outcome
+        including "no id at all".
         """
         baseUrl, errorResponse = self._getOctoScaleBaseUrlChecked()
         if errorResponse is not None:
@@ -2167,10 +2214,11 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             if candidate.get("present") is not True:
                 return None
             nfcData = candidate
-            # "complete" is the device saying outright that it has finished reading this tag
-            # (firmware 0.0.3-dev9 and newer); prefer it over inferring the same thing from
-            # idSource. Both are absent on older firmware, and there the first answer is all
-            # there is - retrying twice would only add delay to a reply that will not change.
+            # "complete" is the device saying outright that it has finished reading this
+            # tag (firmware 0.0.3-dev9 and newer); prefer it over inferring the same thing
+            # from idSource. Both are absent on older firmware, and there the first answer
+            # is all there is - retrying twice would only add delay to a reply that will
+            # not change.
             if "complete" in candidate:
                 if candidate.get("complete") is True:
                     break
@@ -2180,13 +2228,14 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
     def _tagOnReaderHasUnverifiableId(self):
         """
-        Whether the tag currently on the reader carries an id this plugin cannot stand behind
-        (see common/UnverifiableSpoolId.py). Asks the device directly instead of trusting
-        anything the caller sent: this decides whether a write may bypass the vendor-tag
-        toggle, so a request that simply claims the situation must not be able to create it.
+        Whether the tag currently on the reader carries an id this plugin cannot stand
+        behind (see common/UnverifiableSpoolId.py). Asks the device directly instead of
+        trusting anything the caller sent: this decides whether a write may bypass the
+        vendor-tag toggle, so a request that simply claims the situation must not be able
+        to create it.
 
-        Any doubt answers False - an unreachable device, an unreadable reply or a firmware too
-        old to report occupancy all keep the toggle in force rather than relaxing it.
+        Any doubt answers False - an unreachable device, an unreadable reply or a firmware
+        too old to report occupancy all keep the toggle in force rather than relaxing it.
         """
         nfcData = self._probeTagOnReader()
         if nfcData is None:
@@ -2242,8 +2291,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         # The one exception is NFC-V: it has three possible formats
         # (extended/OpenSpool/OpenPrintTag), and which one to use is a global user
         # preference (SETTINGS_KEY_OCTOSCALE_NFCV_FORMAT), not something the firmware can
-        # infer from the tag alone - so it's passed explicitly. NTAG213/215/216 mirror this
-        # with their own independent preference (SETTINGS_KEY_OCTOSCALE_NTAG_FORMAT,
+        # infer from the tag alone - so it's passed explicitly. NTAG213/215/216 mirror
+        # this with their own independent preference (SETTINGS_KEY_OCTOSCALE_NTAG_FORMAT,
         # "preferredNtagFormat") - openSpool or extended, extended REJECTED OUTRIGHT (ok:
         # false, nothing written, not a silent substitution) by the firmware on a
         # too-small NTAG213 - see TAG_FORMAT_NTAG_EXTENDED's description in TagFormats.py.
@@ -2252,7 +2301,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         # the user can never have "the wrong format for this tag type" selected - the
         # choice is already scoped per carrier. A write always either produces the exact
         # format requested for the carrier present, or fails outright with ok:false and an
-        # error the frontend surfaces - never a silent substitution the user didn't ask for.
+        # error the frontend surfaces - never a silent substitution the user didn't ask
+        # for.
         payload = TagFormats.getTagFormat(TagFormats.TAG_FORMAT_OCTOSCALE_EXTENDED)[
             "buildPayload"
         ](spoolModel)
@@ -2326,25 +2376,27 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         # against this endpoint must not be able to force a vendor-tag overwrite while the
         # user has switched that possibility off entirely.
         #
-        # The unverifiable-legacy-id case is exempt from that toggle, mirroring canWrite() in
-        # the frontend: such a tag holds a bare number in the header-less area and nothing
-        # else, so there is no manufacturer data for the toggle to protect. Without this
-        # exemption the frontend lets the write through, the firmware answers 409 "foreign
-        # tag", and the user is back in the dead end this whole change removes - only now
-        # with a confirmation that visibly did nothing. The exemption is re-derived here from
-        # the device's own current answer rather than trusted from the request, so a forged
-        # or replayed call cannot claim it: a real vendor tag carries extended data or an id
-        # that resolves, and fails isSpoolIdUnverifiable() either way.
-        # A verified payload that is not ours (TigerTag/OpenPrintTag, firmware idSource
-        # "extendedNoId") is somebody else's filament data on a tag this plugin can write.
-        # The frontend already refuses it unless the vendor-tag setting is on, but that guard
-        # lives in the browser: a direct call to this endpoint used to walk straight past it
-        # and destroy the payload without any confirmation - verified against a real TigerTag
-        # before this check existed. Enforced here for the same reason the force gate below
-        # is enforced server-side rather than trusted from the request.
+        # The unverifiable-legacy-id case is exempt from that toggle, mirroring canWrite()
+        # in the frontend: such a tag holds a bare number in the header-less area and
+        # nothing else, so there is no manufacturer data for the toggle to protect.
+        # Without this exemption the frontend lets the write through, the firmware answers
+        # 409 "foreign tag", and the user is back in the dead end this whole change
+        # removes - only now with a confirmation that visibly did nothing. The exemption
+        # is re-derived here from the device's own current answer rather than trusted from
+        # the request, so a forged or replayed call cannot claim it: a real vendor tag
+        # carries extended data or an id that resolves, and fails isSpoolIdUnverifiable()
+        # either way. A verified payload that is not ours (TigerTag/OpenPrintTag, firmware
+        # idSource "extendedNoId") is somebody else's filament data on a tag this plugin
+        # can write. The frontend already refuses it unless the vendor-tag setting is on,
+        # but that guard lives in the browser: a direct call to this endpoint used to walk
+        # straight past it and destroy the payload without any confirmation - verified
+        # against a real TigerTag before this check existed. Enforced here for the same
+        # reason the force gate below is enforced server-side rather than trusted from the
+        # request.
         #
-        # Gated on the same setting as every other foreign-tag overwrite, so a user who has
-        # deliberately enabled vendor-tag writing keeps the ability to reuse such a tag.
+        # Gated on the same setting as every other foreign-tag overwrite, so a user who
+        # has deliberately enabled vendor-tag writing keeps the ability to reuse such a
+        # tag.
         if (
             not self._settings.get_boolean(
                 [SettingsKeys.SETTINGS_KEY_OCTOSCALE_VENDOR_TAG_WRITE_ENABLED]
@@ -2356,8 +2408,10 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                     {
                         "success": False,
                         "overridable": True,
-                        "error": "This tag holds a TigerTag or OpenPrintTag payload written"
-                        " for other tools to read. Writing over vendor tags is disabled in"
+                        "error": "This tag holds a TigerTag or OpenPrintTag payload "
+                        "written"
+                        " for other tools to read. Writing over vendor tags is disabled "
+                        "in"
                         " the SpoolManager settings.",
                     }
                 ),
@@ -2395,9 +2449,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     # JSON body: it refuses to overwrite a tag it recognized as foreign ("foreign tag",
     # overridable with force=true), or another RF job is already running ("write in
     # progress", transient). They must be told apart by the "error" field and NOT by the
-    # status code - one is a protection the user may consciously override, the other simply
-    # needs a retry. Without this the UI showed the bare "OctoScale answered with HTTP 409",
-    # which reads like a defect rather than the deliberate safeguard it is.
+    # status code - one is a protection the user may consciously override, the other
+    # simply needs a retry. Without this the UI showed the bare "OctoScale answered with
+    # HTTP 409", which reads like a defect rather than the deliberate safeguard it is.
     def _describeOctoScaleWriteRefusal(self, response, fallbackMessage):
         result = {"success": False, "error": fallbackMessage}
         if response is None:
@@ -2427,15 +2481,15 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @no_firstrun_access
     def getOctoScaleWriteStatus(self):
         # Proxies /nfcwritestatus: {pending, done, ok, error/msg, format, bytesWritten,
-        # droppedFields, warning}. The device self-clears "done" once it has been read once, so
-        # the frontend must stop polling as soon as done=true comes back (see
+        # droppedFields, warning}. The device self-clears "done" once it has been read
+        # once, so the frontend must stop polling as soon as done=true comes back (see
         # SpoolManager-OctoScale.js).
         #
-        # Deliberately NOT firmware-gated, unlike every other device call: by the time this
-        # is polled a write is already running on the tag. Blocking the status read would
-        # leave the user with a started write whose outcome they can never learn, which is
-        # worse than the stale verdict it would be protecting them from. The write itself
-        # is gated in writeOctoScaleTag, which is where the decision belongs.
+        # Deliberately NOT firmware-gated, unlike every other device call: by the time
+        # this is polled a write is already running on the tag. Blocking the status read
+        # would leave the user with a started write whose outcome they can never learn,
+        # which is worse than the stale verdict it would be protecting them from. The
+        # write itself is gated in writeOctoScaleTag, which is where the decision belongs.
         baseUrl, errorResponse = self._getOctoScaleBaseUrl()
         if errorResponse is not None:
             return errorResponse
@@ -2463,23 +2517,24 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 "droppedFields": statusData.get("droppedFields"),
                 # Fields the chosen format has no place for at all - as opposed to
                 # droppedFields, which are those that were cut for lack of room. The
-                # distinction matters to the user: a dropped field fits on a bigger tag, an
-                # unsupported one only in a different format. Without this the write
+                # distinction matters to the user: a dropped field fits on a bigger tag,
+                # an unsupported one only in a different format. Without this the write
                 # reported plain success while silently leaving data behind (OpenSpool has
                 # a fixed 12-key schema and can lose up to 15 of our fields).
                 "unsupportedFields": statusData.get("unsupportedFields"),
                 "warning": statusData.get("warning") or None,
-                # UID of the tag actually written, used to auto-teach-in rfidTagKey after an
-                # OpenPrintTag write (see /octoscale/teachRfidTagKey below). Older firmware
-                # doesn't send this field yet - absence here just means teach-in falls back
-                # to the UID last seen via /octoscale/nfc on the frontend side.
+                # UID of the tag actually written, used to auto-teach-in rfidTagKey after
+                # an OpenPrintTag write (see /octoscale/teachRfidTagKey below). Older
+                # firmware doesn't send this field yet - absence here just means teach-in
+                # falls back to the UID last seen via /octoscale/nfc on the frontend side.
                 "uid": statusData.get("uid"),
                 # Present only when the firmware made a capacity decision (currently
-                # OpenPrintTag only - other formats drop fields instead and report that via
-                # droppedFields/unsupportedFields above). failureReason lets the frontend
-                # distinguish "this tag is too small for what was asked" from a transport
-                # error without parsing the human-readable message. Older firmware simply
-                # doesn't send these - all three stay None, same as before this field existed.
+                # OpenPrintTag only - other formats drop fields instead and report that
+                # via droppedFields/unsupportedFields above). failureReason lets the
+                # frontend distinguish "this tag is too small for what was asked" from a
+                # transport error without parsing the human-readable message. Older
+                # firmware simply doesn't send these - all three stay None, same as before
+                # this field existed.
                 "failureReason": statusData.get("failureReason"),
                 "capacityAvailable": statusData.get("capacityAvailable"),
                 "capacityNeeded": statusData.get("capacityNeeded"),
@@ -2494,15 +2549,17 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     def _readMifareClassicTag(self, reader, scanResult):
         """Try each Classic parser with its own sector keys until one authenticates.
 
-        Unlike the NTAG path there is no single dump every parser can share: the sectors are
-        protected, and which keys open them depends on the vendor. So this is one read per
-        candidate, stopping at the first that both authenticates and recognizes the content.
+        Unlike the NTAG path there is no single dump every parser can share: the sectors
+        are protected, and which keys open them depends on the vendor. So this is one read
+        per candidate, stopping at the first that both authenticates and recognizes the
+        content.
 
         Snapmaker derives a *different* key for each of the 16 sectors, which the current
-        firmware contract cannot express in one call - it takes one key A for the whole tag.
-        Those parsers are therefore read sector by sector and the results stitched back into
-        a full-size image, so the parsers keep seeing absolute offsets into a 1K dump. If the
-        firmware later accepts per-sector keys, only _readClassicWithKeys() changes.
+        firmware contract cannot express in one call - it takes one key A for the whole
+        tag. Those parsers are therefore read sector by sector and the results stitched
+        back into a full-size image, so the parsers keep seeing absolute offsets into a 1K
+        dump. If the firmware later accepts per-sector keys, only _readClassicWithKeys()
+        changes.
         """
         attempted = []
         lastError = None
@@ -2520,7 +2577,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 keys = parser.authenticationKeys(scanResult)
                 if keys is None:
                     # The parser disabled itself (no key configured). Skipping here rather
-                    # than filtering the registry keeps upstream's self-disabling behaviour.
+                    # than filtering the registry keeps upstream's self-disabling
+                    # behaviour.
                     continue
 
             readResult = self._readClassicWithKeys(
@@ -2548,8 +2606,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                     {"attemptedParsers": attempted, "parserId": descriptor["id"]},
                 )
 
-        # Nothing claimed it. A failed authentication is the normal outcome for a tag whose
-        # vendor is not supported yet, so this is not an error - just an unrecognized tag.
+        # Nothing claimed it. A failed authentication is the normal outcome for a tag
+        # whose vendor is not supported yet, so this is not an error - just an
+        # unrecognized tag.
         self._logger.info(
             "Read a Mifare Classic tag uid='%s' that no parser recognized (tried: %s)",
             scanResult.uidHex,
@@ -2574,10 +2633,10 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     def _readClassicWithKeys(self, reader, keys, sectors):
         """Read a Classic tag with whatever keys its parser supplies.
 
-        The firmware takes key A as a 16-entry array indexed by sector and rejects any other
-        length outright, so a per-sector key set goes over in a single request - no need to
-        read sector by sector. Verified against a real Snapmaker tag: 16/16 sectors
-        authenticated in one call, 2816 ms.
+        The firmware takes key A as a 16-entry array indexed by sector and rejects any
+        other length outright, so a per-sector key set goes over in a single request - no
+        need to read sector by sector. Verified against a real Snapmaker tag: 16/16
+        sectors authenticated in one call, 2816 ms.
         """
         if keys is None:
             # Factory-key parsers (Qidi): let the firmware use its default.
@@ -2592,13 +2651,13 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/octoscale/tagKeyStatus", methods=["GET"])
     @no_firstrun_access
     def getOctoScaleTagKeyStatus(self):
-        # Per-key status for the settings dialog: "missing", "invalid" or "ok". Never the key
-        # itself - the values are restricted (see get_settings_restricted_paths) and there is
-        # no reason to send them back to a browser.
+        # Per-key status for the settings dialog: "missing", "invalid" or "ok". Never the
+        # key itself - the values are restricted (see get_settings_restricted_paths) and
+        # there is no reason to send them back to a browser.
         #
-        # This exists because without it a mistyped key is undiagnosable: a wrong key and no
-        # key at all both end in a parser that silently never claims a tag. Upstream OpenRFID
-        # only logs that; a settings dialog for end users has to say it out loud.
+        # This exists because without it a mistyped key is undiagnosable: a wrong key and
+        # no key at all both end in a parser that silently never claims a tag. Upstream
+        # OpenRFID only logs that; a settings dialog for end users has to say it out loud.
         keyStore = FilamentTagKeys.FilamentTagKeyStore(
             self._settings.get([SettingsKeys.SETTINGS_KEY_OCTOSCALE_TAG_KEYS])
         )
@@ -2631,8 +2690,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @no_firstrun_access
     def readOctoScaleTag(self):
         # Reads a vendor tag (Bambu, Anycubic, Elegoo, ...) off the reader and returns the
-        # spool fields it describes. Nothing is written to the database here: the answer is
-        # a suggestion the user confirms in the wizard or the edit dialog.
+        # spool fields it describes. Nothing is written to the database here: the answer
+        # is a suggestion the user confirms in the wizard or the edit dialog.
         #
         # Only ever triggered by an explicit user action, never by the background poll - a
         # raw read costs the device up to a couple of seconds and blocks its RF hardware
@@ -2644,7 +2703,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 jsonify(
                     {
                         "success": False,
-                        "error": "Reading vendor RFID tags is not enabled in the SpoolManager settings.",
+                        "error": "Reading vendor RFID tags is not enabled in the "
+                        "SpoolManager settings.",
                     }
                 ),
                 409,
@@ -2668,9 +2728,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 }
             )
 
-        # NTAG is one keyless page walk that every parser then gets a go at. Mifare Classic
-        # cannot work that way: each parser needs its own sector keys, so it takes one read
-        # per candidate until one authenticates.
+        # NTAG is one keyless page walk that every parser then gets a go at. Mifare
+        # Classic cannot work that way: each parser needs its own sector keys, so it takes
+        # one read per candidate until one authenticates.
         if scanResult.tag_type == FilamentTagModel.TagType.MIFARE_CLASSIC_1K:
             return self._readMifareClassicTag(reader, scanResult)
 
@@ -2692,8 +2752,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 }
             )
 
-        # Guard against a truncated UID before anything is derived from it - the reader can
-        # report success on a partial anticollision result (see isPlausibleTagUid).
+        # Guard against a truncated UID before anything is derived from it - the reader
+        # can report success on a partial anticollision result (see isPlausibleTagUid).
         uid = readResult.uid or scanResult.uidHex
         if not isPlausibleTagUid(uid):
             self._logger.warning(
@@ -2706,16 +2766,17 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             return flask.jsonify(
                 {
                     "success": False,
-                    "error": "The reader returned an incomplete tag ID. Please place the tag back on the reader and try again.",
+                    "error": "The reader returned an incomplete tag ID. Please place the "
+                    "tag back on the reader and try again.",
                     "retryable": True,
                     "diagnostics": readResult.toDiagnostics(),
                 }
             )
 
-        # A UID that changed between the probe and the read means a different tag is on the
-        # reader now, so the bytes belong to neither with any certainty. Compared upper-case
-        # on both sides: uidHex is normalized, the device's string is not, and a case
-        # difference alone must not look like a swapped tag.
+        # A UID that changed between the probe and the read means a different tag is on
+        # the reader now, so the bytes belong to neither with any certainty. Compared
+        # upper-case on both sides: uidHex is normalized, the device's string is not, and
+        # a case difference alone must not look like a swapped tag.
         probeUid = (scanResult.uidHex or "").upper()
         readUid = (readResult.uid or "").upper()
         if readUid and probeUid and readUid != probeUid:
@@ -2749,8 +2810,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         if filament is None:
             # The interesting failure: bytes arrived but no parser claimed them. Log which
-            # ones were tried and how much data came back, so the next step is a comparison
-            # against the tag's actual content rather than guesswork.
+            # ones were tried and how much data came back, so the next step is a
+            # comparison against the tag's actual content rather than guesswork.
             self._logger.info(
                 "Read vendor tag uid='"
                 + str(normalizedUid)
@@ -2776,10 +2837,11 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         )
 
     def _buildReadTagResponse(self, filament, readResult, scanResult, parseDiagnostics):
-        """The success payload for a recognized tag - shared by the NTAG and Classic paths.
+        """The success payload for a recognized tag - shared by the NTAG and Classic
+        paths.
 
-        Both branches must answer in exactly the same shape: the frontend has one code path
-        for the result and cannot tell which kind of tag produced it.
+        Both branches must answer in exactly the same shape: the frontend has one code
+        path for the result and cannot tell which kind of tag produced it.
         """
         uid = readResult.uid or scanResult.uidHex
         normalizedUid = normalizeCardUid(uid) if uid else None
@@ -2791,11 +2853,11 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             FilamentTagToSpool.diagnosticsFor(filament, normalizedUid, rfidTagKey)
         )
 
-        # OctoScale's own extended format (Mifare/NTAG/NFC-V) carries a databaseId - unlike
-        # every vendor tag, which has no notion of a SpoolManager id at all. This is
-        # identification, not an importable field: it says which spool the tag belongs to,
-        # the same "this tag already belongs to this spool" fact the write flow surfaces,
-        # never something applyToSpoolItem should write back onto a spool.
+        # OctoScale's own extended format (Mifare/NTAG/NFC-V) carries a databaseId -
+        # unlike every vendor tag, which has no notion of a SpoolManager id at all. This
+        # is identification, not an importable field: it says which spool the tag belongs
+        # to, the same "this tag already belongs to this spool" fact the write flow
+        # surfaces, never something applyToSpoolItem should write back onto a spool.
         octoscaleExtendedFields = getattr(filament, "octoscaleExtendedFields", None)
         tagDatabaseId = None
         if (
@@ -2815,7 +2877,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         spoolByTagId = self._loadSpoolForTagDatabaseId(tagDatabaseId)
 
         # A vendor tag carries no SpoolManager id, so an already-known spool can only be
-        # found by the tag's own UID - the same path OpenPrintTag and the Snapmaker U1 use.
+        # found by the tag's own UID - the same path OpenPrintTag and the Snapmaker U1
+        # use.
         spoolByUid = None
         if rfidTagKey:
             try:
@@ -2840,9 +2903,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         parserDescriptor = FilamentTagParsers.getParser(filament.source_processor)
 
-        # Logged because this endpoint was previously silent: a read that reached the device
-        # and came back 200 left no trace in the plugin log at all, so "did the button even
-        # work?" could only be answered from tornado's access log.
+        # Logged because this endpoint was previously silent: a read that reached the
+        # device and came back 200 left no trace in the plugin log at all, so "did the
+        # button even work?" could only be answered from tornado's access log.
         self._logger.info(
             "Read vendor tag uid='"
             + str(normalizedUid)
@@ -2852,20 +2915,23 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         )
 
         fields = FilamentTagToSpool.genericFilamentToSpoolFields(filament, normalizedUid)
-        # Round-trip fields no vendor tag carries but OctoScale's own extended format
-        # does (usedWeight, remainingWeight, cost, ...) - see
+        # Round-trip fields no vendor tag carries but OctoScale's own extended format does
+        # (usedWeight, remainingWeight, cost, ...) - see
         # FilamentTagParsers._buildOctoscaleExtendedFields. genericFilamentToSpoolFields()
         # is deliberately left untouched above: it protects vendor-tag imports (e.g. never
-        # deriving remainingWeight from the nominal weight - only a tag that keeps its own,
-        # like TigerTag, yields one there), a guarantee that must not weaken just because
-        # this one format actually carries the value. databaseId is excluded here - it went into
-        # diagnostics above as identification, not a field to write onto a spool.
+        # deriving remainingWeight from the nominal weight - only a tag that keeps its
+        # own, like TigerTag, yields one there), a guarantee that must not weaken just
+        # because this one format actually carries the value. databaseId is excluded here
+        # - it went into diagnostics above as identification, not a field to write onto a
+        # spool.
         if octoscaleExtendedFields:
             for key, value in octoscaleExtendedFields.items():
                 if key == "databaseId":
                     continue
                 if key in ("firstUseDays", "lastUseDays", "purchasedOnDays"):
-                    continue  # exposed as diagnostics-only manufacturingDate below, not a spool field
+                    # exposed as diagnostics-only manufacturingDate below, not a spool
+                    #     field
+                    continue
                 fields[key] = value
 
         return flask.jsonify(
@@ -2905,10 +2971,10 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 # Whether matchedSpool is really this tag's spool, or only the spool whose
                 # key it happens to share - see common/RfidKeyCollision.py. The parsed
                 # format is the evidence here: a TigerTag or OpenPrintTag carries no
-                # SpoolManager id, so any spool found for it was found by its UID key alone.
-                # Null when no spool matched, and when the id on the tag found it: that is
-                # an exact match on a primary key and needs no caveat, the same way a `code`
-                # hit does on /spool/byCode.
+                # SpoolManager id, so any spool found for it was found by its UID key
+                # alone. Null when no spool matched, and when the id on the tag found it:
+                # that is an exact match on a primary key and needs no caveat, the same
+                # way a `code` hit does on /spool/byCode.
                 "match": (
                     self._describeRfidMatch(
                         rfidTagKey,
@@ -2927,20 +2993,23 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def teachOctoScaleRfidTagKey(self):
-        # Auto-teach-in after a successful OpenPrintTag write: OPT tags carry no database id
-        # (see the TagFormats.TAG_FORMAT_NFCV_OPENPRINTTAG docstring), so reading one back
-        # falls to a UID lookup (GET /spool/byCode/<uid>) that resolves via rfidTagKey - the
-        # same mechanism used for Snapmaker U1 tags. Without this endpoint the user would
-        # have to copy the UID into the spool's Serial number/rfidTagKey by hand.
+        # Auto-teach-in after a successful OpenPrintTag write: OPT tags carry no database
+        # id (see the TagFormats.TAG_FORMAT_NFCV_OPENPRINTTAG docstring), so reading one
+        # back falls to a UID lookup (GET /spool/byCode/<uid>) that resolves via
+        # rfidTagKey - the same mechanism used for Snapmaker U1 tags. Without this
+        # endpoint the user would have to copy the UID into the spool's Serial
+        # number/rfidTagKey by hand.
         #
-        # Deliberately a separate endpoint rather than a side effect of the writeStatus poll
-        # above: that endpoint is a pure proxy polled repeatedly while pending, a write
-        # side-effect inside a polling GET would be wrong, and the device self-clears "done"
-        # after one read so a retry there would silently lose the chance to teach in.
+        # Deliberately a separate endpoint rather than a side effect of the writeStatus
+        # poll above: that endpoint is a pure proxy polled repeatedly while pending, a
+        # write side-effect inside a polling GET would be wrong, and the device
+        # self-clears "done" after one read so a retry there would silently lose the
+        # chance to teach in.
         #
-        # Never overwrites silently - mirrors the warning deriveRfidTagKey()'s own docstring
-        # prescribes for the U1 flow: an existing, different key or a collision with another
-        # spool is reported back rather than applied, unless the caller passes force=true.
+        # Never overwrites silently - mirrors the warning deriveRfidTagKey()'s own
+        # docstring prescribes for the U1 flow: an existing, different key or a collision
+        # with another spool is reported back rather than applied, unless the caller
+        # passes force=true.
         jsonData = request.json
         if jsonData is None:
             return make_response(
@@ -2962,13 +3031,14 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         normalizedUid = normalizeCardUid(jsonData.get("uid"))
 
-        # A truncated UID must never be taught in. The reader reports success even when its
-        # anticollision aborts halfway, and the resulting fragment derives a different key
-        # than the same tag's full UID - which would be written straight to the database
-        # here (this endpoint saves without a further confirmation step), binding the spool
-        # to a key the tag never presents again. deriveRfidTagKey() does not catch it: it
-        # only needs 4 hex characters, and a fragment has more. Refused rather than forced,
-        # since force=true is meant for overriding a *known* key, not a broken read.
+        # A truncated UID must never be taught in. The reader reports success even when
+        # its anticollision aborts halfway, and the resulting fragment derives a different
+        # key than the same tag's full UID - which would be written straight to the
+        # database here (this endpoint saves without a further confirmation step), binding
+        # the spool to a key the tag never presents again. deriveRfidTagKey() does not
+        # catch it: it only needs 4 hex characters, and a fragment has more. Refused
+        # rather than forced, since force=true is meant for overriding a *known* key, not
+        # a broken read.
         if normalizedUid and not isPlausibleTagUid(normalizedUid):
             self._logger.warning(
                 "Refusing rfidTagKey teach-in for spool "
@@ -2984,7 +3054,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                     "success": True,
                     "taught": False,
                     "reason": RfidTeachIn.REASON_NO_UID,
-                    "error": "The reader reported an incomplete tag ID, so no tag key was stored. Please place the tag on the reader again.",
+                    "error": "The reader reported an incomplete tag ID, so no tag key "
+                    "was stored. Please place the tag on the reader again.",
                     "retryable": True,
                 }
             )
@@ -3010,11 +3081,11 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 spoolModel.rfidTagKeySource
             ):
                 # The tag just written presents the key this spool already carries - typed
-                # in, taught from a read, or taught before rfidTagKeySource existed. The key
-                # stays as it is, but the plugin has now written that tag for this spool, so
-                # reading it back is no longer a foreign tag that merely shares the key.
-                # Without this, every spool taught in before V14 stayed flagged for good:
-                # re-writing its tag always ended here, never in the save below.
+                # in, taught from a read, or taught before rfidTagKeySource existed. The
+                # key stays as it is, but the plugin has now written that tag for this
+                # spool, so reading it back is no longer a foreign tag that merely shares
+                # the key. Without this, every spool taught in before V14 stayed flagged
+                # for good: re-writing its tag always ended here, never in the save below.
                 markedRows = self._databaseManager.markRfidTagKeySource(
                     spoolModel.databaseId,
                     newKey,
@@ -3061,24 +3132,25 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         )
         return flask.jsonify({"success": True, "taught": True, "rfidTagKey": newKey})
 
-    #####################################################################################################   OPENPRINTTAG
+    #######################################################################   OPENPRINTTAG
 
     @octoprint.plugin.BlueprintPlugin.route(
         "/spool/<int:databaseId>/openPrintTagPayload", methods=["GET"]
     )
     @no_firstrun_access
     def getOpenPrintTagPayload(self, databaseId):
-        # Read-only preview of what an OpenPrintTag for this spool would contain (issue #56).
-        # Writing is not possible yet, see the notes in common/OpenPrintTag.py, so this exists so
-        # the mapping can be checked against real spools and an NFC-V capable writer can be
-        # developed against a stable payload endpoint.
+        # Read-only preview of what an OpenPrintTag for this spool would contain (issue
+        # #56). Writing is not possible yet, see the notes in common/OpenPrintTag.py, so
+        # this exists so the mapping can be checked against real spools and an NFC-V
+        # capable writer can be developed against a stable payload endpoint.
         spoolModel = self._databaseManager.loadSpool(databaseId)
         if spoolModel is None:
             abort(404)
 
         fields = OpenPrintTag.spoolModelToFields(spoolModel)
-        # Should always be empty now that FIELD_KEY_MAP is complete - a non-empty result here
-        # means a field was added to spoolModelToFields() without a matching key, i.e. a bug.
+        # Should always be empty now that FIELD_KEY_MAP is complete - a non-empty result
+        # here means a field was added to spoolModelToFields() without a matching key,
+        # i.e. a bug.
         unresolvedFields = OpenPrintTag.getUnresolvedFieldNames(fields)
         droppedFields = OpenPrintTag.getDroppedFieldNames(spoolModel)
         truncatedFields = OpenPrintTag.getTruncatedFieldNames(spoolModel)
@@ -3105,17 +3177,20 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 "payloadBase64": payloadBase64,
                 "encodingComplete": payloadBase64 is not None,
                 "unresolvedFields": unresolvedFields,
-                # Values this spool has that the OpenPrintTag specification has no field for
-                # at all (colorName, remainingWeight, enclosureTemperature, serial number,
-                # batchNumber, purchasedOn) - they will not survive a write to this format.
+                # Values this spool has that the OpenPrintTag specification has no field
+                # for at all (colorName, remainingWeight, enclosureTemperature, serial
+                # number, batchNumber, purchasedOn) - they will not survive a write to
+                # this format.
                 "droppedFields": droppedFields,
-                # material_name/brand_name shortened to fit the spec's byte caps (63/31 UTF-8
-                # bytes) - the firmware hard-fails on overflow rather than truncating, so this
-                # flags a mismatch between what the preview shows and what a real write does.
+                # material_name/brand_name shortened to fit the spec's byte caps (63/31
+                # UTF-8 bytes) - the firmware hard-fails on overflow rather than
+                # truncating, so this flags a mismatch between what the preview shows and
+                # what a real write does.
                 "truncatedFields": truncatedFields,
                 "error": encodingError,
                 "notes": (
-                    "The OpenPrintTag integer key map has an internal inconsistency - please "
+                    "The OpenPrintTag integer key map has an internal inconsistency - "
+                    "please "
                     "report this."
                     if unresolvedFields
                     else None
@@ -3123,7 +3198,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             }
         )
 
-    #####################################################################################################   TIGERTAG
+    ###########################################################################   TIGERTAG
 
     # Required id fields per TagFormats.py's TigerTag section / the OctoScale firmware's
     # write validation - aspect is the one genuinely optional/cosmetic field, everything
@@ -3184,7 +3259,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             }
         )
 
-    #####################################################################################################   U1 RFID
+    ############################################################################   U1 RFID
 
     # Status of the U1 RFID reader: the detection chain stage by stage (so the settings
     # UI can show exactly which one failed), the derived host and the last seen tags.
@@ -3219,7 +3294,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             return flask.jsonify({})
         return flask.jsonify(manager.getUnknownTags())
 
-    #####################################################################################################   SELECT SPOOL (SHARED CORE)
+    #########################################################   SELECT SPOOL (SHARED CORE)
 
     # Shared selection core for every "something scanned a spool" trigger: the QR route
     # and the U1 RFID reader both funnel through here, so both inherit the mid-print
@@ -3246,9 +3321,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             return {"status": "printing", "spoolModel": None, "toolIndex": toolIndex}
 
         # Check existence up front and bail out *before* touching the selection: for an
-        # unknown id _selectSpool() treats the situation as "the spool stored for this tool
-        # vanished" and clears the tool's slot, which would deselect whatever is currently
-        # loaded just because someone scanned a stale QR code.
+        # unknown id _selectSpool() treats the situation as "the spool stored for this
+        # tool vanished" and clears the tool's slot, which would deselect whatever is
+        # currently loaded just because someone scanned a stale QR code.
         if self._databaseManager.loadSpool(databaseId) is None:
             self._logger.warning(
                 "%s referenced spool id %d, which is not in the database."
@@ -3263,8 +3338,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         printerProfileToolCount = printer_profile["extruder"]["count"]
         if toolIndex < 0 or toolIndex >= printerProfileToolCount:
             self._logger.warning(
-                "%s requested tool %d, but the printer profile only has %d tool(s) - falling back to tool 0."
-                % (source, toolIndex, printerProfileToolCount)
+                "%s requested tool %d, but the printer profile only has %d tool(s) - "
+                "falling back to tool 0." % (source, toolIndex, printerProfileToolCount)
             )
             toolIndex = 0
 
@@ -3282,14 +3357,14 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         self._sendDataToClient(dict(action="reloadTable and sidebarSpools"))
         return {"status": "selected", "spoolModel": spoolModel, "toolIndex": toolIndex}
 
-    #####################################################################################################   SELECT SPOOL BY QR
+    #################################################################   SELECT SPOOL BY QR
 
     # Redirect back to the plugin tab, carrying the outcome of the QR selection so the
     # frontend can tell the user what happened. The status goes into a *real* query string
     # in front of the "#": a "?" inside the fragment (…-spoolId<id>?spmQrStatus=…) throws
-    # OctoPrint's own startup code off while it restores the active tab from the hash, which
-    # leaves the UI stuck on "Loading OctoPrint's UI". The frontend reads it back from
-    # window.location.search once on load.
+    # OctoPrint's own startup code off while it restores the active tab from the hash,
+    # which leaves the UI stuck on "Loading OctoPrint's UI". The frontend reads it back
+    # from window.location.search once on load.
     def _buildQRCodeRedirect(self, databaseId, status):
         redirectURL = (
             flask.url_for("index", _external=True)
@@ -3317,11 +3392,11 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 abort(404)
             databaseId = spoolModel.databaseId
 
-        # the route binds databaseId as a string, but the selected-spool settings hold ints.
-        # without this cast the comparisons in _selectSpool() never match, so the
-        # "spool already assigned to another tool" handling silently never runs.
-        # Must happen before the is_printing() check below, so the redirect built there
-        # already carries a clean numeric id (especially for the qrPreviewId case).
+        # the route binds databaseId as a string, but the selected-spool settings hold
+        # ints. without this cast the comparisons in _selectSpool() never match, so the
+        # "spool already assigned to another tool" handling silently never runs. Must
+        # happen before the is_printing() check below, so the redirect built there already
+        # carries a clean numeric id (especially for the qrPreviewId case).
         try:
             databaseId = int(databaseId)
         except (TypeError, ValueError):
@@ -3346,7 +3421,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         result = self.selectSpoolForTool(toolIndex, databaseId, source="QR code")
         return self._buildQRCodeRedirect(databaseId, result["status"])
 
-    #####################################################################################################   GENERATE QR FOR SPOOL
+    ##############################################################   GENERATE QR FOR SPOOL
     @octoprint.plugin.BlueprintPlugin.route(
         "/generateQRCode/<string:databaseId>", methods=["GET"]
     )
@@ -3398,7 +3473,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 border=4, error_correction=qrcode.constants.ERROR_CORRECT_H
             )
 
-            # spoolSelectionUrl = flask.url_for("plugin.SpoolManagerExtended.selectSpoolByQRCode", _external=True, _scheme="https", databaseId=databaseId)
+            # spoolSelectionUrl =
+            #     flask.url_for("plugin.SpoolManagerExtended.selectSpoolByQRCode",
+            #     _external=True, _scheme="https", databaseId=databaseId)
             spoolSelectionUrl = None
 
             useURLPrefix = None
@@ -3449,7 +3526,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             #
             #
             # # qrImage = qrMaker.make_image(fill_color="darkgreen", back_color="white")
-            # qrImage = qrMaker.make_image(fill_color=fillColor, back_color=backgroundColor)
+            # qrImage = qrMaker.make_image(fill_color=fillColor,
+            # back_color=backgroundColor)
 
             qr_io = BytesIO()
             # qrImage.save(qr_io, 'JPEG', quality=100)
@@ -3460,13 +3538,17 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         else:
             abort(404)
 
-    # python twin of window.spmSpoolColorCss in SpoolManager.js, because this view is rendered server-side
+    # python twin of window.spmSpoolColorCss in SpoolManager.js, because this view is
+    # rendered server-side
     def _buildSpoolColorCss(self, colorValue):
         if colorValue is None:
             return ""
         colorValue = str(colorValue).strip()
         if colorValue.lower() == "rainbow":
-            return "linear-gradient(135deg, #ff2d2d 0%, #ff9a00 20%, #ffe600 40%, #16c172 60%, #2f7bff 80%, #a044ff 100%)"
+            return (
+                "linear-gradient(135deg, #ff2d2d 0%, #ff9a00 20%, #ffe600 40%, "
+                "#16c172 60%, #2f7bff 80%, #a044ff 100%)"
+            )
         checkerboard = (
             "repeating-conic-gradient(#c8c8c8 0% 25%, #ffffff 0% 50%) 50% / 8px 8px"
         )
@@ -3542,7 +3624,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 + finishHtml
                 + "</div>"
                 "<img loading='lazy' src='" + qrCodeImageUrl + "' />"
-                "<button class='spm-print-btn' onclick='window.print()'>Print Label</button>"
+                "<button class='spm-print-btn' onclick='window.print()'>Print "
+                "Label</button>"
             )
         else:
             htmlContent = "<h3>Spool with database Id not found</h3>"
@@ -3576,7 +3659,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             "justify-content:center;text-align:center;}"
             "img{max-width:100%;}"
             "h3{font-size:2em;margin:0.2em 0;}"
-            ".spm-print-btn{margin-top:12px;padding:6px 18px;font-size:1.1em;cursor:pointer;}"
+            ".spm-print-btn{margin-top:12px;padding:6px "
+            "18px;font-size:1.1em;cursor:pointer;}"
             "@page{size:" + labelWidth + "mm " + labelHeight + "mm;margin:0;}"
             "@media print{"
             ".spm-print-btn{display:none;}"
@@ -3605,10 +3689,11 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         return Response(
             qrCodeHTMLViewTemplate,
             mimetype="text/html",
-            # headers={'Content-Disposition': 'attachment; filename='+reportType+'PrintJobReport-Template.jinja2'}
+            # headers={'Content-Disposition': 'attachment;
+            #     filename='+reportType+'PrintJobReport-Template.jinja2'}
         )
 
-    ######################################################################################   UPLOAD CSV FILE (in Thread)
+    ########################################################   UPLOAD CSV FILE (in Thread)
 
     @octoprint.plugin.BlueprintPlugin.route("/importCSV", methods=["POST"])
     @no_firstrun_access
@@ -3625,14 +3710,16 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         if input_upload_path in flask.request.values:
             # Which database the import runs against - the worker thread addresses it
-            # explicitly and never switches the active settings (see _processCSVUploadAsync).
+            # explicitly and never switches the active settings (see
+            # _processCSVUploadAsync).
             importUseExternal = flask.request.form["externalDatabaseGroup"] == "true"
 
             importMode = flask.request.form["importCSVMode"]
             # file was uploaded
             sourceLocation = flask.request.values[input_upload_path]
 
-            # because we process in separate thread we need to create our own temp file, the uploaded temp file will be deleted after this request-call
+            # because we process in separate thread we need to create our own temp file,
+            # the uploaded temp file will be deleted after this request-call
             archive = tempfile.NamedTemporaryFile(delete=False)
             archive.close()
             shutil.copy(sourceLocation, archive.name)
@@ -3652,12 +3739,15 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             thread.daemon = True
             thread.start()
 
-            # targetLocation = self._cameraManager.buildSnapshotFilenameLocation(snapshotFilename, False)
+            # targetLocation =
+            #     self._cameraManager.buildSnapshotFilenameLocation(snapshotFilename,
+            #     False)
             # os.rename(sourceLocation, targetLocation)
             pass
         else:
             return flask.make_response(
-                "Invalid request, neither a file nor a path of a file to restore provided",
+                "Invalid request, neither a file nor a path of a file to restore "
+                "provided",
                 400,
             )
 
@@ -3674,10 +3764,11 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     ):
         errorCollection = list()
 
-        # The database the import goes to, as a copy: the active settings are never switched.
-        # Switching them for the whole import sent every other request of this instance to the
-        # import's database in the meantime - the sidebar, the spool dialog, even the usage a
-        # finishing print books. Every step below names this database explicitly instead.
+        # The database the import goes to, as a copy: the active settings are never
+        # switched. Switching them for the whole import sent every other request of this
+        # instance to the import's database in the meantime - the sidebar, the spool
+        # dialog, even the usage a finishing print books. Every step below names this
+        # database explicitly instead.
         importDatabaseSettings = databaseManager.getDatabaseSettings()
         importDatabaseSettings.useExternal = importUseExternal
         importsIntoActiveDatabase = databaseManager.isActiveDatabase(
@@ -3689,7 +3780,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         # - append or replace
 
         def updateParsingStatus(lineNumber):
-            # importStatus, currenLineNumber, backupFilePath,  successMessages, errorCollection
+            # importStatus, currenLineNumber, backupFilePath,  successMessages,
+            # errorCollection
             sendCSVUploadStatusToClient("running", lineNumber, "", "", errorCollection)
 
         resultOfSpools = CSVExportImporter.parseCSV(
@@ -3698,7 +3790,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         if len(errorCollection) != 0:
             successMessage = "Some error(s) occurs during parsing! No spools imported!"
-            # importStatus, currenLineNumber, backupFilePath,  successMessages, errorCollection
+            # importStatus, currenLineNumber, backupFilePath,  successMessages,
+            # errorCollection
             sendCSVUploadStatusToClient(
                 "finished", "", "", successMessage, errorCollection
             )
@@ -3734,8 +3827,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
                     spool.isActive = True
 
-                # - insert all spools, in one transaction: a failed spool used to be skipped
-                #   without a word, as saveSpool()'s result went unchecked
+                # - insert all spools, in one transaction: a failed spool used to be
+                #   skipped without a word, as saveSpool()'s result went unchecked
                 databaseManager.insertSpools(
                     resultOfSpools, importDatabaseSettings, updateParsingStatus
                 )
@@ -3793,7 +3886,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         return databaseSettings
 
-    #######################################################################################   DOWNLOAD DATABASE-FILE
+    #############################################################   DOWNLOAD DATABASE-FILE
     @octoprint.plugin.BlueprintPlugin.route("/downloadDatabase", methods=["GET"])
     @no_firstrun_access
     def downloadDatabase(self):
@@ -3810,10 +3903,11 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             as_attachment=True,
         )
 
-    #######################################################################################   CREATE LOCAL DB BACKUP
-    # creates a .db file copy of the local database WITHOUT migrating; the frontend calls this first,
-    # downloads the file via /downloadDatabaseBackup, and only then triggers the scheme upgrade
-    # (mirrors the external "download dump first, abort on failure" behaviour)
+    #############################################################   CREATE LOCAL DB BACKUP
+    # creates a .db file copy of the local database WITHOUT migrating; the frontend calls
+    # this first, downloads the file via /downloadDatabaseBackup, and only then triggers
+    # the scheme upgrade (mirrors the external "download dump first, abort on failure"
+    # behaviour)
     @octoprint.plugin.BlueprintPlugin.route("/createDatabaseBackup", methods=["PUT"])
     @no_firstrun_access
     def createDatabaseBackup(self):
@@ -3828,8 +3922,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             {"backupFileName": os.path.basename(backupResult["backupFilePath"])}
         )
 
-    #######################################################################################   DOWNLOAD LOCAL DB BACKUP
-    # serves the .db backup file created by /createDatabaseBackup (in the plugin data folder)
+    ###########################################################   DOWNLOAD LOCAL DB BACKUP
+    # serves the .db backup file created by /createDatabaseBackup (in the plugin data
+    # folder)
     @octoprint.plugin.BlueprintPlugin.route("/downloadDatabaseBackup", methods=["GET"])
     @no_firstrun_access
     def downloadDatabaseBackup(self):
@@ -3855,17 +3950,18 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             as_attachment=True,
         )
 
-    #######################################################################################   PRE-IMPORT BACKUP
-    # Creates a safety backup of the CURRENTLY ACTIVE database BEFORE an import runs and stores it
-    # in the plugin data folder. The frontend calls this first, downloads the file(s) via
-    # /downloadDatabaseBackup, and only triggers the actual import after a successful backup+download
-    # (mirrors the scheme-upgrade "backup first, abort on failure" guarantee).
+    ##################################################################   PRE-IMPORT BACKUP
+    # Creates a safety backup of the CURRENTLY ACTIVE database BEFORE an import runs and
+    # stores it in the plugin data folder. The frontend calls this first, downloads the
+    # file(s) via /downloadDatabaseBackup, and only triggers the actual import after a
+    # successful backup+download (mirrors the scheme-upgrade "backup first, abort on
+    # failure" guarantee).
     #
     # Backup formats:
     #   - internal SQLite : .db (file copy) AND .csv (best-effort)
     #   - external MySQL  : .sql (dump)     AND .csv (best-effort)
-    # The mandatory backup (.db / .sql) must succeed; the additional .csv is best-effort and does
-    # not block the import if it fails.
+    # The mandatory backup (.db / .sql) must succeed; the additional .csv is best-effort
+    # and does not block the import if it fails.
     @octoprint.plugin.BlueprintPlugin.route("/createImportBackup", methods=["PUT"])
     @no_firstrun_access
     def createImportBackup(self):
@@ -3880,17 +3976,18 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         now = datetime.datetime.now()
         currentDate = now.strftime("%Y%m%d-%H%M%S")
 
-        # The mandatory backup (.db / .sql) must be created and downloaded, otherwise the import is
-        # aborted. The optional .csv is best-effort: if its creation OR its download fails, the import
-        # still proceeds (a failed optional download must NOT block the import - browsers can also
-        # throttle multiple auto-downloads).
+        # The mandatory backup (.db / .sql) must be created and downloaded, otherwise the
+        # import is aborted. The optional .csv is best-effort: if its creation OR its
+        # download fails, the import still proceeds (a failed optional download must NOT
+        # block the import - browsers can also throttle multiple auto-downloads).
         mandatoryBackupFile = None
         optionalBackupFiles = []
 
         try:
             # --- mandatory backup ---
             if not useExternal:
-                # internal SQLite: copy the .db file (backupDatabaseFile already stores it in baseFolder)
+                # internal SQLite: copy the .db file (backupDatabaseFile already stores it
+                # in baseFolder)
                 backupResult = self._databaseManager.createLocalDatabaseBackup()
                 if not backupResult["success"]:
                     return flask.make_response(
@@ -3902,7 +3999,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 # external database: a full .sql dump is only available for MySQL
                 if not self._isExternalMySQLConfigured():
                     return flask.make_response(
-                        "A full backup before import is only available for external MySQL databases. Save the storage settings first.",
+                        "A full backup before import is only available for external "
+                        "MySQL databases. Save the storage settings first.",
                         400,
                     )
                 dumpResult = self._databaseManager.exportMySQLDatabaseDump()
@@ -3916,11 +4014,12 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                     sqlFile.write(dumpResult["dump"])
                 mandatoryBackupFile = sqlFileName
 
-            # --- best-effort .csv backup (does not block the import if it fails) ---
-            # This can legitimately fail when the ACTIVE database still has an outdated scheme
-            # (e.g. "no such column: batchNumber" if a restored .db was not upgraded yet). The
-            # mandatory .db/.sql backup above already protects the data, so we only warn here and
-            # let the import proceed - no scary full traceback for an expected best-effort miss.
+            # --- best-effort .csv backup (does not block the import if it fails) --- This
+            # can legitimately fail when the ACTIVE database still has an outdated scheme
+            # (e.g. "no such column: batchNumber" if a restored .db was not upgraded yet).
+            # The mandatory .db/.sql backup above already protects the data, so we only
+            # warn here and let the import proceed - no scary full traceback for an
+            # expected best-effort miss.
             try:
                 allSpoolModels = list(self._databaseManager.loadAllSpoolsByQuery(None))
                 instanceName = "external" if useExternal else "internal"
@@ -3952,8 +4051,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             }
         )
 
-    ##############################################################################   EXPORT / IMPORT MYSQL DATABASE DUMP
-    # both routes work on the SAVED storage settings and are only available for external MySQL databases
+    ################################################   EXPORT / IMPORT MYSQL DATABASE DUMP
+    # both routes work on the SAVED storage settings and are only available for external
+    # MySQL databases
 
     def _isExternalMySQLConfigured(self):
         databaseSettings = self._databaseManager.getDatabaseSettings()
@@ -3971,7 +4071,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         if not self._isExternalMySQLConfigured():
             return flask.make_response(
-                "Database dump export is only available for external MySQL databases. Save the storage settings first.",
+                "Database dump export is only available for external MySQL databases. "
+                "Save the storage settings first.",
                 400,
             )
 
@@ -3999,7 +4100,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         if not self._isExternalMySQLConfigured():
             return flask.make_response(
-                "Database dump import is only available for external MySQL databases. Save the storage settings first.",
+                "Database dump import is only available for external MySQL databases. "
+                "Save the storage settings first.",
                 400,
             )
 
@@ -4047,10 +4149,11 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             }
         )
 
-    #######################################################################################   RESTORE LOCAL .db FILE
-    # Restores the local SQLite database from an uploaded .db file (replace = whole-file swap,
-    # append = insert the uploaded spools). Only available for the internal SQLite database.
-    # The frontend creates+downloads the pre-import backup first (createImportBackup).
+    #############################################################   RESTORE LOCAL .db FILE
+    # Restores the local SQLite database from an uploaded .db file (replace = whole-file
+    # swap, append = insert the uploaded spools). Only available for the internal SQLite
+    # database. The frontend creates+downloads the pre-import backup first
+    # (createImportBackup).
     @octoprint.plugin.BlueprintPlugin.route("/importDatabaseFile", methods=["POST"])
     @no_firstrun_access
     def importDatabaseFile(self):
@@ -4103,7 +4206,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             }
         )
 
-    #######################################################################################   DELETE DATABASE
+    ####################################################################   DELETE DATABASE
     @octoprint.plugin.BlueprintPlugin.route(
         "/deleteDatabase/<string:databaseType>", methods=["POST"]
     )
@@ -4118,8 +4221,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             databaseSettings.useExternal = True
         else:
             # Always the local file. This used to pass nothing, which recreated the ACTIVE
-            # database: the "internal" delete button follows the unsaved radio choice, so with
-            # an external database active it emptied that one.
+            # database: the "internal" delete button follows the unsaved radio choice, so
+            # with an external database active it emptied that one.
             databaseSettings = self._databaseManager.getLocalDatabaseSettings()
 
         self._databaseManager.reCreateDatabase(databaseSettings)
@@ -4127,7 +4230,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         return flask.jsonify({"metadata": metaDataResult})
 
-    #######################################################################################   COPY DATABASE
+    ######################################################################   COPY DATABASE
     @octoprint.plugin.BlueprintPlugin.route("/copyDatabase", methods=["POST"])
     @no_firstrun_access
     def copyDatabase(self):
@@ -4141,7 +4244,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         return flask.jsonify({"metadata": metaDataResult})
 
-    #######################################################################################   LOAD DATABASE METADATA
+    #############################################################   LOAD DATABASE METADATA
     @octoprint.plugin.BlueprintPlugin.route("/loadDatabaseMetaData", methods=["GET"])
     @no_firstrun_access
     def loadDatabaseMetaData(self):
@@ -4153,7 +4256,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         return flask.jsonify({"metadata": metaDataResult})
 
-    #######################################################################################   DATABASE INFO (IDENTITY, NO CREDENTIALS)
+    ###########################################   DATABASE INFO (IDENTITY, NO CREDENTIALS)
     @octoprint.plugin.BlueprintPlugin.route("/databaseInfo", methods=["GET"])
     @no_firstrun_access
     def getDatabaseInfo(self):
@@ -4191,7 +4294,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             }
         )
 
-    #######################################################################################   UPGRADE DATABASE SCHEME
+    ############################################################   UPGRADE DATABASE SCHEME
     @octoprint.plugin.BlueprintPlugin.route("/upgradeDatabaseScheme", methods=["PUT"])
     @no_firstrun_access
     def upgradeDatabaseScheme(self):
@@ -4199,8 +4302,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             return "Insufficient rights", 403
 
         jsonData = request.json if request.is_json else {}
-        # the frontend downloads the backup dump via /exportDatabaseDump before triggering the upgrade;
-        # without that flag a backup file is written to the plugin data folder instead
+        # the frontend downloads the backup dump via /exportDatabaseDump before triggering
+        # the upgrade; without that flag a backup file is written to the plugin data
+        # folder instead
         backupDownloaded = self._getValueFromJSONOrNone("backupDownloaded", jsonData)
         # the database the Storage tab has selected; None upgrades the one in use
         useExternal = self._getValueFromJSONOrNone("useExternal", jsonData)
@@ -4217,7 +4321,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         return flask.jsonify({"result": upgradeResult, "metadata": metaDataResult})
 
-    #######################################################################################   MIGRATE FROM LEGACY SPOOLMANAGER
+    ###################################################   MIGRATE FROM LEGACY SPOOLMANAGER
     @octoprint.plugin.BlueprintPlugin.route(
         "/migrateFromLegacySpoolManager", methods=["PUT"]
     )
@@ -4249,7 +4353,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         return flask.jsonify({"result": migrationResult})
 
-    #######################################################################################   LEGACY DATABASE PREVIEW
+    ############################################################   LEGACY DATABASE PREVIEW
     @octoprint.plugin.BlueprintPlugin.route("/legacyDatabasePreview", methods=["GET"])
     @no_firstrun_access
     def legacyDatabasePreview(self):
@@ -4272,7 +4376,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             }
         )
 
-    #######################################################################################   LEGACY SETTINGS COMPARISON
+    #########################################################   LEGACY SETTINGS COMPARISON
     @octoprint.plugin.BlueprintPlugin.route("/legacySettingsComparison", methods=["GET"])
     @no_firstrun_access
     def legacySettingsComparison(self):
@@ -4281,7 +4385,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         rows = self._getLegacySettingsComparison()
         return flask.jsonify({"rows": rows, "available": len(rows) > 0})
 
-    #######################################################################################   APPLY LEGACY SETTINGS
+    ##############################################################   APPLY LEGACY SETTINGS
     @octoprint.plugin.BlueprintPlugin.route("/applyLegacySettings", methods=["PUT"])
     @no_firstrun_access
     def applyLegacySettings(self):
@@ -4297,7 +4401,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         return flask.jsonify({"result": applyResult})
 
-    #######################################################################################   DISMISS LEGACY MIGRATION HINT
+    ######################################################   DISMISS LEGACY MIGRATION HINT
     @octoprint.plugin.BlueprintPlugin.route("/dismissLegacyMigration", methods=["PUT"])
     @no_firstrun_access
     def dismissLegacyMigration(self):
@@ -4309,7 +4413,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         self._settings.save()
         return flask.jsonify({"result": {"success": True}})
 
-    #######################################################################################   UNDO LEGACY MIGRATION
+    ##############################################################   UNDO LEGACY MIGRATION
     # One endpoint per migration kind: the database and the settings are migrated from
     # separate tabs, so each has to be reversible on its own.
     @octoprint.plugin.BlueprintPlugin.route(
@@ -4333,7 +4437,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         return flask.jsonify({"result": undoResult})
 
-    #######################################################################################   TEST DATABASE CONNECTION
+    ###########################################################   TEST DATABASE CONNECTION
     @octoprint.plugin.BlueprintPlugin.route("/testDatabaseConnection", methods=["PUT"])
     @no_firstrun_access
     def testDatabaseConnection(self):
@@ -4352,7 +4456,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         return flask.jsonify({"metadata": metaDataResult})
 
-    ###############################################################################  CONFIRM DATABASE CONNECTION PROBLEM
+    #################################################  CONFIRM DATABASE CONNECTION PROBLEM
     @octoprint.plugin.BlueprintPlugin.route(
         "/confirmDatabaseProblemMessage", methods=["PUT"]
     )
@@ -4366,7 +4470,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         # })
         return flask.jsonify()
 
-    ###########################################################################################   EXPORT DATABASE as CSV
+    #############################################################   EXPORT DATABASE as CSV
     @octoprint.plugin.BlueprintPlugin.route(
         "/exportSpools/<string:exportType>", methods=["GET"]
     )
@@ -4381,8 +4485,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
             # Read over a connection of its own. The export used to switch the active
             # settings to the exported database, sending every other request there in the
-            # meantime - and when the read failed (an internal database on an older scheme),
-            # the switch back never ran and the instance stayed on that database.
+            # meantime - and when the read failed (an internal database on an older
+            # scheme), the switch back never ran and the instance stayed on that database.
             try:
                 allSpoolModels = self._databaseManager.loadAllSpoolsByQuery(
                     None, databaseSettings=exportDatabaseSettings
@@ -4430,7 +4534,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         else:
             if exportType == "legacyFilamentManager":
-                allSpoolLegacyList = self._filamentManagerPluginImplementation.filamentManager.get_all_spools()
+                legacyManager = self._filamentManagerPluginImplementation.filamentManager
+                allSpoolLegacyList = legacyManager.get_all_spools()
                 if allSpoolLegacyList is not None:
                     allSpoolModelList = self._createSpoolModelFromLegacy(
                         allSpoolLegacyList
@@ -4453,7 +4558,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             print("BOOOMM not supported type")
         pass
 
-    ###################################################################################   INVENTORY REPORT (PDF/CSV/XLSX)
+    ####################################################   INVENTORY REPORT (PDF/CSV/XLSX)
     @octoprint.plugin.BlueprintPlugin.route("/exportInventoryReport", methods=["GET"])
     @no_firstrun_access
     def exportInventoryReport(self):
@@ -4467,11 +4572,12 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 "Unsupported report format. Use pdf, csv or xlsx.", 400
             )
 
-        # Build a table query from the current tab filter/sort state (passed as query params).
-        # Force "all" so the report covers every filtered spool, not just the current page.
-        # Note: we run against the currently active database (like the normal tab load /
-        # loadSpoolsByQuery does) - we must NOT switch the database instance here, otherwise
-        # the connection is left pointing at the wrong (e.g. empty/outdated internal) database.
+        # Build a table query from the current tab filter/sort state (passed as query
+        # params). Force "all" so the report covers every filtered spool, not just the
+        # current page. Note: we run against the currently active database (like the
+        # normal tab load / loadSpoolsByQuery does) - we must NOT switch the database
+        # instance here, otherwise the connection is left pointing at the wrong (e.g.
+        # empty/outdated internal) database.
         tableQuery = dict(flask.request.values)
         tableQuery["selectedPageSize"] = "all"
 
@@ -4514,7 +4620,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             headers={"Content-Disposition": "attachment; filename=" + fileName},
         )
 
-    ##################################################################################################   LOAD ALL SPOOLS
+    ####################################################################   LOAD ALL SPOOLS
     @octoprint.plugin.BlueprintPlugin.route("/loadSpoolsByQuery", methods=["GET"])
     @no_firstrun_access
     def loadAllSpoolsByQuery(self):
@@ -4562,9 +4668,10 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         try:
             return self._loadAllSpoolsByQueryResponse(tableQuery)
         except Exception:
-            # e.g. outdated database scheme: the model expects columns the database doesn't have yet.
-            # Return a valid (empty) response instead of a 500, so the frontend can show the
-            # scheme-upgrade hint (schemeUpgradeNeeded) in the tab and sidebar.
+            # e.g. outdated database scheme: the model expects columns the database
+            # doesn't have yet. Return a valid (empty) response instead of a 500, so the
+            # frontend can show the scheme-upgrade hint (schemeUpgradeNeeded) in the tab
+            # and sidebar.
             self._logger.exception("loadSpoolsByQuery failed")
             schemeUpgradeNeeded = self._databaseManager.recheckSchemeUpgradeNeeded()
             return flask.jsonify(
@@ -4584,9 +4691,10 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 }
             )
 
-    ##################################################################################################   LOAD SELECTED SPOOLS
-    # Attribution @mdziekon, PR #8: selected spools are fetched separately from the spools list,
-    # so the sidebar can show the current selection without pulling the whole selector dataset.
+    ###############################################################   LOAD SELECTED SPOOLS
+    # Attribution @mdziekon, PR #8: selected spools are fetched separately from the spools
+    # list, so the sidebar can show the current selection without pulling the whole
+    # selector dataset.
     @octoprint.plugin.BlueprintPlugin.route("/loadSelectedSpools", methods=["GET"])
     @no_firstrun_access
     def getSelectedSpools(self):
@@ -4611,9 +4719,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
     def _tableQueryValidationErrors(self, tableQuery):
         """
-        What keeps DatabaseManager.loadAllSpoolsByQuery() from running tableQuery, as a list
-        of messages - empty when the query is complete. Mirrors the keys that method and
-        _applyTableQueryFilters() read without a default.
+        What keeps DatabaseManager.loadAllSpoolsByQuery() from running tableQuery, as a
+        list of messages - empty when the query is complete. Mirrors the keys that method
+        and _applyTableQueryFilters() read without a default.
         """
         requiredKeys = ["sortColumn", "sortOrder", "filterName"]
         # the page size "all" drops the paging, and with it from/to
@@ -4667,7 +4775,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         filterMaterials = list(materials)
         materials = self._addAdditionalMaterials(materials)
 
-        # sort catalogs alphabetically (case-insensitive) for the filter/edit dropdowns, see issue #23
+        # sort catalogs alphabetically (case-insensitive) for the filter/edit dropdowns,
+        # see issue #23
         vendors = sorted(vendors, key=lambda item: item.lower())
         filterMaterials = sorted(filterMaterials, key=lambda item: item.lower())
         materials = sorted(materials, key=lambda item: item.lower())
@@ -4704,7 +4813,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         return flask.jsonify(
             {
-                # "databaseConnectionProblem": self._databaseManager.isConnected() == False,
+                # "databaseConnectionProblem": self._databaseManager.isConnected() ==
+                # False,
                 "templateSpools": allTemplateSpoolsAsDict,
                 "catalogs": catalogs,
                 "totalItemCount": totalItemCount,
@@ -4787,18 +4897,20 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 databaseMaterials.append(currentMaterial)
         return databaseMaterials
 
-    ##################################################################################################   NEXT SPOOL ID
+    ######################################################################   NEXT SPOOL ID
     @octoprint.plugin.BlueprintPlugin.route("/nextSpoolId", methods=["GET"])
     @no_firstrun_access
     def loadNextSpoolId(self):
-        # prospective databaseId of the next created spool, used for the {id} display name variable preview
+        # prospective databaseId of the next created spool, used for the {id} display name
+        # variable preview
         maxDatabaseId = self._databaseManager.getMaxSpoolDatabaseId()
         nextSpoolId = 1 if maxDatabaseId is None else maxDatabaseId + 1
         return flask.jsonify({"nextSpoolId": nextSpoolId})
 
     def _resolveDisplayNameVariables(self, spoolModel):
-        # replaces variables like {material}-{color}-{id} in the display name with the spool's field values,
-        # see https://github.com/WildRikku/OctoPrint-SpoolManager/issues/49
+        # replaces variables like {material}-{color}-{id} in the display name with the
+        # spool's field values, see
+        # https://github.com/WildRikku/OctoPrint-SpoolManager/issues/49
         displayName = spoolModel.displayName
         if StringUtils.isEmpty(displayName) or "{" not in displayName:
             return False
@@ -4822,7 +4934,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             return True
         return False
 
-    #######################################################################################################   SAVE SPOOL
+    #########################################################################   SAVE SPOOL
     @octoprint.plugin.BlueprintPlugin.route("/saveSpool", methods=["PUT"])
     @no_firstrun_access
     def saveSpool(self):
@@ -4850,17 +4962,19 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 databaseId, withReusedConnection=True
             )
             if spoolModel is None:
-                # the row is gone - answering 200 here would let the dialog close as if the
-                # edit had been stored, and saveSpool(None) below would fail anyway
+                # the row is gone - answering 200 here would let the dialog close as if
+                # the edit had been stored, and saveSpool(None) below would fail anyway
                 self._databaseManager.closeDatabase()
                 self._logger.warning(
-                    "Save spool failed. Initial loading not possible, maybe already deleted."
+                    "Save spool failed. Initial loading not possible, maybe already "
+                    "deleted."
                 )
                 return make_response(
                     jsonify(
                         {
                             "conflict": "deleted",
-                            "error": "This spool no longer exists, it was deleted in the meantime.",
+                            "error": "This spool no longer exists, it was deleted in the "
+                            "meantime.",
                         }
                     ),
                     409,
@@ -4874,7 +4988,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             spoolModel = SpoolModel()
             validationErrors = self._updateSpoolModelFromJSONData(spoolModel, jsonData)
 
-        # reject invalid input instead of silently dropping it (e.g. letters in the Cost field)
+        # reject invalid input instead of silently dropping it (e.g. letters in the Cost
+        # field)
         if validationErrors:
             self._databaseManager.closeDatabase()
             self._logger.warning(
@@ -4892,8 +5007,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             saveOutcome = self._databaseManager.getLastSaveOutcome()
             if saveOutcome not in (SAVE_OUTCOME_VERSION_CONFLICT, SAVE_OUTCOME_DELETED):
                 # The database failed, not the spool's version. Answered with a 409, the
-                # dialog said the spool was "modified elsewhere" when nothing had changed -
-                # seen when a parallel request closed the connection in the middle of a save.
+                # dialog said the spool was "modified elsewhere" when nothing had changed
+                # - seen when a parallel request closed the connection in the middle of a
+                # save.
                 self._databaseManager.closeDatabase()
                 self._logger.error(
                     "Save spool failed for database id '"
@@ -4903,7 +5019,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 return make_response(
                     jsonify(
                         {
-                            "error": "The spool could not be saved because of a database error. Please try again."
+                            "error": "The spool could not be saved because of a database "
+                            "error. Please try again."
                         }
                     ),
                     503,
@@ -4919,15 +5036,16 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                     jsonify(
                         {
                             "conflict": "deleted",
-                            "error": "This spool no longer exists, it was deleted in the meantime.",
+                            "error": "This spool no longer exists, it was deleted in the "
+                            "meantime.",
                         }
                     ),
                     409,
                 )
-            # saveSpool signals a version conflict only via a socket message and returns None.
-            # Answering 200 here made the dialog close as if everything had been stored, so the
-            # user silently lost the edit - now the client gets a 409 plus the current server
-            # state and can offer to reload or overwrite.
+            # saveSpool signals a version conflict only via a socket message and returns
+            # None. Answering 200 here made the dialog close as if everything had been
+            # stored, so the user silently lost the edit - now the client gets a 409 plus
+            # the current server state and can offer to reload or overwrite.
             currentSpoolModel = (
                 self._databaseManager.loadSpool(databaseId, withReusedConnection=True)
                 if databaseId is not None
@@ -4949,7 +5067,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 )
             return make_response(jsonify(responseBody), 409)
 
-        # resolve display name variables ({id} is only known after the initial save), but never inside templates
+        # resolve display name variables ({id} is only known after the initial save), but
+        # never inside templates
         if databaseId is None and not spoolModel.isTemplate:
             if self._resolveDisplayNameVariables(spoolModel):
                 self._databaseManager.saveSpool(spoolModel, withReusedConnection=True)
@@ -4972,14 +5091,15 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         # DatabaseManager.saveSpool() bumps spoolModel.version on every successful save
         # (optimistic locking) but used to answer with an empty body - the dialog kept the
-        # version it had sent, so a second save right after a first one (e.g. the NFC "write
-        # tag" flow, which saves once before writing and once more for the rest of the form)
-        # always lost the race against the version it had just caused itself, producing a
-        # 409 "modified elsewhere" for no external change at all. Returning the saved spool
-        # lets the client adopt the new version instead of only learning about it on conflict.
+        # version it had sent, so a second save right after a first one (e.g. the NFC
+        # "write tag" flow, which saves once before writing and once more for the rest of
+        # the form) always lost the race against the version it had just caused itself,
+        # producing a 409 "modified elsewhere" for no external change at all. Returning
+        # the saved spool lets the client adopt the new version instead of only learning
+        # about it on conflict.
         return flask.jsonify({"spool": Transformer.transformSpoolModelToDict(spoolModel)})
 
-    #####################################################################################################   DELETE SPOOL
+    #######################################################################   DELETE SPOOL
     @octoprint.plugin.BlueprintPlugin.route(
         "/deleteSpool/<int:databaseId>", methods=["DELETE"]
     )

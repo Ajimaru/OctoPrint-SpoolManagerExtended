@@ -1,5 +1,6 @@
-# Tests for the OctoScale address normalization. The whole OctoScale HTTP layer had no test
-# coverage at all; this is the one part of it that is pure and therefore trivially testable.
+# Tests for the OctoScale address normalization. The whole OctoScale HTTP layer had no
+# test coverage at all; this is the one part of it that is pure and therefore trivially
+# testable.
 #
 # Run with:  python3 octoprint_SpoolManagerExtended/test/test_OctoScaleUrl.py
 # (or `pytest --import-mode=importlib`)
@@ -10,9 +11,9 @@ import sys
 import types
 import unittest
 
-# Loaded by path rather than by package import: octoprint_SpoolManagerExtended/__init__.py pulls in flask
-# and OctoPrint, which are not available in a bare test environment. Same harness as
-# test_OpenPrintTag.py.
+# Loaded by path rather than by package import: octoprint_SpoolManagerExtended/__init__.py
+# pulls in flask and OctoPrint, which are not available in a bare test environment. Same
+# harness as test_OpenPrintTag.py.
 _COMMON_DIR = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "common"
 )

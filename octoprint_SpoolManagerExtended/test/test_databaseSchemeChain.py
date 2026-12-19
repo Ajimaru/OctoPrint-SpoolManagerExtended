@@ -1,11 +1,11 @@
 # Tests for the chain of scheme migrations as a whole.
 #
-# _upgradeDatabase() walks a hand-maintained list of _upgradeFromNToM methods by index, and
-# CURRENT_DATABASE_SCHEME_VERSION decides where the walk ends. All three have to change
-# together with every new scheme version: a method missing from the list, or a constant that
-# was not raised, means an installation silently never receives that migration. This
-# replaces a test that pinned the constant to one fixed number and went stale with the next
-# scheme version.
+# _upgradeDatabase() walks a hand-maintained list of _upgradeFromNToM methods by index,
+# and CURRENT_DATABASE_SCHEME_VERSION decides where the walk ends. All three have to
+# change together with every new scheme version: a method missing from the list, or a
+# constant that was not raised, means an installation silently never receives that
+# migration. This replaces a test that pinned the constant to one fixed number and went
+# stale with the next scheme version.
 #
 # The migrations themselves are replaced by recorders: what is under test here is which
 # steps run and in which order. What each step does to a database is covered by the
@@ -67,7 +67,8 @@ class TestSchemeMigrationChain(unittest.TestCase):
         self.assertEqual(self.executedSteps, _expectedMigrationSteps())
 
     def test_everyMigrationMethodIsPartOfTheChain(self):
-        # a new _upgradeFromNToM without raising CURRENT_DATABASE_SCHEME_VERSION never runs
+        # a new _upgradeFromNToM without raising CURRENT_DATABASE_SCHEME_VERSION never
+        # runs
         self.assertEqual(_definedMigrationSteps(), _expectedMigrationSteps())
 
 

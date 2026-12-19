@@ -3,8 +3,9 @@
 # client saving it back used to wrap labels/notes in one more JSON layer per round trip
 # and wipe every date.
 #
-# Run with:  python3 -m pytest octoprint_SpoolManagerExtended/test/test_SaveSpoolRoundTrip.py
-# (needs flask/peewee - use the repo .venv)
+# Run with:  python3 -m pytest
+# octoprint_SpoolManagerExtended/test/test_SaveSpoolRoundTrip.py (needs flask/peewee - use
+# the repo .venv)
 
 import datetime
 import json

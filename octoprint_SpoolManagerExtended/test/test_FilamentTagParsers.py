@@ -752,10 +752,10 @@ class TestDispatch(unittest.TestCase):
             FilamentTagParsers.FILAMENT_TAG_PARSERS.update(original)
 
     def test_classic_tag_does_not_reach_ultralight_parsers(self):
-        # A blank Classic image must be rejected by every Classic parser, and the NTAG ones
-        # must not even be offered it. The Qidi parser is the reason this matters: it
-        # authenticates with the factory key that a blank tag also carries, so "all zeroes"
-        # is exactly the input it could wrongly claim.
+        # A blank Classic image must be rejected by every Classic parser, and the NTAG
+        # ones must not even be offered it. The Qidi parser is the reason this matters: it
+        # authenticates with the factory key that a blank tag also carries, so "all
+        # zeroes" is exactly the input it could wrongly claim.
         filament, diagnostics = FilamentTagParsers.parseTagData(
             ScanResult(TagType.MIFARE_CLASSIC_1K, b"\x01\x02\x03\x04"), bytes(1024)
         )
@@ -766,8 +766,9 @@ class TestDispatch(unittest.TestCase):
             self.assertNotIn(ultralightParser, attempted)
 
     def test_qidi_runs_after_the_keyed_classic_parsers(self):
-        # Order is a correctness property here, not presentation: Qidi's recognition is only
-        # heuristic, so parsers that can reject a foreign tag outright have to go first.
+        # Order is a correctness property here, not presentation: Qidi's recognition is
+        # only heuristic, so parsers that can reject a foreign tag outright have to go
+        # first.
         order = [
             descriptor["id"]
             for descriptor in FilamentTagParsers.parsersForTagClass(
@@ -809,8 +810,8 @@ class TestParserRegistry(unittest.TestCase):
             )
 
     def test_keyless_parsers_take_no_constructor_argument(self):
-        # instantiateParser() branches on requiresKey; a keyless parser that started needing
-        # one would break the dispatch rather than just itself.
+        # instantiateParser() branches on requiresKey; a keyless parser that started
+        # needing one would break the dispatch rather than just itself.
         for descriptor in FilamentTagParsers.FILAMENT_TAG_PARSERS.values():
             if descriptor["requiresKey"]:
                 continue
@@ -850,7 +851,8 @@ def _snapmakerImage(
     producer="Polymaker",
     mfgDate="20251214",
 ):
-    """A synthetic Snapmaker 1K image, built from named offsets rather than a captured dump.
+    """A synthetic Snapmaker 1K image, built from named offsets rather than a captured
+    dump.
 
     Layout per paxx12-snapmaker-u1/spool-link-apps, SnapmakerFormat.kt.
     """
@@ -900,7 +902,8 @@ class TestSnapmakerTagParser(unittest.TestCase):
 
     def test_drying_time_is_hours_not_minutes(self):
         # The tag stores hours and GenericFilament expects hours, so this value must pass
-        # through untouched - the minute conversion elsewhere in this plugin does not apply.
+        # through untouched - the minute conversion elsewhere in this plugin does not
+        # apply.
         filament = self.parser.parseTag(self.scan, _snapmakerImage(dryHours=10))
         self.assertEqual(10, filament.drying_time_hours)
         self.assertEqual(55, filament.drying_temp_c)
@@ -1025,8 +1028,9 @@ class TestQidiTagParser(unittest.TestCase):
         self.assertEqual(230, filament.hotend_max_temp_c)
 
     def test_rejects_a_blank_tag(self):
-        # The important one: Qidi authenticates with the factory key, so a blank Classic tag
-        # reaches this parser. Material id 0x00 is what keeps it from being read as filament.
+        # The important one: Qidi authenticates with the factory key, so a blank Classic
+        # tag reaches this parser. Material id 0x00 is what keeps it from being read as
+        # filament.
         self.assertIsNone(self.parser.parseTag(self.scan, bytes(1024)))
 
     def test_rejects_implausible_temperatures(self):
@@ -1131,8 +1135,9 @@ def _tigerTagImage(
 
 # Written by the OctoScale firmware's own TigerTag writer (pn5180WriteNtagTigerTag), not
 # built from the SDK layout like _tigerTagImage: a host build of the real function, run
-# against a simulated NTAG215 on 2026-11-08. Pages 0-3 (UID, lock bytes, CC) are synthetic.
-# Display name "tigertag_test", remaining 734.6 g rounded to 735, nominal 1000 g.
+# against a simulated NTAG215 on 2026-11-08. Pages 0-3 (UID, lock bytes, CC) are
+# synthetic. Display name "tigertag_test", remaining 734.6 g rounded to 735, nominal 1000
+# g.
 FIRMWARE_TIGERTAG_FRAME = bytes.fromhex(
     "04aabb9bccddeeff00480000e1103e00"
     "5bf59264ffffffff954b68008e380034"
@@ -1443,16 +1448,16 @@ class TestTigerTagParser(unittest.TestCase):
         )
 
     def test_weight_unit_is_honoured(self):
-        # measure is a bare number; the unit lives in a separate id. Reading it as grams is
-        # wrong by a factor of 1000 for a tag that states kilograms.
+        # measure is a bare number; the unit lives in a separate id. Reading it as grams
+        # is wrong by a factor of 1000 for a tag that states kilograms.
         inGrams = self.parser.parseTag(self.scan, _tigerTagImage(measure=1, unit=21))
         inKilos = self.parser.parseTag(self.scan, _tigerTagImage(measure=1, unit=35))
         self.assertEqual(1, inGrams.weight_grams)
         self.assertEqual(1000, inKilos.weight_grams)
 
     def test_length_unit_leaves_the_weight_unset(self):
-        # A length cannot be converted to a weight without a density, so it must stay unset
-        # rather than be reported as if it were grams.
+        # A length cannot be converted to a weight without a density, so it must stay
+        # unset rather than be reported as if it were grams.
         inMetres = self.parser.parseTag(self.scan, _tigerTagImage(measure=330, unit=149))
         self.assertIsNone(inMetres.weight_grams)
 
@@ -1556,14 +1561,16 @@ def _bambuImage(
     hotendMax=230,
     hotendMin=190,
 ):
-    """A synthetic Bambu 1K image, per the layout in Bambu-Research-Group/RFID-Tag-Guide."""
+    """A synthetic Bambu 1K image, per the layout in
+    Bambu-Research-Group/RFID-Tag-Guide."""
     image = bytearray(1024)
     image[24:32] = materialId[:8].ljust(8, b"\x00")
     image[32 : 32 + len(filamentType)] = filamentType
     image[64 : 64 + len(detailedType)] = detailedType
     image[80], image[81], image[82], image[83] = rgba
     struct.pack_into("<H", image, 84, weight)
-    # Eight bytes: a double. Writing a float32 here is the mistake the parser guards against.
+    # Eight bytes: a double. Writing a float32 here is the mistake the parser guards
+    # against.
     struct.pack_into("<d", image, 88, diameter)
     struct.pack_into("<H", image, 96, dryTemp)
     struct.pack_into("<H", image, 98, dryHours)
@@ -1584,8 +1591,8 @@ class TestBambuTagParser(unittest.TestCase):
         self.parser = FilamentTagParsers.BambuTagParser(self.keyStore)
 
     def test_disables_itself_without_a_key(self):
-        # The behaviour upstream relies on: no key means the parser never claims a tag, and
-        # the dispatch skips it without needing a special case.
+        # The behaviour upstream relies on: no key means the parser never claims a tag,
+        # and the dispatch skips it without needing a special case.
         parser = FilamentTagParsers.BambuTagParser(None)
         self.assertFalse(parser.enabled)
         self.assertIsNone(parser.parseTag(self.scan, _bambuImage()))
@@ -1602,7 +1609,8 @@ class TestBambuTagParser(unittest.TestCase):
         self.assertEqual(230, filament.hotend_max_temp_c)
 
     def test_diameter_is_read_as_a_double(self):
-        # Reading these eight bytes with a float32 helper yields a number, just not this one.
+        # Reading these eight bytes with a float32 helper yields a number, just not this
+        # one.
         filament = self.parser.parseTag(self.scan, _bambuImage(diameter=2.85))
         self.assertAlmostEqual(2.85, filament.diameter_mm, places=6)
 
@@ -1637,11 +1645,11 @@ class TestBambuTagParser(unittest.TestCase):
 #
 # Unlike every vendor format above, real dumps ARE used here: this is our own format, not
 # manufacturer data of unclear redistribution status. The NTAG fixture is a genuine dump
-# (captured via /nfcdump; the tag UID in it is anonymised) including its leftover openSpool
-# NDEF JSON past the commit marker - that garbage is not incidental, it is the actual test
-# of the registry ordering below. The Mifare Classic and NFC-V fixtures are synthetic
-# (built from the format's own constants, CRC computed the same way the parser verifies
-# it), matching this project's usual doctrine, pending a Classic hardware dump.
+# (captured via /nfcdump; the tag UID in it is anonymised) including its leftover
+# openSpool NDEF JSON past the commit marker - that garbage is not incidental, it is the
+# actual test of the registry ordering below. The Mifare Classic and NFC-V fixtures are
+# synthetic (built from the format's own constants, CRC computed the same way the parser
+# verifies it), matching this project's usual doctrine, pending a Classic hardware dump.
 # ---------------------------------------------------------------------------------------
 
 
@@ -1872,8 +1880,8 @@ class TestOctoScaleExtendedTagParser(unittest.TestCase):
 
     def test_rejects_a_blank_tag(self):
         # The factory-key trap: this format authenticates with the same key every blank
-        # Classic tag also accepts, so a blank tag reaching this parser must be rejected on
-        # content (magic + CRC), not on having failed to authenticate.
+        # Classic tag also accepts, so a blank tag reaching this parser must be rejected
+        # on content (magic + CRC), not on having failed to authenticate.
         self.assertIsNone(self.parser.parseTag(self.scan, bytes(1024)))
 
     def test_rejects_an_unknown_future_version(self):
@@ -1927,19 +1935,20 @@ class TestOctoScaleExtendedTagParser(unittest.TestCase):
         self.assertEqual("Weiß", ext["displayName"])
 
     def test_color_all_zero_below_v4_gate_is_ambiguous(self):
-        # Below Mifare's colour-flag gate (v4) the flags byte was never written, so 0,0,0 on
-        # the tag means either black or "no colour set" and nothing can tell them apart.
-        # Yielding no colour is the deliberate choice: an honest gap the user can fill,
-        # rather than a guess that would overwrite a spool's real colour on import.
+        # Below Mifare's colour-flag gate (v4) the flags byte was never written, so 0,0,0
+        # on the tag means either black or "no colour set" and nothing can tell them
+        # apart. Yielding no colour is the deliberate choice: an honest gap the user can
+        # fill, rather than a guess that would overwrite a spool's real colour on import.
         data = _classicExtendedImage(version=3, rgb=(0, 0, 0))
         filament = self.parser.parseTag(self.scan, data)
         self.assertEqual([], filament.colors)
 
     def test_color_all_zero_at_or_above_v4_gate_is_black(self):
-        # From v4 on, the flags byte carries colorCount and resolves the ambiguity: count >= 1
-        # means the RGB slots are valid, so 0,0,0 is black and must import as such. Guarding
-        # this separately from the case above keeps the gate visible - an implementation that
-        # silently reverted to "0,0,0 is always unset" would still pass that one.
+        # From v4 on, the flags byte carries colorCount and resolves the ambiguity: count
+        # >= 1 means the RGB slots are valid, so 0,0,0 is black and must import as such.
+        # Guarding this separately from the case above keeps the gate visible - an
+        # implementation that silently reverted to "0,0,0 is always unset" would still
+        # pass that one.
         data = _classicExtendedImage(version=4, rgb=(0, 0, 0), colorFlags=0x02)
         filament = self.parser.parseTag(self.scan, data)
         self.assertEqual([0xFF000000], filament.colors)
@@ -1963,13 +1972,13 @@ class TestOctoScaleExtendedTagParser(unittest.TestCase):
 
 
 def _ntagExtendedRealDump():
-    """The exact bytes captured via /nfcdump from a real NTAG215 - see
-    the plan this parser was built from. The tag UID in page 0 carries a placeholder rather
-    than the physical tag's own (with BCC0 recomputed so the page stays self-consistent);
-    every byte the parser actually reads is untouched.
-    Deliberately a real dump, not synthesized: this
-    is our own format, and the leftover openSpool NDEF JSON past the commit marker (page
-    32 onward) is the actual point of the fixture, not noise to be trimmed away."""
+    """The exact bytes captured via /nfcdump from a real NTAG215 - see the plan this
+    parser was built from. The tag UID in page 0 carries a placeholder rather than the
+    physical tag's own (with BCC0 recomputed so the page stays self-consistent); every
+    byte the parser actually reads is untouched. Deliberately a real dump, not
+    synthesized: this is our own format, and the leftover openSpool NDEF JSON past the
+    commit marker (page 32 onward) is the actual point of the fixture, not noise to be
+    trimmed away."""
     rows = {
         0: "04D1D28FD3D4D5D61D480000E1103E00",
         4: "4F58010025000000E80396000701E102",

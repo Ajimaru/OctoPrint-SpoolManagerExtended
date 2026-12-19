@@ -103,7 +103,8 @@ def image_bytes(response):
         ("#ff0000;javascript:alert(1)", ""),
         (
             "#ff0000;#0000ff",
-            "linear-gradient(135deg, #ff0000 0.0%, #ff0000 50.0%, #0000ff 50.0%, #0000ff 100.0%)",
+            "linear-gradient(135deg, #ff0000 0.0%, #ff0000 50.0%, #0000ff 50.0%, #0000ff "
+            "100.0%)",
         ),
     ],
 )
