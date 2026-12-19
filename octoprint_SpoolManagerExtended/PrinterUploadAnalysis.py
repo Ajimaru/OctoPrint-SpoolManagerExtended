@@ -282,7 +282,7 @@ class PrinterUploadAnalysis:
                 )
                 lengths = [
                     earlier + (later - earlier) * share
-                    for earlier, later in zip(before, pointLengths)
+                    for earlier, later in zip(before, pointLengths, strict=False)
                 ]
                 break
             previousOffset, previousLengths = offset, pointLengths

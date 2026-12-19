@@ -1,7 +1,7 @@
 # Ruff settings shared by all plugin repos, following OctoPrint core.
 # isort sorts the imports (see .isort.cfg), so ruff's "I" rules stay off.
 line-length = 90
-target-version = "py39"
+target-version = "py310"
 extend-exclude = ["**/vendor", "3rdPartySoftware", "archive"]
 
 [lint]

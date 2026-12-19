@@ -68,8 +68,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Every Python version OctoPrint 2.x supports.
-          - {octoprint: "2.x", python: "3.9", runner: ubuntu-24.04}
+          # Every Python version the plugin supports. OctoPrint 2.x also runs on 3.9,
+          # below the plugin's minimum (reportlab needs 3.10).
           - {octoprint: "2.x", python: "3.10", runner: ubuntu-latest}
           - {octoprint: "2.x", python: "3.11", runner: ubuntu-latest}
           - {octoprint: "2.x", python: "3.12", runner: ubuntu-latest}
@@ -138,7 +138,7 @@ jobs:
           - {octoprint: "2.x", python: "3.13", runner: ubuntu-latest, disabled: false}
           # 2.x only: on a 1.x instance OctoPrint must stay untouched and the
           # plugin must switch itself off via __plugin_check__.
-          - {octoprint: "1.x", python: "3.9", runner: ubuntu-24.04, disabled: true}
+          - {octoprint: "1.x", python: "3.10", runner: ubuntu-24.04, disabled: true}
     steps:
       - uses: actions/checkout@v7
 

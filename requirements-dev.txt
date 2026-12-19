@@ -1,7 +1,8 @@
 # Development environment for this plugin.
 #
-# Python 3.13 is the development baseline. The plugin supports >=3.9,<3.16
-# (see python_requires in setup.py), the same range OctoPrint 2.x allows.
+# Python 3.13 is the development baseline. The plugin supports >=3.10,<3.16
+# (see python_requires in setup.py). OctoPrint 2.x also runs on 3.9, but reportlab
+# (inventory report PDF) needs 3.10.
 #
 # Setup (macOS/Homebrew):
 #   brew install python@3.13
