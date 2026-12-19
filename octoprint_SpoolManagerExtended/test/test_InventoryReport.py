@@ -29,14 +29,6 @@ def spool(
     return model
 
 
-def require_reportlab():
-    """Skip where reportlab is missing or refuses this Python (it needs 3.10+)."""
-    try:
-        import reportlab  # noqa: F401
-    except ImportError as error:
-        pytest.skip("reportlab not usable here: %s" % str(error).splitlines()[0])
-
-
 def database_settings(useExternal, host="db.example", name="spools"):
     settings = DatabaseManager.DatabaseSettings()
     settings.useExternal = useExternal
@@ -142,8 +134,6 @@ def test_xlsx_report():
 
 @pytest.mark.parametrize("note", [None, "keep dry"])
 def test_pdf_report(note):
-    require_reportlab()
-
     buffer = InventoryReport.build_inventory_report_pdf([spool(note=note)], "Workshop")
 
     assert isinstance(buffer, io.BytesIO)
@@ -216,8 +206,6 @@ def report_plugin():
     ],
 )
 def test_report_route(report_plugin, report_format, mimetype, extension, magic):
-    if report_format == "pdf":
-        require_reportlab()
     with flask.Flask(__name__).test_request_context(
         query_string=dict(TABLE_QUERY, format=report_format)
     ):

@@ -13,7 +13,8 @@ The interface follows OctoPrint's language setting; English and German are inclu
 ## Requirements
 
 - **OctoPrint 2.0.0 or newer.** The plugin does not load on a 1.x core.
-- **Python 3.9 to 3.15**, the versions OctoPrint 2.x runs on.
+- **Python 3.10 to 3.15.** OctoPrint 2.x also runs on 3.9, but the PDF export of the
+  inventory report (reportlab) needs 3.10 or newer.
 - Optional: an [OctoScale](https://github.com/Ajimaru/OctoScale) (firmware 0.0.6 or newer) for
   weighing and NFC tags, and [OctoPrint-MQTT](https://plugins.octoprint.org/plugins/mqtt/)
   for [MQTT](MQTT.md).

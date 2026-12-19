@@ -31,7 +31,7 @@ The plugin needs OctoPrint 2.x: `__plugin_check__` refuses to load on 1.x. OctoP
 deliberately not a package requirement, so pip never upgrades a 1.x install. Runtime
 dependencies: `peewee`, `pillow`, `qrcode`, `reportlab` and `openpyxl` (inventory report),
 `psycopg2-binary` and `pymysql` with `cryptography` (external databases and vendor tag key
-derivation). CI runs the tests on every supported Python version (3.9–3.15) and builds and
+derivation). CI runs the tests on every supported Python version (3.10–3.15) and builds and
 loads the plugin.
 
 ## Project layout

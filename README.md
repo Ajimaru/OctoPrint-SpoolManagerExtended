@@ -6,7 +6,7 @@
 <!-- markdownlint-enable MD033 MD041 -->
 
 [![License](https://img.shields.io/github/license/Ajimaru/OctoPrint-SpoolManagerExtended?style=flat-square&logo=gnu&logoColor=white)](LICENSE.txt)
-[![Python](https://img.shields.io/badge/python-3.9--3.15-blue?style=flat-square&logo=python&logoColor=white)](https://www.python.org)
+[![Python](https://img.shields.io/badge/python-3.10--3.15-blue?style=flat-square&logo=python&logoColor=white)](https://www.python.org)
 [![OctoPrint](https://img.shields.io/badge/OctoPrint-2.0.0%2B-blue?style=flat-square&logo=octoprint&logoColor=white)](https://octoprint.org)
 [![OctoScale](https://img.shields.io/badge/OctoScale-0.0.6%2B-blue?style=flat-square&logo=espressif&logoColor=white)](https://github.com/Ajimaru/OctoScale/releases)
 [![Release](https://img.shields.io/github/v/release/Ajimaru/OctoPrint-SpoolManagerExtended?sort=semver&style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/releases/latest)

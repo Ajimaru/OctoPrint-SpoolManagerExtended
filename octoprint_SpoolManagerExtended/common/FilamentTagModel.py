@@ -12,8 +12,7 @@
 #    suggestion rather than a fact.
 #  - pretty_text() dropped (logging only).
 #  - TagType is an int-valued enum resolved from the tagType strings OctoScale reports,
-#    with the SAK lookup kept as a fallback. Upstream's `match` statement is Python 3.10+,
-#    this plugin targets 3.9.
+#    with the SAK lookup kept as a fallback. Upstream's `match` statement is a lookup here.
 #  - VALID_BASE_MATERIALS also lists PEBA and TPE (Snapmaker main types 22 and 23).
 #  - GenericFilament has an optional finish, remaining weight, display name and the two
 #    colour flags transparent/rainbow (TigerTag's aspect, measure_available, custom
