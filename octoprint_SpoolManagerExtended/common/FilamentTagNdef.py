@@ -12,6 +12,8 @@
 #  - the URI prefix table is included because SpoolEase encodes its payload in a URI
 #    record; upstream carries the same table.
 
+"""Parse NDEF records from raw tag data (ported from OpenRFID)."""
+
 from __future__ import annotations
 
 import io
@@ -66,6 +68,8 @@ NDEF_URI_PREFIX_MAP = {
 
 
 class NdefRecord:
+    """An NDEF record: TNF, type, MIME type and payload."""
+
     def __init__(self, payload, tnf, recordType="", mimeType=""):
         self.tnf = tnf
         self.type = recordType

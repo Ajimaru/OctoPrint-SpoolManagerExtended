@@ -1,3 +1,5 @@
+"""Choose and build the payload written onto an NFC tag."""
+
 import datetime
 import re
 
@@ -101,6 +103,7 @@ def _buildSpoolIdPayload(spoolModel):
 
 
 def resolveTemperatureRange(spoolModel):
+    """Return the spool's min/max temperature; a missing end falls back to the target."""
     # A spool may only have the single "target" temperature set
     # (temperature/bedTemperature) without an explicit min/max range - in that case both
     # ends of the range fall back to the target value instead of being left empty. Shared
@@ -453,10 +456,12 @@ TAG_FORMATS = {
 
 
 def getTagFormat(formatId):
+    """Return the tag format with the given id, or None."""
     return TAG_FORMATS.get(formatId)
 
 
 def isSupported(formatId):
+    """Return whether a tag format can be written by the firmware."""
     tagFormat = getTagFormat(formatId)
     return tagFormat is not None and tagFormat["supported"]
 
@@ -510,6 +515,11 @@ NTAG_FORMAT_SETTING_TO_TAG_FORMAT = {
 
 
 def formatForTagType(tagType, nfcvFormatSetting=None, ntagFormatSetting=None):
+    """Return the tag format to write for a tag type and the format settings.
+
+    Unsupported preferences fall back to the default, so the result is always
+    something the firmware can write.
+    """
     # Centralized guard: a recognized-but-unsupported preference (currently only
     # "tigerTag" - see TAG_FORMATS[TAG_FORMAT_NTAG_TIGERTAG]["supported"]) must never be
     # surfaced as "this is what will be written", in preview or in the actual write - the

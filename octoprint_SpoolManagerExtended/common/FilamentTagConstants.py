@@ -12,6 +12,8 @@
 # SpoolEase stores bed or drying temperatures, so upstream fills them in from the filament
 # type. They are suggestions, and the UI must not present them as if the tag said so.
 
+"""Lookup tables for the vendor tag parsers."""
+
 from __future__ import annotations
 
 # material -> (bedTempC, dryingTempC, dryingTimeHours)

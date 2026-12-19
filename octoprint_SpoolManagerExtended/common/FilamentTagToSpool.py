@@ -6,6 +6,8 @@
 # exactly those, so emitting them means the before/after display works without a second
 # implementation.
 
+"""Map a filament read from a tag onto the spool fields."""
+
 from __future__ import annotations
 
 MAX_COLOR_SLOTS = 3

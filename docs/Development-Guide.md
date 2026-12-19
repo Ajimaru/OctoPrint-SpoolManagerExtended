@@ -29,6 +29,12 @@ longer lines, and `ruff format` does not wrap comments or strings, so break thos
 long strings by implicit concatenation, long dict values in parentheses. `# noqa: E501` is
 only for what cannot be broken, such as URLs, long regexes or hex test data.
 
+Every module, public class, function and method needs a docstring, and every named
+JavaScript function, class and method a JSDoc block: they are what the
+[Code Reference][code-reference] shows. The `check-code-docs` hook and CI reject code
+without them; anonymous callbacks passed as object properties (`success:`, `read:`, ...)
+are exempt. Check the whole plugin with `python .github/scripts/check_code_docs.py`.
+
 After changing `plugin_version` in `setup.py`, install the plugin again
 (`pip install --no-build-isolation -e .`): an editable install keeps the version it was
 installed with, and the settings dialog shows that one.
@@ -187,7 +193,8 @@ release; publish it by hand. Tags with `a`, `b`, `rc` or `dev` become pre-releas
 `docs/` is the source of this wiki: every `docs/*.md` file is a wiki page and the filename is
 the page name. The `wiki-sync` workflow copies them to the wiki on every push to the release
 or the development branch that touches the docs, the screenshots or the code, and regenerates
-the [Code Reference][code-reference] from the docstrings. Edits made directly in the wiki are
+the [Code Reference][code-reference] from the docstrings and JSDoc comments,
+leaving out the `test/` and `tests/` folders. Edits made directly in the wiki are
 overwritten by the next sync; change the file under `docs/` instead, and link another page as
 `Page.md`: the sync turns that into a wiki link. `Home`, `_Sidebar` and `_Footer` live only
 in the wiki; `docs/original-readmes/` is an archive and not synced. Preview the generated

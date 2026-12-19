@@ -1,9 +1,13 @@
+"""Measure the extruded filament per tool from the G-code sent to the printer."""
+
 import math
 
 
 # import logging
 # copied from gcodeinterpreter.py Version OP 1.5.2
 class NewFilamentOdometer:
+    """Count the extruded filament per tool from G-code lines."""
+
     def __init__(self, extrusionChangedListener=None):
         # self._logger = logging.getLogger(__name__)
         self.extrusionChangedListener = extrusionChangedListener
@@ -12,9 +16,11 @@ class NewFilamentOdometer:
         self.reset()
 
     def set_g90_extruder(self, flag=False):
+        """Set whether G90/G91 also switch the extruder between absolute and relative."""
         self.g90_extruder = flag
 
     def reset(self):
+        """Reset position and extrusion of all tools."""
         self.currentE = [0.0]
         self.totalExtrusion = [0.0]
         self.maxExtrusion = [0.0]
@@ -27,6 +33,7 @@ class NewFilamentOdometer:
     # reset only the extruded amount, the other values like relative/absolute mode must be
     # untouched
     def reset_extruded_length(self):
+        """Reset the extruded length of all tools."""
         for toolIndex in range(len(self.maxExtrusion)):
             self.maxExtrusion[toolIndex] = 0.0
             self.totalExtrusion[toolIndex] = 0.0
@@ -34,6 +41,7 @@ class NewFilamentOdometer:
         # self._fireExtrusionChangedEvent()
 
     def processGCodeLine(self, line):
+        """Update the extrusion from one G-code line."""
 
         # origLine = line
         # comment should not be during "hook-processing"
@@ -197,9 +205,11 @@ class NewFilamentOdometer:
                         self.totalExtrusion.append(0.0)
 
     def getCurrentTool(self):
+        """Return the index of the active tool."""
         return self.currentExtruder
 
     def getExtrusionAmount(self):
+        """Return the extruded length per tool."""
         return self.maxExtrusion
 
     def _fireExtrusionChangedEvent(self):

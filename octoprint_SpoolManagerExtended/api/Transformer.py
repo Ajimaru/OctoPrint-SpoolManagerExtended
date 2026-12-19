@@ -1,8 +1,11 @@
+"""Convert spool models to JSON-ready dicts for the UI."""
+
 from octoprint_SpoolManagerExtended.common import StringUtils
 from octoprint_SpoolManagerExtended.common.NoteSanitizer import sanitizeNoteHtml
 
 
 def calculateRemainingWeight(usedWeight, totalWeight):
+    """Return total minus used weight, or None if either is missing or no number."""
     if usedWeight is None or totalWeight is None:
         return None
 
@@ -44,6 +47,7 @@ def _calculateUsedPercentage(usedWeight, totalWeight):
 
 
 def transformSpoolModelToDict(spoolModel):
+    """Return a spool model as JSON-ready dict with formatted dates and weights."""
     spoolAsDict = spoolModel.__data__
 
     # Date time needs to be converted
@@ -99,6 +103,7 @@ def transformSpoolModelToDict(spoolModel):
 
 
 def transformAllSpoolModelsToDict(allSpoolModels):
+    """Return a list of spool models as JSON-ready dicts."""
     result = []
     if allSpoolModels is not None:
         for job in allSpoolModels:

@@ -21,7 +21,7 @@ import textwrap
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SKIP_DIRS = {"__pycache__", "tests", "vendor", "translations", "3rdPartySoftware"}
+SKIP_DIRS = {"__pycache__", "test", "tests", "vendor", "translations", "3rdPartySoftware"}
 
 # Relative links from docs/ to the repository's assets/ folder.
 ASSET_LINK = re.compile(r"""(?<=[("'])\.\./assets/""")

@@ -71,12 +71,23 @@ SpoolManagerExtendedComponentFactory.createColorPicker = function (
 // packed_plugins.js: PrintJobHistory 1.x, ours 2.0.3, stickypad - whichever loads last wins).
 // A global registration would end up on an object the note editor never uses. Patching the link
 // blot of the instance's own registry sidesteps the collision entirely.
+/**
+ * Make the note editor normalize link URLs before Quill's own sanitizer runs.
+ *
+ * @param {Object} noteEditor - Quill editor.
+ */
 var _patchNoteEditorLinkFormat = function (noteEditor) {
     var linkFormat = noteEditor.scroll.query("link");
     if (linkFormat == null || linkFormat.__spoolManagerPatched === true) {
         return;
     }
     var originalSanitize = linkFormat.sanitize;
+    /**
+     * Normalize a link URL, then run the original sanitizer on it.
+     *
+     * @param {string} url - Entered URL.
+     * @returns {string} Sanitized URL.
+     */
     linkFormat.sanitize = function (url) {
         // the original still runs afterwards, so "javascript:" and "data:" stay neutralised to
         // about:blank - this narrows the accepted set, it does not widen it
@@ -92,7 +103,17 @@ var _patchNoteEditorLinkFormat = function (noteEditor) {
 // directly, exactly as before. Assigned on the instance rather than Quill.prototype: the global
 // Quill may be replaced by another plugin's build after this file runs (see NOTE LINKS above),
 // which would leave the prototype patch on an object our editor never uses.
+/**
+ * Add a \`getHtml()\` method to the note editor.
+ *
+ * @param {Object} noteEditor - Quill editor.
+ */
 var _addGetHtmlHelper = function (noteEditor) {
+    /**
+     * Return the editor content as HTML.
+     *
+     * @returns {string} HTML.
+     */
     noteEditor.getHtml = function () {
         return this.container.querySelector(".ql-editor").innerHTML;
     };

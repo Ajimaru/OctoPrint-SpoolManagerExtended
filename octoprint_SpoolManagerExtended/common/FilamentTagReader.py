@@ -8,6 +8,8 @@
 # path-based harness in test/: the caller passes in a `callOctoScale` callable rather than
 # the plugin. See SpoolManagerAPI._callOctoScale for the real one.
 
+"""Read raw tag bytes from an OctoScale and hand them to the parsers."""
+
 from __future__ import annotations
 
 import time
@@ -59,9 +61,11 @@ class TagReadResult:
 
     @property
     def ok(self):
+        """Whether the read returned data."""
         return self.data is not None
 
     def toDiagnostics(self):
+        """Return the read outcome for the diagnostics view."""
         return {
             "error": self.error,
             "retryable": self.retryable,
@@ -74,6 +78,8 @@ class TagReadResult:
 
 
 class OctoScaleTagReader:
+    """Read the raw bytes of the tag on an OctoScale, retrying where useful."""
+
     def __init__(self, callOctoScale, baseUrl, logger, sleep=None):
         # callOctoScale(baseUrl, path, timeout=None, method="GET", json=None)
         #   -> (response, errorMessage), never raises

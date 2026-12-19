@@ -68,3 +68,12 @@ repos:
     rev: v0.27
     hooks:
       - id: validate-pyproject
+
+  # Every symbol the wiki's Code Reference renders needs a docstring or JSDoc block.
+  - repo: local
+    hooks:
+      - id: check-code-docs
+        name: check docstrings and JSDoc (wiki code reference)
+        entry: python .github/scripts/check_code_docs.py
+        language: python
+        files: ^octoprint_[^/]+/.*\.(py|js)$

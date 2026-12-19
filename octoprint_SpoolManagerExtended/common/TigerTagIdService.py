@@ -10,6 +10,8 @@
 # Copyright TigerTag Corp. 2025-2026 - see THIRD_PARTY_NOTICES.md. Raw GitHub content is
 # used directly (no SDK code is executed or vendored beyond its LICENSE).
 
+"""Download and cache TigerTag's id-to-label tables."""
+
 import hashlib
 import json
 import os
@@ -23,6 +25,8 @@ from octoprint_SpoolManagerExtended.common import ErrorMessages
 
 
 class TigerTagIdService:
+    """Download and cache TigerTag's id tables, falling back to the shipped snapshot."""
+
     SOURCE_BASE_URL = (
         "https://raw.githubusercontent.com/TigerTag-Project/TigerTag-SDK-Python/"
         "main/tigertag/database/"
@@ -327,6 +331,7 @@ class TigerTagIdService:
         )
 
     def label(self, section, identifier, ttl_days=7):
+        """Return the label of a TigerTag id, or None."""
         if identifier is None:
             return None
         data, _status = self.ensure_index(ttl_days)

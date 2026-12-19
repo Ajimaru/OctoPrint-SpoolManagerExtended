@@ -23,6 +23,8 @@
 # main and aux regions, both counted from the start of the NDEF payload (not from the tag
 # start, not from the end of meta).
 
+"""Encode spools as OpenPrintTag NFC payloads (CBOR in an NDEF message)."""
+
 import struct
 
 OPENPRINTTAG_MIME_TYPE = "application/vnd.openprinttag"
@@ -159,6 +161,8 @@ BRAND_NAME_MAX_BYTES = 31
 
 
 class UnresolvedFieldKeyError(Exception):
+    """A field has no key in the OpenPrintTag field map."""
+
     # Raised when a field has no confirmed OpenPrintTag integer key yet. With
     # FIELD_KEY_MAP now complete for everything spoolModelToFields() produces, this only
     # fires if a field is added to one without the other - a programming error, not an
@@ -170,6 +174,8 @@ class UnresolvedFieldKeyError(Exception):
 
 
 class Float32:
+    """Marks a value to be encoded as 32-bit CBOR float."""
+
     # Wraps a value that must be CBOR-encoded as IEEE 754 binary32 (CBOR major type 7,
     # additional info 26) instead of the default binary64 - the OpenPrintTag spec requires
     # float32 for weights/density/diameter (keys 16/18/29/30). Deliberately not a change
@@ -196,6 +202,7 @@ def _encodeHead(majorType, value):
 
 
 def encodeCBOR(value):
+    """Encode a value as CBOR bytes."""
     if value is None:
         return b"\xf6"
     if value is True:
@@ -309,6 +316,7 @@ def decodeCBOR(data, offset=0):
 
 
 def buildNDEFMessage(payload, mimeType=OPENPRINTTAG_MIME_TYPE):
+    """Wrap a payload into a single-record NDEF message with the given MIME type."""
     # Single MIME record, TNF 0x02, both MB and ME set because it is the only record.
     typeBytes = mimeType.encode("ascii")
     isShortRecord = len(payload) < 256
@@ -357,6 +365,7 @@ def _truncateUtf8(value, maxBytes):
 
 
 def isOverUtf8ByteLimit(value, maxBytes):
+    """Return whether a text is longer than ``maxBytes`` in UTF-8."""
     if value is None:
         return False
     return len(value.encode("utf-8")) > maxBytes
@@ -384,6 +393,7 @@ def _primaryColorBytes(spoolModel):
 
 
 def materialTypeIndex(material):
+    """Return the OpenPrintTag material type index of a material, or None."""
     # Exact-abbreviation match only, per the OctoScale/spec team's guidance - the enum is
     # normative, so fuzzy/prefix matching ("PLA Silk" -> PLA) would misrepresent the
     # value. No match means the key is simply omitted; material_name (key 10) still
@@ -405,6 +415,7 @@ def _dryingTimeMinutes(spoolModel):
 
 
 def spoolModelToFields(spoolModel):
+    """Map a spool onto the OpenPrintTag main and aux section fields."""
     # Named-field view of a spool in OpenPrintTag spec terms. Values the spool does not
     # carry are dropped instead of written as null, so an unconfigured field never claims
     # "0 grams". Temperature range resolution (falling back to the single "target"
@@ -486,6 +497,7 @@ def fieldsForJson(fields):
 
 
 def getUnresolvedFieldNames(fields):
+    """Return the fields that have no key in the field map."""
     # Field names present in the data but lacking a confirmed integer key - now only fires
     # on a programming error (a field added to spoolModelToFields() without a
     # FIELD_KEY_MAP entry), since the map is otherwise complete. Kept as a guard, not a
@@ -500,6 +512,7 @@ def getUnresolvedFieldNames(fields):
 
 
 def getDroppedFieldNames(spoolModel):
+    """Return the spool fields that OpenPrintTag cannot hold."""
     # The honest, user-facing list of values this spool has that will NOT survive a write
     # to an OpenPrintTag, because the specification has no field for them at all.
     dropped = []
@@ -513,6 +526,7 @@ def getDroppedFieldNames(spoolModel):
 
 
 def getTruncatedFieldNames(spoolModel):
+    """Return the spool fields that are cut to fit the tag."""
     # material_name/brand_name are silently shortened by spoolModelToFields() to fit the
     # spec's byte caps; surface which ones so a preview can warn before a write hard-fails
     # or silently loses text the firmware would have truncated differently.
@@ -527,10 +541,16 @@ def getTruncatedFieldNames(spoolModel):
 
 
 def isEncodingComplete(fields):
+    """Return whether every field has a key in the field map."""
     return len(getUnresolvedFieldNames(fields)) == 0
 
 
 def encodeSection(sectionName, sectionFields):
+    """Encode the fields of one section as CBOR map.
+
+    Raises:
+        UnresolvedFieldKeyError: A field has no key.
+    """
     keyMap = FIELD_KEY_MAP.get(sectionName)
     if keyMap is None:
         raise UnresolvedFieldKeyError(
@@ -589,6 +609,7 @@ def _buildMetaRegion(mainRegionSize, auxRegionSize):
 
 
 def encodeFields(fields):
+    """Encode the main and aux sections into the tag payload."""
     # Full payload: [meta][main][aux], meta and aux at their fixed sizes, main is whatever
     # it encodes to. We only ever populate SECTION_MAIN today (see UNMAPPED_FIELD_NAMES
     # for what would have gone in aux if the spec defined equivalents) - aux is still
@@ -609,6 +630,7 @@ def encodeFields(fields):
 
 
 def buildTagPayload(spoolModel):
+    """Return the complete OpenPrintTag NDEF message for a spool."""
     # Complete NDEF message for a spool. Raises UnresolvedFieldKeyError only on a
     # programming error now (see getUnresolvedFieldNames) - callers that only need the
     # named-field preview should use spoolModelToFields() instead, which never raises.

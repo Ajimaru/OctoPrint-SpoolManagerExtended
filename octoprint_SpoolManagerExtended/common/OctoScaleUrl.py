@@ -2,8 +2,11 @@
 # tested without flask/OctoPrint - the whole OctoScale HTTP layer had no tests at all, and
 # this is the one piece of it that is pure.
 
+"""Normalize the OctoScale device address."""
+
 
 def normalizeOctoScaleUrl(baseUrl):
+    """Return the OctoScale address as base URL without trailing slash, or None."""
     # Returns a usable base URL, or None when nothing was configured.
     if baseUrl is None:
         return None

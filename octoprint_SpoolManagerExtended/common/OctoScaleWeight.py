@@ -22,6 +22,8 @@
 # the weight in field 1 is a usable number in all four zero states, so a bad zero point is
 # a warning to show, never a reason to reject the reading.
 
+"""Parse the weight reported by the OctoScale."""
+
 # The four values scaleZeroStateName() can emit. "unverified" is also the firmware's own
 # fallback for a state it does not recognize.
 ZERO_STATE_OK = "ok"
@@ -38,6 +40,11 @@ KNOWN_ZERO_STATES = (
 
 
 def parseWeightBody(body):
+    """Parse the body of the device's GET /weight.
+
+    Returns:
+        ``(weight, error)``; exactly one of them is None.
+    """
     # Returns (reading, errorMessage). reading is a dict on success, None on failure:
     #   grams           float, may be negative (the device reports below-zero readings)
     #   zeroState       one of KNOWN_ZERO_STATES, or None from a pre-205780b body

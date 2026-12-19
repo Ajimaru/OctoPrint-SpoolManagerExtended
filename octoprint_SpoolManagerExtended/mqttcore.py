@@ -142,24 +142,30 @@ class Identity:
 
     @property
     def statusTopic(self):
+        """Availability topic of this instance (``<topic>/status``)."""
         return f"{self.topic}/status"
 
     @property
     def deviceId(self):
+        """Home Assistant device id built from node and slug."""
         return f"{self.node}_{self.slug}"
 
     @property
     def birthTopic(self):
+        """Home Assistant birth/status topic (``<prefix>/status``)."""
         return f"{self.prefix}/status"
 
     @property
     def configWildcard(self):
+        """Subscription pattern matching all discovery configs of this device."""
         return f"{self.prefix}/+/{self.deviceId}/+/config"
 
     def configTopic(self, component, objectId):
+        """Return the discovery config topic for a component and object id."""
         return f"{self.prefix}/{component}/{self.deviceId}/{objectId}/config"
 
     def isConfigTopic(self, topic):
+        """Return whether ``topic`` is a discovery config topic of this device."""
         head = f"{self.prefix}/"
         if not topic.startswith(head):
             return False
@@ -283,11 +289,13 @@ class MqttCore:
 
     @property
     def enabled(self):
+        """Whether publishing is currently enabled."""
         with self._lock:
             return self._enabled
 
     @property
     def available(self):
+        """Whether the OctoPrint-MQTT publish helper is available."""
         return self._publish is not None
 
     # ~~ OctoPrint-MQTT callbacks (network thread: queue only)

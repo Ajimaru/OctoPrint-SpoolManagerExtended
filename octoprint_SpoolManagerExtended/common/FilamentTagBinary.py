@@ -9,6 +9,8 @@
 #    short read returns None so the parser can reject the tag the same way it rejects a
 #    wrong magic number.
 
+"""Binary helpers for reading tag data (ported from OpenRFID)."""
+
 from __future__ import annotations
 
 import struct
