@@ -140,6 +140,9 @@ def test_label_view_of_a_spool(database_manager, app):
     assert "Database Id: %d" % databaseId in html
     assert "Spoolname: PLA &lt;Red&gt;" in html
     assert "background:#ff0000" in html
+    assert "class='spm-color-swatch'" in html
+    assert ".spm-color-swatch{-webkit-print-color-adjust:exact;" in html
+    assert "print-color-adjust:exact;}" in html
     assert "Red script" in html and "<script>" not in html
     assert "Spoolfinish: Matte</h3>" in html
     assert "/plugin/SpoolManagerExtended/generateQRCode/%d" % databaseId in html

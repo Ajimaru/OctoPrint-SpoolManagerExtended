@@ -3654,8 +3654,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 colorName = spoolModel.colorName if spoolModel.colorName else ""
                 # value ends up in a html-attribute
                 colorName = re.sub(r"[^\w\s#,()-]", "", colorName)
+                # spm-color-swatch: printed with its background, see qrCodeStyle
                 colorHtml = (
-                    "<h3>Spoolcolor: <span title='"
+                    "<h3>Spoolcolor: <span class='spm-color-swatch' title='"
                     + colorName
                     + "' style=\"display:inline-block;"
                     "width:0.9em;height:0.9em;border:1px solid #808080;border-radius:3px;"
@@ -3714,6 +3715,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             "body{display:flex;flex-direction:column;align-items:center;"
             "justify-content:center;text-align:center;}"
             "img{max-width:100%;}"
+            # browsers drop background colours when printing unless told not to
+            ".spm-color-swatch{-webkit-print-color-adjust:exact;"
+            "print-color-adjust:exact;}"
             "h3{font-size:2em;margin:0.2em 0;}"
             ".spm-print-btn{margin-top:12px;padding:6px "
             "18px;font-size:1.1em;cursor:pointer;}"
