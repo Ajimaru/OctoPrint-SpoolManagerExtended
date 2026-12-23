@@ -273,16 +273,13 @@ class SpoolmanagerPlugin(
         self._databaseManager.initDatabase(databaseSettings, self._sendMessageToClient)
 
         self.myFilamentOdometer = NewFilamentOdometer(self._extrusionValuesChanged)
-        self.myFilamentOdometer.set_g90_extruder(
-            self._settings.get_boolean(["feature", "g90InfluencesExtruder"])
-        )
         # sliced usage of files uploaded to a printer's storage that cannot be read back
         # later, see on_filePreprocessor()
         self._printerUploadAnalysis = PrinterUploadAnalysis(
             self._logger,
             self.get_plugin_data_folder(),
-            self._settings.get_boolean(["feature", "g90InfluencesExtruder"]),
         )
+        self._applyG90Setting()
 
         self._filamentManagerPluginImplementation = None
         self._filamentManagerPluginImplementationState = None
@@ -2009,6 +2006,14 @@ class SpoolmanagerPlugin(
 
         return databaseSettings
 
+    def _applyG90Setting(self):
+        # whether G90/G91 switch the extruder as well - a setting of OctoPrint's own
+        g90InfluencesExtruder = self._settings.global_get_boolean(
+            ["feature", "g90InfluencesExtruder"]
+        )
+        self.myFilamentOdometer.set_g90_extruder(g90InfluencesExtruder)
+        self._printerUploadAnalysis.set_g90_extruder(g90InfluencesExtruder)
+
     def _on_printJobStarted(self):
         # starting new print
 
@@ -3328,6 +3333,9 @@ class SpoolmanagerPlugin(
 
         if event in (Events.PRINT_DONE, Events.PRINT_FAILED, Events.PRINT_CANCELLED):
             self._countedPrint = None
+
+        if Events.SETTINGS_UPDATED == event:
+            self._applyG90Setting()
 
         if event in (Events.FILE_ADDED, Events.FILE_REMOVED, Events.TRANSFER_FAILED):
             printerUploadAnalysis = getattr(self, "_printerUploadAnalysis", None)

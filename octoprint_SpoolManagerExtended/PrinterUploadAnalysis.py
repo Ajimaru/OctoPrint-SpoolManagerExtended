@@ -117,12 +117,10 @@ class PrinterUploadAnalysis:
     DEFAULT_LINE_END_BYTES = 2.0
     MAX_LINE_END_BYTES = 8.0
 
-    def __init__(
-        self, logger, dataFolder, g90InfluencesExtruder=False, runInBackground=None
-    ):
+    def __init__(self, logger, dataFolder, runInBackground=None):
         self._logger = logger
         self._dataFolder = dataFolder
-        self._g90InfluencesExtruder = g90InfluencesExtruder
+        self._g90InfluencesExtruder = False
         # runs the analysis off the event thread; tests pass a synchronous runner
         self._runInBackground = runInBackground or self._startThread
         self._lock = threading.Lock()
@@ -135,6 +133,10 @@ class PrinterUploadAnalysis:
         self._failedTransfers = {}
         # files on the printer (lower case) whose copy is in the odometer right now
         self._analysing = set()
+
+    def set_g90_extruder(self, flag):
+        """Set whether G90/G91 switch the extruder too, for the analyses from now on."""
+        self._g90InfluencesExtruder = flag
 
     ########################################################################## upload side
 
