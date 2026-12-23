@@ -201,6 +201,10 @@ class SpoolmanagerPlugin(
         # has printed since its start - see _noteStartedFile()
         self._jobFilePath = None
         self._jobHasPrinted = False
+        # the last state of the printer, and whether it was idle when the job started -
+        # see _endedBeforePrinting()
+        self._printerState = None
+        self._startedOnIdlePrinter = False
         # the last note about the job's file, so that repeated lookups log it once
         self._lastPrinterFileNote = None
         # cache for per-tool filament usage read from Moonraker: (host, port, path) ->
@@ -2104,6 +2108,7 @@ class SpoolmanagerPlugin(
         canceled during a pause. Such a print is booked here: any other connector goes
         through CANCELLING and reports the end before the printer is OPERATIONAL again.
         """
+        self._printerState = stateId
         wasPaused = self._printerPaused
         self._printerPaused = stateId == "PAUSED"
         if stateId == "PRINTING":
@@ -2118,6 +2123,19 @@ class SpoolmanagerPlugin(
             self._printJobRunning = False
             self.alreadyCanceled = True
             self._on_printJobFinished("canceled", {"progress": self._pausedProgress})
+
+    def _endedBeforePrinting(self):
+        """
+        Whether the job ends without having printed. A connector may report the end of the
+        print before as the end of a new one, however long the printer takes to begin.
+        Only for a print that started on an idle printer: others may have printed before.
+        """
+        return (
+            self._startedOnIdlePrinter
+            and not self._jobHasPrinted
+            and self._printJobStartedTimestamp is not None
+            and time.time() - self._printJobStartedTimestamp < self.SECOND_START_SECONDS
+        )
 
     def _printJobFileLocation(self):
         # The job being booked: the current one while the printer still reports it, else
@@ -2886,7 +2904,13 @@ class SpoolmanagerPlugin(
             # report of a paused printer for a print started there.
             ownDuration = time.time() - self._printJobStartedTimestamp
             printDuration = max(printDuration or 0.0, ownDuration)
-        if (
+        if self._endedBeforePrinting():
+            self._logger.info(
+                "print %s before the printer printed - only counted filament is booked"
+                % printStatus
+            )
+            printDuration = 0.0
+        elif (
             printDuration is not None
             and printDuration < self.MINIMUM_PRINT_DURATION_FOR_SLICED_USAGE
         ):
@@ -3259,6 +3283,7 @@ class SpoolmanagerPlugin(
                 self.alreadyCanceled = False
                 self._printJobRunning = True
                 self._printerWasIdle = False
+                self._startedOnIdlePrinter = self._printerState == "OPERATIONAL"
                 self._noteStartedFile(payload or {})
                 self._on_printJobStarted()
 
