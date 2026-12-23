@@ -13,6 +13,14 @@ from peewee import (
 from octoprint_SpoolManagerExtended.models.BaseModel import BaseModel
 
 
+class RoundedIntegerField(IntegerField):
+    """Whole number that rounds a fraction, where IntegerField would cut it off."""
+
+    def adapt(self, value):
+        """Round a float, leave everything else to IntegerField."""
+        return super().adapt(round(value) if isinstance(value, float) else value)
+
+
 class SpoolModel(BaseModel):
     """A filament spool: material, vendor, color, weights, costs, temperatures and tag
     data.
@@ -40,8 +48,8 @@ class SpoolModel(BaseModel):
     remainingWeight = FloatField(null=True)
 
     # in mm
-    totalLength = IntegerField(null=True)  # since V3
-    usedLength = IntegerField(null=True)
+    totalLength = RoundedIntegerField(null=True)  # since V3
+    usedLength = RoundedIntegerField(null=True)
     # Bar or QR Code
     code = CharField(null=True)
     # Manufacturer batch/lot number, shared by spools of the same production batch # since

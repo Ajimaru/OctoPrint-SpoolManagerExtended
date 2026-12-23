@@ -238,6 +238,23 @@ class TestReportCoversTheWholeJob(_JobTestCase):
             [(spool.databaseId, 650.0)],
         )
 
+    def test_fractionsOfAMillimeterDoNotGetLostOnTheSpool(self):
+        # read back for every booking, as in production: only the stored value counts
+        spoolId = self._spool("Fractions Spool", usedLength=1000).databaseId
+        plugin = self._startJob(SpoolModel.get_by_id(spoolId))
+
+        for printStatus in ["paused"] * 9 + ["success"]:
+            plugin.selectedSpools = [SpoolModel.get_by_id(spoolId)]
+            self._extrudeAndCommit(
+                plugin, 0, 10.9, printStatus=printStatus, printDuration=600.0
+            )
+
+        usedLength = SpoolModel.get_by_id(spoolId).usedLength
+        self.assertIsInstance(usedLength, int)
+        self.assertAlmostEqual(usedLength, 1109, delta=1)
+        # the report keeps the exact amount
+        self.assertAlmostEqual(self._report(plugin)["tools"][0]["usedLength"], 109.0)
+
     def test_perToolEventsStillCarryEachPartAheadOfTheReport(self):
         # a consumer of the per-tool event gets each booking, the report comes last
         spool = self._spool("Event Order Spool")
