@@ -205,6 +205,10 @@ class SpoolmanagerPlugin(
         # see _endedBeforePrinting()
         self._printerState = None
         self._startedOnIdlePrinter = False
+        # the print the odometer counts for: None, "sent" once its first line was sent, or
+        # "reported" from its PRINT_STARTED until its end is booked - see
+        # _countFromFirstLine()
+        self._countedPrint = None
         # the last note about the job's file, so that repeated lookups log it once
         self._lastPrinterFileNote = None
         # cache for per-tool filament usage read from Moonraker: (host, port, path) ->
@@ -2008,8 +2012,9 @@ class SpoolmanagerPlugin(
     def _on_printJobStarted(self):
         # starting new print
 
-        # self._filamentOdometer.reset()
-        self.myFilamentOdometer.reset()
+        if self._countedPrint != "sent":
+            self.myFilamentOdometer.start_count()
+        self._countedPrint = "reported"
         self._slicedUsageAlreadyBooked = False
         self._printJobStartedTimestamp = time.time()
         self._printJobStartFileLocation = self._getCurrentJobFileLocation()
@@ -3211,6 +3216,21 @@ class SpoolmanagerPlugin(
             and not getattr(capabilities, "read_file", False)
         )
 
+    # OctoPrint's tag on the commands that start a print, ahead of the file's own lines
+    PRINT_START_TAG = "trigger:comm.start_print"
+
+    def _countFromFirstLine(self):
+        """
+        Starts the count with the print itself. PRINT_STARTED is handled while the file's
+        first lines are already being sent, too late for the modes and the tool they set.
+        """
+        if self._countedPrint == "reported":
+            # the event was faster, or the print before is not booked yet: its count stays
+            self.myFilamentOdometer.start_file()
+        else:
+            self._countedPrint = "sent"
+            self.myFilamentOdometer.reset()
+
     # Listen to all  g-code which where already sent to the printer (thread:
     # comm.sending_thread)
     def on_sentGCodeHook(
@@ -3220,6 +3240,8 @@ class SpoolmanagerPlugin(
 
         # TODO maybe later via a queue
         # self._filamentOdometer.parse(gcode, cmd)
+        if self.PRINT_START_TAG in (kwargs.get("tags") or ()):
+            self._countFromFirstLine()
         self.myFilamentOdometer.processGCodeLine(cmd)
         # if self.pauseEnabled and self.check_threshold():
         #   self._logger.info("Filament is running out, pausing print")
@@ -3303,6 +3325,9 @@ class SpoolmanagerPlugin(
             self._printJobRunning = False
             self.alreadyCanceled = True
             self._on_printJobFinished("canceled", payload)
+
+        if event in (Events.PRINT_DONE, Events.PRINT_FAILED, Events.PRINT_CANCELLED):
+            self._countedPrint = None
 
         if event in (Events.FILE_ADDED, Events.FILE_REMOVED, Events.TRANSFER_FAILED):
             printerUploadAnalysis = getattr(self, "_printerUploadAnalysis", None)

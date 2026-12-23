@@ -54,7 +54,7 @@ class FakeOdometer:
     def reset_extruded_length(self):
         self.extrusionAmounts = [0.0] * len(self.extrusionAmounts)
 
-    def reset(self):
+    def start_count(self):
         self.reset_extruded_length()
 
 
@@ -101,6 +101,7 @@ class FakePlugin:
         self._lastPrintJobUsage = None
         self._slicedUsageAlreadyBooked = False
         self._printJobStartedTimestamp = None
+        self._countedPrint = None
         self._printJobStartFileLocation = (None, None)
         self._moonrakerUsageBooked = 0.0
         self._printerUploadAnalysis = None
