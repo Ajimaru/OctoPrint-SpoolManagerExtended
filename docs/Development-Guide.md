@@ -107,6 +107,14 @@ flowchart LR
   (`sdPositionEstimated`), any other by the progress in the end event (`progressEstimated`).
   The `source` field of `spool_weight_updated_after_print` and `print_job_usage_booked`
   carries these names.
+- **Start of the count:** OctoPrint sends a file's first lines while `PrintStarted` still
+  waits in the event queue. The odometer therefore starts with the command OctoPrint tags as
+  the start of a print (`_countFromFirstLine()`), or a relative mode (`M83`), a tool (`T1`) or
+  a purge line at the top of the file would be lost. If the print before is not booked yet,
+  its count stays. Without that command, as on other connectors, the event starts the count.
+- **`G90`/`G91` and the extruder:** whether they switch it as well is OctoPrint's own setting
+  (`feature.g90InfluencesExtruder`), read from the global settings and again after every
+  change of the settings (`_applyG90Setting()`).
 - **Pauses:** the Bambu connector sends no `PrintPaused`, reports a resumed print as
   `PrintStarted` again and no end at all for a print canceled during a pause. The printer's
   state (`PrinterStateChanged`) tells all three: another start of the same file keeps the

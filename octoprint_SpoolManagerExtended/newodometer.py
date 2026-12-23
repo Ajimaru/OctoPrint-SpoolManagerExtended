@@ -30,6 +30,20 @@ class NewFilamentOdometer:
         self.duplicationMode = False
         self._fireExtrusionChangedEvent()
 
+    def start_file(self):
+        """Take on what a file may expect at its start: tool 0, absolute, E at zero."""
+        self.currentExtruder = 0
+        self.relativeE = False
+        self.relativeMode = False
+        self.duplicationMode = False
+        for toolIndex in range(len(self.currentE)):
+            self.currentE[toolIndex] = 0.0
+
+    def start_count(self):
+        """Count from zero again; modes, active tool and position stay."""
+        self.reset_extruded_length()
+        self._fireExtrusionChangedEvent()
+
     # reset only the extruded amount, the other values like relative/absolute mode must be
     # untouched
     def reset_extruded_length(self):

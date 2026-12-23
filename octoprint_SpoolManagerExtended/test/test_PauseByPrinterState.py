@@ -66,10 +66,11 @@ class EventPlugin(FakePlugin):
         self._jobHasPrinted = False
         self._printerState = None
         self._startedOnIdlePrinter = False
+        self._countedPrint = None
         self._printerFileFilamentCache = {}
         self.alreadyCanceled = False
         self._lastSdStatusReport = (None, None)
-        self.myFilamentOdometer.reset = lambda: None
+        self.myFilamentOdometer.start_count = lambda: None
         self._evaluateRequiredWeight = lambda *arguments: {}
         self.clear_temp_offsets = lambda: None
 
