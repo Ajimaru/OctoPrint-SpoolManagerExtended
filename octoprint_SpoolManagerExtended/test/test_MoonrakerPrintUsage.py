@@ -8,6 +8,7 @@ import copy
 import datetime
 import logging
 import unittest
+from types import SimpleNamespace
 
 import peewee
 
@@ -595,6 +596,17 @@ class TestJobFilamentUsageApi(_BookingTestCase):
         plugin.api_getJobFilamentUsage("local", "other.gcode")
 
         self.assertEqual(plugin.filamentMetaDataRequests, [("local", "other.gcode", 1)])
+
+    def test_plateOfAJobReportedWithoutItsFolder(self):
+        plugin = self._plugin([], copy.deepcopy(self.SLICED))
+        plugin._printer = SimpleNamespace(current_job=SimpleNamespace(plate=3))
+
+        for path in (JOB_PATH, "folder/" + JOB_PATH, "folder/other.gcode"):
+            plugin.api_getJobFilamentUsage("printer", path)
+
+        self.assertEqual(
+            [plate for _, _, plate in plugin.filamentMetaDataRequests], [3, 3, 1]
+        )
 
     def test_resultIsACopy(self):
         plugin = self._plugin([], copy.deepcopy(self.SLICED))

@@ -21,7 +21,7 @@ import tempfile
 import unittest
 import zipfile
 
-from octoprint_SpoolManagerExtended import SpoolmanagerPlugin
+from octoprint_SpoolManagerExtended import SpoolmanagerPlugin, _printerFilesByPath
 
 # real footer of such a job, trimmed to the lines in play
 SINGLE_TOOL_FOOTER = """
@@ -52,6 +52,7 @@ class FakePlugin:
     _parseFilamentCommentValues = SpoolmanagerPlugin._parseFilamentCommentValues
     _streamLength = SpoolmanagerPlugin._streamLength
     _resolvePrinterFilePath = SpoolmanagerPlugin._resolvePrinterFilePath
+    _notePrinterFile = SpoolmanagerPlugin._notePrinterFile
     _is3mfWithoutSliceData = SpoolmanagerPlugin._is3mfWithoutSliceData
     _findSlicedCompanionFile = SpoolmanagerPlugin._findSlicedCompanionFile
     FILAMENT_USED_MM_PATTERN = SpoolmanagerPlugin.FILAMENT_USED_MM_PATTERN
@@ -59,6 +60,8 @@ class FakePlugin:
 
     def __init__(self):
         self._logger = logging.getLogger("test.plaingcodefilament")
+        self._jobFilePath = None
+        self._lastPrinterFileNote = None
 
 
 class FakePrinterFile:
@@ -216,32 +219,29 @@ class TestPrinterFilePathResolution(unittest.TestCase):
     def setUp(self):
         self.plugin = FakePlugin()
 
+    def _resolve(self, storage, path, **connection):
+        printerFiles = _printerFilesByPath(FakeConnection(storage, **connection))
+        return self.plugin._resolvePrinterFilePath(printerFiles, path)
+
     def test_reportedPathIsCorrectedToTheFileOnStorage(self):
-        resolved = self.plugin._resolvePrinterFilePath(
-            FakeConnection(self.PRINTER_STORAGE),
-            "bracket_PLA_8m6s.gcode.3mf",
-        )
+        resolved = self._resolve(self.PRINTER_STORAGE, "bracket_PLA_8m6s.gcode.3mf")
 
         self.assertEqual("bracket_PLA_8m6s.gcode", resolved)
 
     def test_existingPathIsLeftAlone(self):
         # a real 3mf container must not be rewritten to a .gcode that does not exist
-        resolved = self.plugin._resolvePrinterFilePath(
-            FakeConnection(self.PRINTER_STORAGE), "cube_PLA_1h25m.gcode.3mf"
-        )
+        resolved = self._resolve(self.PRINTER_STORAGE, "cube_PLA_1h25m.gcode.3mf")
 
         self.assertEqual("cube_PLA_1h25m.gcode.3mf", resolved)
 
     def test_unknownPathIsLeftAloneWhenNoAlternativeExists(self):
-        resolved = self.plugin._resolvePrinterFilePath(
-            FakeConnection(self.PRINTER_STORAGE), "SomethingElse.gcode.3mf"
-        )
+        resolved = self._resolve(self.PRINTER_STORAGE, "SomethingElse.gcode.3mf")
 
         self.assertEqual("SomethingElse.gcode.3mf", resolved)
 
     def test_pathInSubfolderIsFound(self):
-        resolved = self.plugin._resolvePrinterFilePath(
-            FakeConnection(["cache/A1+Toolbox_TPU_13m24s_plate_1.gcode"]),
+        resolved = self._resolve(
+            ["cache/A1+Toolbox_TPU_13m24s_plate_1.gcode"],
             "cache/A1+Toolbox_TPU_13m24s_plate_1.gcode.3mf",
         )
 
@@ -249,16 +249,12 @@ class TestPrinterFilePathResolution(unittest.TestCase):
 
     def test_unreachablePrinterLeavesPathUnchanged(self):
         # no listing is no reason to rewrite anything - let the download decide
-        resolved = self.plugin._resolvePrinterFilePath(
-            FakeConnection([], raises=True), "bracket_PLA_8m6s.gcode.3mf"
-        )
+        resolved = self._resolve([], "bracket_PLA_8m6s.gcode.3mf", raises=True)
 
         self.assertEqual("bracket_PLA_8m6s.gcode.3mf", resolved)
 
     def test_emptyListingLeavesPathUnchanged(self):
-        resolved = self.plugin._resolvePrinterFilePath(
-            FakeConnection([]), "bracket_PLA_8m6s.gcode.3mf"
-        )
+        resolved = self._resolve([], "bracket_PLA_8m6s.gcode.3mf")
 
         self.assertEqual("bracket_PLA_8m6s.gcode.3mf", resolved)
 

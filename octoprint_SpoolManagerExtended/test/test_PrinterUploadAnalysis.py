@@ -552,6 +552,8 @@ class FakeDownloadPlugin:
         self._printerFileLocks = {}
         self._printerFileLocksGuard = threading.Lock()
         self._unslicedJobFile = None
+        self._printJobRunning = False
+        self._jobFilePath = None
         self.clientMessages = []
 
     def _sendDataToClient(self, payloadDict):

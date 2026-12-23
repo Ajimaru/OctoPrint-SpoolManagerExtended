@@ -112,6 +112,13 @@ flowchart LR
   state (`PrinterStateChanged`) tells all three: another start of the same file keeps the
   job unless the printer was idle in between, and `PAUSED` straight to `OPERATIONAL` books
   it as canceled, with the progress it had when it was paused.
+- **Files in folders:** the Bambu connector reports a job by its file name only, so a print
+  started from a folder loses that folder once it runs, and a file moved into one is still
+  named at its old place. The plugin therefore keeps the place a print was started from
+  (`_noteStartedFile()`). A print started at the printer is read where it is said to be, as
+  its file may be newer than the listing, and looked up by its name in all folders once the
+  printer has refused it. While nothing prints, a file missing from the listing is not
+  downloaded.
 - **OctoScale through the backend:** the device serves plain HTTP without CORS headers, so the
   browser polls `/octoscale/*` and the plugin calls `/version`, `/weight`, `/tare`,
   `/nfcprobe`, `/nfcwritespool` and `/nfcwritestatus` on the device. The firmware version is
