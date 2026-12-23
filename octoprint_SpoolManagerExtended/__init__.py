@@ -5,6 +5,7 @@ print without enough filament and reads or writes spool RFID/NFC tags.
 """
 
 import copy
+import ftplib
 import json
 import logging
 import math
@@ -96,6 +97,77 @@ def _storageCapabilitiesOf(connection):
     return getattr(connection, "storage_capabilities", None)
 
 
+def _printerFilesByPath(connection):
+    # The files on a connection's printer storage by their path; empty without a listing.
+    try:
+        printerFiles = connection.get_printer_files()
+    except Exception:
+        return {}
+    filesByPath = {}
+    for printerFile in printerFiles or []:
+        for entry in (printerFile, *(getattr(printerFile, "children", None) or [])):
+            filePath = getattr(entry, "path", None)
+            if filePath:
+                filesByPath[filePath] = entry
+    return filesByPath
+
+
+def _isGoneFromPrinter(printerFiles, path):
+    # A connector may leave folders out of its listing, so a file missing in one proves
+    # nothing. An absolute path is internal to the printer, not a file on its storage.
+    if not printerFiles or path in printerFiles:
+        return False
+    return "/" not in path or path.startswith("/")
+
+
+def _possibleJobPaths(reportedPath):
+    # A connector may append ".3mf" to the name of a plain gcode job.
+    paths = [reportedPath]
+    if reportedPath.endswith(".3mf"):
+        paths.append(reportedPath[: -len(".3mf")])
+    return paths
+
+
+def _isSameJobPath(reportedPath, path):
+    # A connector may name a job without the folder of its file.
+    if reportedPath == path:
+        return True
+    if not reportedPath or not path:
+        return False
+    return any(
+        path == name or path.endswith("/" + name)
+        for name in _possibleJobPaths(reportedPath)
+    )
+
+
+def _newestFileNamed(printerFiles, path):
+    # The newest other file of that name on the printer, in whatever folder, or None. The
+    # name of a file internal to the printer says nothing.
+    if path.startswith("/"):
+        return None
+    name = path.rsplit("/", 1)[-1]
+    matches = [
+        filePath
+        for filePath in printerFiles
+        if filePath != path and _isSameJobPath(name, filePath)
+    ]
+
+    def uploadedAt(filePath):
+        date = getattr(printerFiles[filePath], "date", None)
+        return date is not None, date
+
+    return max(matches, key=uploadedAt, default=None)
+
+
+def _isRefusedByPrinter(error):
+    # The printer has no such file. Any other failed transfer may work the next time.
+    while error is not None:
+        if isinstance(error, ftplib.error_perm) and str(error).startswith("550"):
+            return True
+        error = error.__cause__
+    return False
+
+
 class SpoolmanagerPlugin(
     SpoolManagerAPI,
     octoprint.plugin.SimpleApiPlugin,
@@ -123,6 +195,14 @@ class SpoolmanagerPlugin(
         self._printerFileLocksGuard = threading.Lock()
         # set while the selected job is an unsliced project file: (path, slicedSibling)
         self._unslicedJobFile = None
+        # set while the selected job's file is not on the printer any more: its path
+        self._missingJobFile = None
+        # where the job's file lies on the printer, as far as known, and whether that job
+        # has printed since its start - see _noteStartedFile()
+        self._jobFilePath = None
+        self._jobHasPrinted = False
+        # the last note about the job's file, so that repeated lookups log it once
+        self._lastPrinterFileNote = None
         # cache for per-tool filament usage read from Moonraker: (host, port, path) ->
         # (filament,)
         self._moonrakerFilamentCache = {}
@@ -1264,20 +1344,7 @@ class SpoolmanagerPlugin(
         if not path.lower().endswith(".3mf") or path.lower().endswith(".gcode.3mf"):
             return None
         candidate = path[: -len(".3mf")] + ".gcode.3mf"
-
-        try:
-            printerFiles = connection.get_printer_files()
-        except Exception:
-            return None
-
-        for printerFile in printerFiles or []:
-            filePath = getattr(printerFile, "path", None)
-            if filePath == candidate:
-                return candidate
-            for child in getattr(printerFile, "children", None) or []:
-                if getattr(child, "path", None) == candidate:
-                    return candidate
-        return None
+        return candidate if candidate in _printerFilesByPath(connection) else None
 
     def _getFilamentMetaData(self, origin, path, plate=1):
         # Printer-storage jobs on a Moonraker printer come with per-tool usage that the
@@ -1457,7 +1524,7 @@ class SpoolmanagerPlugin(
         )
         return filament
 
-    def _resolvePrinterFilePath(self, connection, path):
+    def _resolvePrinterFilePath(self, printerFiles, path):
         """
         Map the job's reported path onto a file that actually exists on printer storage.
 
@@ -1470,43 +1537,38 @@ class SpoolmanagerPlugin(
         downloading file ..."), and the printer's own logs show the same confusion
         ("get_project_info failed ...: File is not a zip file").
 
-        So check the reported path against the storage listing and, if it is not there,
-        try it without the suffix the connector may have added. Returns the path
-        unchanged when nothing better is known, which keeps every other connector on its
-        normal path.
+        It also knows the job by its name only: a print started from a folder is reported
+        without it once it runs, and so is the last job after its file was moved into one.
+
+        So the place the job was started from comes first (_noteStartedFile()), then the
+        reported path, then that path without the suffix the connector may have added. Any
+        other name is looked up in the folders - but not the job's own file, which may be
+        newer than the listing. Returns the path unchanged when nothing better is known,
+        which keeps every other connector on its normal path.
         """
-        try:
-            printerFiles = connection.get_printer_files()
-        except Exception:
-            return path
         if not printerFiles:
             return path
-
-        knownPaths = set()
-        for printerFile in printerFiles:
-            filePath = getattr(printerFile, "path", None)
-            if filePath:
-                knownPaths.add(filePath)
-            for child in getattr(printerFile, "children", None) or []:
-                childPath = getattr(child, "path", None)
-                if childPath:
-                    knownPaths.add(childPath)
-
-        if not knownPaths or path in knownPaths:
+        candidates = _possibleJobPaths(path)
+        isJobFile = _isSameJobPath(path, self._jobFilePath)
+        if isJobFile:
+            candidates.insert(0, self._jobFilePath)
+        resolved = next((name for name in candidates if name in printerFiles), None)
+        if resolved is None and isJobFile:
+            resolved = self._jobFilePath
+        elif resolved is None and "/" not in path:
+            resolved = _newestFileNamed(printerFiles, path)
+        if resolved is None or resolved == path:
             return path
+        self._notePrinterFile(
+            "the job 'printer:%s' is the file '%s' on printer storage" % (path, resolved)
+        )
+        return resolved
 
-        for suffix in (".gcode.3mf", ".3mf"):
-            if path.endswith(suffix):
-                candidate = path[: -len(suffix)]
-                if suffix == ".gcode.3mf":
-                    candidate += ".gcode"
-                if candidate in knownPaths:
-                    self._logger.info(
-                        "job file 'printer:%s' does not exist on printer storage, "
-                        "using '%s' instead" % (path, candidate)
-                    )
-                    return candidate
-        return path
+    def _notePrinterFile(self, message):
+        # the job's file is looked up many times per job
+        if message != self._lastPrinterFileNote:
+            self._lastPrinterFileNote = message
+            self._logger.info(message)
 
     def _getFilamentFromPrinterFile(self, path, plate):
         connection = getattr(self._printer, "_connection", None)
@@ -1518,7 +1580,9 @@ class SpoolmanagerPlugin(
             # printer's file" notice in the browser for it either
             return None
 
-        path = self._resolvePrinterFilePath(connection, path)
+        printerFiles = _printerFilesByPath(connection)
+        reportedPath = path
+        path = self._resolvePrinterFilePath(printerFiles, reportedPath)
 
         # downloading from the printer takes seconds, so cache by file fingerprint.
         # This is a lookup in the connector's own file cache, not a network roundtrip -
@@ -1537,21 +1601,37 @@ class SpoolmanagerPlugin(
         # then finds its result in the cache, instead of downloading the file a second
         # time
         with self._printerFileLock(cacheKey):
-            return self._readPrinterFileFilament(
-                connection, path, plate, cacheKey, fingerprint, fileSize
+            filament = self._readPrinterFileFilament(
+                connection, printerFiles, path, plate, cacheKey, fingerprint, fileSize
             )
+        if (
+            filament is None
+            and self._resolvePrinterFilePath(printerFiles, reportedPath) != path
+        ):
+            # the printer did not have it there, and by now another place is known
+            return self._getFilamentFromPrinterFile(reportedPath, plate)
+        return filament
 
     def _printerFileLock(self, cacheKey):
         with self._printerFileLocksGuard:
             return self._printerFileLocks.setdefault(cacheKey, threading.Lock())
 
     def _readPrinterFileFilament(
-        self, connection, path, plate, cacheKey, fingerprint, fileSize
+        self, connection, printerFiles, path, plate, cacheKey, fingerprint, fileSize
     ):
+        # the running print's file may be newer than the listing
+        isPrinting = self._printJobRunning and path == self._jobFilePath
+        isUnlisted = bool(printerFiles) and path not in printerFiles
         cached = self._printerFileFilamentCache.get(cacheKey)
         # without a fingerprint there is no way to tell a re-slice from the cached file,
         # so re-read rather than risk serving usage from a previous version of the job
-        if cached is not None and fingerprint is not None and cached[0] == fingerprint:
+        isUpToDate = (
+            cached is not None and fingerprint is not None and cached[0] == fingerprint
+        )
+        if isUnlisted and not isPrinting and cached is not None and cached[1] is not None:
+            # moved or deleted since: what was read from it still holds for its job
+            isUpToDate = True
+        if isUpToDate:
             # "is unsliced" is a property of the file and stays cached with it; which
             # sibling sits next to it on storage is not - that one can be deleted or
             # sliced at any time, so look it up again rather than name a stale file
@@ -1562,6 +1642,15 @@ class SpoolmanagerPlugin(
                 )
             return cached[1]
 
+        if _isGoneFromPrinter(printerFiles, path) and not isPrinting:
+            # the printer names its last job even without its file
+            self._missingJobFile = path
+            self._notePrinterFile(
+                "job file 'printer:%s' is no longer on printer storage, nothing to "
+                "download" % path
+            )
+            return None
+
         self._sendDataToClient(
             dict(action="printerFileAnalysisStarted", path=path, size=fileSize)
         )
@@ -1569,9 +1658,17 @@ class SpoolmanagerPlugin(
             try:
                 fileObject = connection.download_printer_file(path)
             except Exception as e:
-                self._logger.warning(
-                    "could not download 'printer:%s' for filament parsing: %s" % (path, e)
-                )
+                otherPath = None
+                if path == self._jobFilePath and _isRefusedByPrinter(e):
+                    # started at the printer from a folder, or moved since
+                    otherPath = _newestFileNamed(printerFiles, path)
+                if otherPath is not None:
+                    self._jobFilePath = otherPath
+                else:
+                    self._logger.warning(
+                        "could not download 'printer:%s' for filament parsing: %s"
+                        % (path, e)
+                    )
                 # remember the failure: _readingFilamentMetaData() runs on every job and
                 # settings poll, and without this every one of them retries the download
                 if fingerprint is not None:
@@ -1629,6 +1726,7 @@ class SpoolmanagerPlugin(
         # re-derived below for whatever job is current now, so a hint never outlives the
         # file it was raised for
         self._unslicedJobFile = None
+        self._missingJobFile = None
 
         origin, path = self._getCurrentJobFileLocation()
         if origin is None or path is None:
@@ -1654,6 +1752,9 @@ class SpoolmanagerPlugin(
                     "filament usage of 'printer:%s' is still being analysed from the "
                     "upload" % path
                 )
+                return False
+            if self._missingJobFile is not None:
+                # nothing to analyse, and noted by the lookup already
                 return False
             self._logger.warning(
                 "calculating filament aborted because filament analysis metadata was "
@@ -1934,6 +2035,44 @@ class SpoolmanagerPlugin(
         if reloadTable:
             self._sendDataToClient(dict(action="reloadTable"))
 
+    # a print reported as started again this soon, before it printed, is the same print
+    SECOND_START_SECONDS = 600.0
+
+    def _noteStartedFile(self, payload):
+        """
+        Keeps where the print's file lies on the printer. A connector may report the start
+        twice, the second time without the file's folder, and a print started at the
+        printer under the name of the previous job.
+        """
+        startedPath = payload.get("path")
+        path = self._getCurrentJobFileLocation()[1]
+        if path is None or _isSameJobPath(path, startedPath):
+            path = startedPath
+        isSecondStart = (
+            not self._jobHasPrinted
+            and self._printJobStartedTimestamp is not None
+            and time.time() - self._printJobStartedTimestamp < self.SECOND_START_SECONDS
+            and _isSameJobPath(path, self._jobFilePath)
+        )
+        if not isSecondStart:
+            self._jobFilePath = path
+        self._jobHasPrinted = False
+        # a file the listing does not have may be a new one of a known name
+        self._printerFileFilamentCache = {
+            cacheKey: entry
+            for cacheKey, entry in list(self._printerFileFilamentCache.items())
+            if entry[0] != (None, None)
+        }
+
+    def _noteSelectedFile(self, payload):
+        # A user selects a file, a connector names the printer's job. If that is not the
+        # job known here, only a running print's file is where it is said to be.
+        path = payload.get("path")
+        if payload.get("owner"):
+            self._jobFilePath = path
+        elif not _isSameJobPath(path, self._jobFilePath):
+            self._jobFilePath = path if self._printJobRunning else None
+
     # OctoPrint's printer states of a print, from its start to its end
     PRINTING_STATES = (
         "STARTING",
@@ -1956,7 +2095,7 @@ class SpoolmanagerPlugin(
             return False
         known = self._printJobStartFileLocation[1]
         current = self._getCurrentJobFileLocation()[1]
-        return known == current or self.UNKNOWN_FILE in (known, current)
+        return self.UNKNOWN_FILE in (known, current) or _isSameJobPath(current, known)
 
     def _notePrinterState(self, stateId):
         """
@@ -1967,6 +2106,8 @@ class SpoolmanagerPlugin(
         """
         wasPaused = self._printerPaused
         self._printerPaused = stateId == "PAUSED"
+        if stateId == "PRINTING":
+            self._jobHasPrinted = True
         if stateId not in self.PRINTING_STATES:
             self._printerWasIdle = True
         if self._printerPaused:
@@ -2924,7 +3065,12 @@ class SpoolmanagerPlugin(
 
         plate = 1
         currentJob = getattr(self._printer, "current_job", None)
-        if currentJob is not None and (origin, path) == self._getCurrentJobFileLocation():
+        currentOrigin, currentPath = self._getCurrentJobFileLocation()
+        if (
+            currentJob is not None
+            and origin == currentOrigin
+            and _isSameJobPath(currentPath, path)
+        ):
             plate = getattr(currentJob, "plate", 1)
 
         filament = self._getFilamentMetaData(origin, path, plate=plate)
@@ -3113,6 +3259,7 @@ class SpoolmanagerPlugin(
                 self.alreadyCanceled = False
                 self._printJobRunning = True
                 self._printerWasIdle = False
+                self._noteStartedFile(payload or {})
                 self._on_printJobStarted()
 
         elif Events.PRINT_PAUSED == event:
@@ -3146,6 +3293,9 @@ class SpoolmanagerPlugin(
                 else:
                     # "remote" is the file's path on the printer, as in FILE_ADDED
                     printerUploadAnalysis.onTransferFailed(payload.get("remote"))
+
+        if Events.FILE_SELECTED == event:
+            self._noteSelectedFile(payload or {})
 
         if (
             Events.FILE_SELECTED == event

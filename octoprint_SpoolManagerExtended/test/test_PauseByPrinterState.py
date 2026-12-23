@@ -41,8 +41,10 @@ class EventPlugin(FakePlugin):
     _on_printJobStarted = SpoolmanagerPlugin._on_printJobStarted
     _on_printJobFinished = SpoolmanagerPlugin._on_printJobFinished
     _notePrinterState = SpoolmanagerPlugin._notePrinterState
+    _noteStartedFile = SpoolmanagerPlugin._noteStartedFile
     _isRunningPrintJobStartedAgain = SpoolmanagerPlugin._isRunningPrintJobStartedAgain
     PRINTING_STATES = SpoolmanagerPlugin.PRINTING_STATES
+    SECOND_START_SECONDS = SpoolmanagerPlugin.SECOND_START_SECONDS
     UNKNOWN_FILE = SpoolmanagerPlugin.UNKNOWN_FILE
     _printerCompletion = SpoolmanagerPlugin._printerCompletion
     _jobEndProgress = SpoolmanagerPlugin._jobEndProgress
@@ -58,6 +60,9 @@ class EventPlugin(FakePlugin):
         self._printerWasIdle = False
         self._printerPaused = False
         self._pausedProgress = None
+        self._jobFilePath = None
+        self._jobHasPrinted = False
+        self._printerFileFilamentCache = {}
         self.alreadyCanceled = False
         self._lastSdStatusReport = (None, None)
         self.myFilamentOdometer.reset = lambda: None
