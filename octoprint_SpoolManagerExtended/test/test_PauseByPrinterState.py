@@ -1,6 +1,7 @@
 # Tests for the pause of a print as the printer's state tells it. The Bambu connector
 # sends no PRINT_PAUSED, reports a resumed print as started again, and reports no end at
-# all for a print that is canceled during a pause.
+# all for a print that is canceled during a pause. Until a print prints, it may report
+# the end of the print before as the end of the new one.
 #
 # Run with:  .venv/bin/python -m pytest
 # octoprint_SpoolManagerExtended/test/test_PauseByPrinterState.py
@@ -41,6 +42,7 @@ class EventPlugin(FakePlugin):
     _on_printJobStarted = SpoolmanagerPlugin._on_printJobStarted
     _on_printJobFinished = SpoolmanagerPlugin._on_printJobFinished
     _notePrinterState = SpoolmanagerPlugin._notePrinterState
+    _endedBeforePrinting = SpoolmanagerPlugin._endedBeforePrinting
     _noteStartedFile = SpoolmanagerPlugin._noteStartedFile
     _isRunningPrintJobStartedAgain = SpoolmanagerPlugin._isRunningPrintJobStartedAgain
     PRINTING_STATES = SpoolmanagerPlugin.PRINTING_STATES
@@ -62,6 +64,8 @@ class EventPlugin(FakePlugin):
         self._pausedProgress = None
         self._jobFilePath = None
         self._jobHasPrinted = False
+        self._printerState = None
+        self._startedOnIdlePrinter = False
         self._printerFileFilamentCache = {}
         self.alreadyCanceled = False
         self._lastSdStatusReport = (None, None)
@@ -218,6 +222,67 @@ class TestPauseByPrinterState(_ProgressBookingTestCase):
         self._fire(Events.PRINT_CANCELLED, 8, progress=55, time=0.0)
 
         self.assertEqual(self.spool.usedLength, 0.0)
+
+    def test_theEndOfThePrintBeforeIsNotBookedHoweverLateItComes(self):
+        for event, progress in (
+            (Events.PRINT_DONE, 100),
+            (Events.PRINT_CANCELLED, 60),
+            (Events.PRINT_FAILED, 60),
+        ):
+            for wait in (20, 45, 70, 599):
+                with self.subTest(event=event, wait=wait):
+                    self.setUp()
+                    self._state("OPERATIONAL")
+                    self._fire(Events.PRINT_STARTED)
+                    self._state("STARTING")
+                    self._fire(event, wait, progress=progress, time=0.0)
+                    self._state("OPERATIONAL")
+                    self.assertEqual(self.spool.usedLength, 0.0)
+
+                    self._start()
+                    self._fire(Events.PRINT_DONE, 60, progress=100, time=0.0)
+                    self.assertEqual(self.spool.usedLength, SLICED_LENGTH)
+
+    def test_aCancelWhileThePrinterPreparesBooksNothing(self):
+        # the printer's progress may still be the one of the print before
+        self._state("OPERATIONAL")
+        self._fire(Events.PRINT_STARTED)
+        self._state("STARTING")
+        self.plugin._printer.completion = 45.0
+        self._state("PAUSED", 90)
+        self._state("OPERATIONAL", 30)
+
+        self.assertEqual(self._report()["printStatus"], "canceled")
+        self.assertEqual(self.spool.usedLength, 0.0)
+
+    def test_aPrintThatMayHavePrintedIsBooked(self):
+        for name, before, wait in (
+            # the connection came back while the print was running
+            ("reconnected", ["CONNECTING"], 90),
+            # a serial or Klipper printer changes its state before it reports the start
+            ("other connectors", ["OPERATIONAL", "STARTING"], 90),
+            # a connector that never says that the printer prints
+            ("state never told", ["OPERATIONAL"], 600),
+        ):
+            with self.subTest(name):
+                self.setUp()
+                for stateId in before:
+                    self._state(stateId)
+                self._fire(Events.PRINT_STARTED)
+                self._state("STARTING")
+                self._fire(Events.PRINT_DONE, wait, progress=100, time=0.0)
+
+                self.assertEqual(self.spool.usedLength, SLICED_LENGTH)
+
+    def test_aPrintThatGoesOnAfterAPauseHasPrinted(self):
+        self._state("OPERATIONAL")
+        self._start()
+        self._state("PAUSED", 60)
+        self._fire(Events.PRINT_STARTED, 20)
+        self._state("STARTING")
+        self._fire(Events.PRINT_CANCELLED, 20, progress=45, time=0.0)
+
+        self.assertAlmostEqual(self.spool.usedLength, SLICED_LENGTH * 0.45)
 
     def test_aPauseWithoutAJobBooksNothing(self):
         self._state("PAUSED")
