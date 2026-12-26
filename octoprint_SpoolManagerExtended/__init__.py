@@ -3711,8 +3711,13 @@ class SpoolmanagerPlugin(
                 "js/SpoolManager-AddSpoolWizard.js",
                 "js/SpoolManager-ImportDialog.js",
                 "js/SpoolManager-DatabaseConnectionProblemDialog.js",
+                "js/settings_help.js",
             ],
-            css=["css/quill.snow.css", "css/SpoolManager.css"],
+            css=[
+                "css/quill.snow.css",
+                "css/SpoolManager.css",
+                "css/settings_help.css",
+            ],
         )
 
     ##~~ Softwareupdate hook

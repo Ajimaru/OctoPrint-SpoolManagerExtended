@@ -355,6 +355,7 @@ def test_the_settings_template_includes_the_shared_tab():
     pane = env.get_template("SpoolManager_mqtt_tab.jinja2").render(
         mqtt_id="spmx",
         mqtt_texts={"description": "d", "interval": "i", "discovery": "x"},
+        help=lambda text: text,
     )
     for binding in (
         "checked: enabled",

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OctoPrint-SpoolManagerExtended 2.0.0a4.dev396\n"
 "Report-Msgid-Bugs-To: i18n@octoprint.org\n"
-"POT-Creation-Date: 2026-12-26 11:36+0100\n"
+"POT-Creation-Date: 2026-12-26 12:22+0100\n"
 "PO-Revision-Date: 2026-12-05 08:35+0100\n"
 "Last-Translator: Ajimaru\n"
 "Language: de\n"
@@ -239,18 +239,18 @@ msgstr "Filament: %(weight)s"
 #: octoprint_SpoolManagerExtended/static/js/SpoolManager-EditSpoolDialog.js:3084
 #: octoprint_SpoolManagerExtended/static/js/SpoolManager-OctoScale.js:620
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_addSpoolWizard.jinja2:174
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1276
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1245
 msgid "Display name"
 msgstr "Anzeigename"
 
 #: octoprint_SpoolManagerExtended/static/js/SpoolManager-AddSpoolWizard.js:1288
 #: octoprint_SpoolManagerExtended/static/js/SpoolManager-OctoScale.js:358
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_addSpoolWizard.jinja2:187
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:405
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1262
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1301
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1329
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1551
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:393
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1231
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1270
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1298
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1486
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_tab.jinja2:183
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_tab_spoolSelection_comp.jinja2:104
 msgid "Vendor"
@@ -260,9 +260,9 @@ msgstr "Hersteller"
 #: octoprint_SpoolManagerExtended/static/js/SpoolManager-EditSpoolDialog.js:3086
 #: octoprint_SpoolManagerExtended/static/js/SpoolManager-OctoScale.js:352
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_addSpoolWizard.jinja2:233
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:399
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1261
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1300
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:387
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1230
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1269
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_tab.jinja2:129
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_tab.jinja2:156
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_tab.jinja2:301
@@ -277,7 +277,7 @@ msgstr "Material"
 #: octoprint_SpoolManagerExtended/static/js/SpoolManager-OctoScale.js:394
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_addSpoolWizard.jinja2:286
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_editSpool.jinja2:207
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1553
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1488
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_tab.jinja2:210
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_tab_spoolSelection_comp.jinja2:131
 msgid "Color"
@@ -287,7 +287,7 @@ msgstr "Farbe"
 #: octoprint_SpoolManagerExtended/static/js/SpoolManager-OctoScale.js:612
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_addSpoolWizard.jinja2:339
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_editSpool.jinja2:405
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1275
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1244
 msgid "Finish"
 msgstr "Beenden"
 
@@ -296,9 +296,9 @@ msgstr "Beenden"
 #: octoprint_SpoolManagerExtended/static/js/SpoolManager-OctoScale.js:424
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_addSpoolWizard.jinja2:359
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_editSpool.jinja2:362
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:411
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1266
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1332
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:399
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1235
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1301
 msgid "Density"
 msgstr "Dichte"
 
@@ -306,10 +306,10 @@ msgstr "Dichte"
 #: octoprint_SpoolManagerExtended/static/js/SpoolManager-EditSpoolDialog.js:167
 #: octoprint_SpoolManagerExtended/static/js/SpoolManager-OctoScale.js:410
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_addSpoolWizard.jinja2:373
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:417
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1303
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1331
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1554
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:405
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1272
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1300
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1489
 msgid "Diameter"
 msgstr "Durchmesser"
 
@@ -318,7 +318,7 @@ msgstr "Durchmesser"
 #: octoprint_SpoolManagerExtended/static/js/SpoolManager-OctoScale.js:431
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_addSpoolWizard.jinja2:400
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_editSpool.jinja2:1078
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1357
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1326
 msgid "Total weight"
 msgstr "Gesamtgewicht"
 
@@ -386,7 +386,7 @@ msgstr "Seriennummer"
 #: octoprint_SpoolManagerExtended/static/js/SpoolManager-EditSpoolDialog.js:580
 #: octoprint_SpoolManagerExtended/static/js/SpoolManager-OctoScale.js:600
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_addSpoolWizard.jinja2:701
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1273
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1242
 msgid "Batch number"
 msgstr "Chargennummer"
 
@@ -395,7 +395,7 @@ msgstr "Chargennummer"
 #: octoprint_SpoolManagerExtended/static/js/SpoolManager-OctoScale.js:606
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_addSpoolWizard.jinja2:663
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_editSpool.jinja2:798
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:489
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:477
 msgid "Purchased from"
 msgstr "Gekauft bei"
 
@@ -414,7 +414,7 @@ msgstr "Gekauft am"
 #: octoprint_SpoolManagerExtended/static/js/SpoolManager-OctoScale.js:627
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_addSpoolWizard.jinja2:679
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_editSpool.jinja2:806
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:495
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:483
 msgid "Cost"
 msgstr "Kosten"
 
@@ -616,7 +616,7 @@ msgid "The dialog shows the values from the list, which may be out of date."
 msgstr "Der Dialog zeigt die Werte aus der Liste, die veraltet sein können."
 
 #: octoprint_SpoolManagerExtended/static/js/SpoolManager-EditSpoolDialog.js:2868
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:22
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:28
 msgid "Template"
 msgstr "Template"
 
@@ -920,7 +920,7 @@ msgstr ""
 
 #: octoprint_SpoolManagerExtended/static/js/SpoolManager-OctoScale.js:404
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_addSpoolWizard.jinja2:327
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1263
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1232
 msgid "Color name"
 msgstr "Farbname"
 
@@ -1167,7 +1167,7 @@ msgid "MQTT off"
 msgstr "MQTT aus"
 
 #: octoprint_SpoolManagerExtended/static/js/SpoolManager-mqtt.js:153
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1725
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1638
 msgid "connected"
 msgstr "verbunden"
 
@@ -1446,7 +1446,7 @@ msgstr ""
 "octoprint.log."
 
 #: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1515
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1065
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1049
 msgid "Undo database migration"
 msgstr "Datenbankmigration rückgängig machen"
 
@@ -1460,7 +1460,7 @@ msgstr ""
 "jedem Fall unberührt."
 
 #: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1528
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:245
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:235
 msgid "Undo settings migration"
 msgstr "Einstellungsmigration rückgängig machen"
 
@@ -1741,7 +1741,7 @@ msgstr "„%(spool)s“ zuordnen (Tool %(tool)s)"
 #: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3050
 #: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3160
 #: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:4113
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1751
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1661
 msgid "Spool"
 msgstr "Spule"
 
@@ -2340,7 +2340,7 @@ msgstr "Diesen Wert übernehmen"
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_addSpoolWizard.jinja2:488
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_editSpool.jinja2:1121
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_editSpool.jinja2:1195
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1172
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1149
 msgid "Re-check"
 msgstr "Erneut prüfen"
 
@@ -2407,7 +2407,7 @@ msgstr ""
 "OpenSpool hat dafür kein Feld."
 
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_addSpoolWizard.jinja2:632
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1279
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1248
 msgid "TD"
 msgstr "TD"
 
@@ -2693,7 +2693,7 @@ msgid "Preview Label"
 msgstr "Etikett-Vorschau"
 
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_editSpool.jinja2:436
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:429
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:417
 msgid "Flow Rate Compensation"
 msgstr "Flussratenkompensation"
 
@@ -2727,19 +2727,19 @@ msgid "Offset Tool/Bed"
 msgstr "Offset Düse/Bett"
 
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_editSpool.jinja2:582
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:459
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:447
 msgid "Offset Enclosure"
 msgstr "Offset Gehäuse"
 
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_editSpool.jinja2:651
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_editSpool.jinja2:663
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:325
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:314
 msgid "QR Code"
 msgstr "QR Code"
 
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_editSpool.jinja2:671
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1260
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1299
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1229
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1268
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_tab.jinja2:275
 msgid "Database ID"
 msgstr "Datenbank-ID"
@@ -2850,7 +2850,7 @@ msgid "hh:mm"
 msgstr "hh:mm"
 
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_editSpool.jinja2:839
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:483
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:471
 msgid "Batchnumber"
 msgstr "Chargennummer"
 
@@ -3155,7 +3155,7 @@ msgid "Import selected"
 msgstr "Ausgewählte übernehmen"
 
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_legacyDatabase.jinja2:8
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1051
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1039
 msgid "Migrate database from SpoolManager"
 msgstr "Datenbank aus SpoolManager übernehmen"
 
@@ -3218,8 +3218,8 @@ msgid "File"
 msgstr "Datei"
 
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_legacyDatabase.jinja2:58
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:912
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1750
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:900
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1660
 msgid "Type"
 msgstr "Typ"
 
@@ -3309,23 +3309,23 @@ msgstr "Restlänge:"
 msgid "Remaining weight and length"
 msgstr "Restgewicht und -länge"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:27
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:28
 msgid "OctoPrint-MQTT:"
 msgstr "OctoPrint-MQTT:"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:33
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:34
 msgid "Broker:"
 msgstr "Broker:"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:39
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:40
 msgid "Home Assistant:"
 msgstr "Home Assistant:"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:46
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:47
 msgid "Refresh"
 msgstr "Auffrischen"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:50
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:51
 msgid ""
 "The OctoPrint-MQTT plugin is not installed or not enabled. It is needed "
 "to publish anything; the settings below are kept until then."
@@ -3334,19 +3334,19 @@ msgstr ""
 "Ohne es wird nichts gesendet; die Einstellungen unten bleiben bis dahin "
 "erhalten."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:53
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:54
 msgid "Get the plugin"
 msgstr "Plugin herunterladen"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:56
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:57
 msgid "MQTT"
 msgstr "MQTT"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:62
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:63
 msgid "Publish via MQTT"
 msgstr "Über MQTT senden"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:64
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:63
 msgid "The broker (host, login, TLS) is set in the OctoPrint-MQTT plugin."
 msgstr "Den Broker (Host, Login, TLS) stellst du im Plugin OctoPrint-MQTT ein."
 
@@ -3362,44 +3362,47 @@ msgstr "Basis-Topic"
 msgid "Append the instance name"
 msgstr "Instanznamen anhängen"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:89
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:88
 msgid "Instance name"
 msgstr "Instanzname"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:95
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:88
 msgid ""
-"Must be unique on the broker. Taken from Settings > Appearance > Title on"
-" the first start, the host name without one."
+"Taken from Settings > Appearance > Title on the first start, the host "
+"name without one."
 msgstr ""
-"Muss auf dem Broker eindeutig sein. Wird beim ersten Start aus "
-"Einstellungen > Erscheinungsbild > Titel übernommen, ohne Titel der "
-"Hostname."
+"Wird beim ersten Start aus Einstellungen > Erscheinungsbild > Titel "
+"übernommen, ohne Titel der Hostname."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:99
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:94
+msgid "Must be unique on the broker."
+msgstr "Muss auf dem Broker eindeutig sein."
+
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:98
 msgid "Active topics"
 msgstr "Aktive Topics"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:112
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:111
 msgid "Publishing"
 msgstr "Senden"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:114
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:113
 msgid "QoS"
 msgstr "QoS"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:123
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:122
 msgid "Retain"
 msgstr "Retain"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:128
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:127
 msgid "Retain state messages"
 msgstr "Zustandsmeldungen behalten (Retain)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:130
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:127
 msgid "New subscribers such as Home Assistant get the last values right away."
 msgstr "Neue Abonnenten wie Home Assistant bekommen sofort die letzten Werte."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:132
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:130
 msgid ""
 "Autodiscovery is on: without retain, Home Assistant shows the sensors as "
 "unknown after a restart until the next value comes in."
@@ -3407,27 +3410,23 @@ msgstr ""
 "Autodiscovery ist an: Ohne Retain zeigt Home Assistant die Sensoren nach "
 "einem Neustart als unbekannt, bis der nächste Wert kommt."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:138
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:136
 msgid "Minimum interval"
 msgstr "Minimales Intervall"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:150
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:147
 msgid "Home Assistant"
 msgstr "Home Assistant"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:152
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:149
 msgid "Autodiscovery"
 msgstr "Autodiscovery"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:157
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:154
 msgid "Announce as a Home Assistant device"
 msgstr "Als Home-Assistant-Gerät anmelden"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:159
-msgid "Device"
-msgstr "Gerät"
-
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:159
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:154
 msgid ""
 "Announced again when Home Assistant or the broker restarts; unavailable "
 "while OctoPrint is stopped."
@@ -3435,83 +3434,87 @@ msgstr ""
 "Wird nach einem Neustart von Home Assistant oder des Brokers erneut "
 "angemeldet; nicht verfügbar, solange OctoPrint gestoppt ist."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:164
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:156
+msgid "Device"
+msgstr "Gerät"
+
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:161
 msgid "Discovery prefix"
 msgstr "Discovery-Präfix"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:170
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:167
 msgid "Default:"
 msgstr "Standard:"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:173
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_mqtt_tab.jinja2:170
 msgid "Read-only: nothing in this plugin can be changed via MQTT."
 msgstr "Nur lesend: Über MQTT lässt sich in diesem Plugin nichts ändern."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:8
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:14
 msgid "Version"
 msgstr "Version"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:16
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1055
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:22
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1041
 msgid "General"
 msgstr "Allgemein"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:18
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:435
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:24
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:423
 msgid "Temperature"
 msgstr "Temperatur"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:20
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:26
 msgid "QR - Code"
 msgstr "QR-Code"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:24
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:30
 msgid "Export / Import"
 msgstr "Export / Import"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:26
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:32
 msgid "Storage"
 msgstr "Speicher"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:31
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:37
 msgid "Debugging"
 msgstr "Debugging"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:37
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:43
 msgid "Currency symbol"
 msgstr "Währungssymbol"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:45
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:51
 msgid "Display units"
 msgstr "Anzeigeeinheiten"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:47
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:53
 msgid "Filament length unit"
 msgstr "Einheit der Filamentlänge"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:55
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:53
 msgid "Used for the length fields in the spool edit dialog."
 msgstr "Für die Längenfelder im Spulendialog."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:59
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:64
 msgid "Weight unit"
 msgstr "Gewichtseinheit"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:66
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:64
 msgid "Used for the weight fields in the spool edit dialog."
 msgstr "Für die Gewichtsfelder im Spulendialog."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:70
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:74
 msgid "Edit dialog"
 msgstr "Bearbeitungsdialog"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:76
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:80
 msgid "Open the spool editor in <strong>Simple view</strong> by default."
 msgstr ""
 "Spulen-Editor standardmäßig in der <strong>einfachen Ansicht</strong> "
 "öffnen."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:79
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:80
 msgid ""
 "Simple view hides advanced fields (temperatures, flow rate, "
 "QR/serial/batch, dates, purchase &amp; cost). The per-browser toggle in "
@@ -3521,31 +3524,31 @@ msgstr ""
 "Flussrate, QR/Serie/Charge, Daten, Kauf &amp; Kosten). Der Schalter im "
 "Editor (je Browser) hat Vorrang vor dieser Vorgabe."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:84
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:85
 msgid "Notifications"
 msgstr "Benachrichtigungen"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:90
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:91
 msgid "Reminder for verifying the selected spool."
 msgstr "Erinnerung, die ausgewählte Spule zu prüfen."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:99
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:100
 msgid "Warn, if no spool is selected."
 msgstr "Warnen, wenn keine Spule ausgewählt ist."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:108
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:109
 msgid "Warn, if filament is not enough for print job"
 msgstr "Warnen, wenn das Filament für den Druckauftrag nicht reicht"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:110
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:111
 msgid "Hint: It is only working, if the spool contains values for these fields:"
 msgstr "Hinweis: Funktioniert nur, wenn die Spule Werte in diesen Feldern hat:"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:117
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:118
 msgid "Performance"
 msgstr "Leistung"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:123
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:124
 msgid ""
 "Lazy load spool selector data (spool list is fetched on first \"select "
 "spool\" dialog open instead of on page load)."
@@ -3554,7 +3557,7 @@ msgstr ""
 "ersten Öffnen des Dialogs „Spule wählen“ geholt statt beim Laden der "
 "Seite)."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:128
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:129
 msgid ""
 "Lazy load spool table (table is fetched on first SpoolManager tab open "
 "instead of on page load)."
@@ -3562,7 +3565,7 @@ msgstr ""
 "Spulentabelle erst bei Bedarf laden (die Tabelle wird beim ersten Öffnen "
 "des SpoolManager-Tabs geholt statt beim Laden der Seite)."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:130
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:131
 msgid ""
 "Reduces load on less powerful machines / large databases. A page reload "
 "is required after changing these options."
@@ -3570,56 +3573,56 @@ msgstr ""
 "Entlastet schwächere Rechner bzw. große Datenbanken. Nach einer Änderung "
 "dieser Optionen muss die Seite neu geladen werden."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:135
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:136
 msgid "Remaining check"
 msgstr "Restmengenprüfung"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:137
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:138
 msgid "Enter safety buffer (e.g. PTFE Tube length)"
 msgstr "Sicherheitspuffer eingeben (z. B. Länge des PTFE-Schlauchs)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:199
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:138
+msgid ""
+"Added to the filament a print needs when the plugin checks whether enough"
+" is left on the spool."
+msgstr ""
+"Wird zum Filamentbedarf eines Drucks addiert, wenn das Plugin prüft, ob "
+"auf der Spule noch genug ist."
+
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:200
 msgid "TD field"
 msgstr "TD-Feld"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:205
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:206
 msgid "Show the TD field in the spool dialog"
 msgstr "TD-Feld im Spulendialog anzeigen"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:209
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:206
 msgid ""
 "TD (transmission distance) is how far light travels through the filament "
-"before it turns opaque - used by HueForge and OrcaSlicer to plan color "
-"layers. Measuring it needs a printed test swatch, so the field stays "
-"hidden unless you work with it."
+"before it turns opaque; HueForge and OrcaSlicer plan color layers with "
+"it. Measuring it needs a printed test swatch. Values from vendor RFID "
+"tags are stored even while the field is hidden."
 msgstr ""
 "TD (Transmission Distance) gibt an, wie weit Licht durch das Filament "
-"dringt, bevor es deckend wird — HueForge und OrcaSlicer planen damit "
-"Farbschichten. Zum Messen braucht es ein gedrucktes Testmuster, deshalb "
-"bleibt das Feld ausgeblendet, solange du nicht damit arbeitest."
+"dringt, bevor es deckend wird; HueForge und OrcaSlicer planen damit "
+"Farbschichten. Zum Messen braucht es ein gedrucktes Testmuster. Werte aus"
+" RFID-Tags der Hersteller werden auch bei ausgeblendetem Feld "
+"gespeichert."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:211
-msgid ""
-"The value is still read from vendor RFID tags and stored either way; this"
-" only controls whether the field is shown for manual editing."
-msgstr ""
-"Der Wert wird trotzdem aus RFID-Tags der Hersteller gelesen und "
-"gespeichert; hier geht es nur darum, ob das Feld zur manuellen "
-"Bearbeitung angezeigt wird."
-
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:220
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:214
 msgid "Migrate SpoolManager settings"
 msgstr "SpoolManager-Einstellungen übernehmen"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:225
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:219
 msgid "Migrate settings"
 msgstr "Einstellungen übernehmen"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:229
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:223
 msgid "The previous installation has no settings of its own."
 msgstr "Die frühere Installation hat keine eigenen Einstellungen."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:233
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:225
 msgid ""
 "Takes over the plugin settings of a previous SpoolManager installation - "
 "units and currency, temperature offsets, QR code, database connection, "
@@ -3631,7 +3634,7 @@ msgstr ""
 "Datenbankverbindung und die übrigen Optionen dieser Tabs. Zuerst öffnet "
 "sich ein Vergleich, in dem du Feld für Feld wählst, was übernommen wird."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:235
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:227
 msgid ""
 "Spools are not affected: the database is migrated separately under "
 "Storage."
@@ -3639,15 +3642,15 @@ msgstr ""
 "Spulen sind davon nicht betroffen: Die Datenbank wird separat unter "
 "Speicher übernommen."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:247
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:236
 msgid "Restores the settings it overwrote."
 msgstr "Stellt die überschriebenen Einstellungen wieder her."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:256
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:245
 msgid "Temperature Offsets"
 msgstr "Temperatur-Offsets"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:258
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:247
 msgid ""
 "Setting these will replace the current offset value on the temperature "
 "tab with the value set in the temperature field of the selected spool."
@@ -3655,19 +3658,19 @@ msgstr ""
 "Damit wird der aktuelle Offset im Tab Temperatur durch den Wert aus dem "
 "Temperaturfeld der ausgewählten Spule ersetzt."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:266
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:255
 msgid "Update Tool Offset with the spool Tool Temperature value"
 msgstr "Düsen-Offset mit der Düsentemperatur der Spule aktualisieren"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:271
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:260
 msgid "Update Bed Offset with the spool Bed Temperature value"
 msgstr "Bett-Offset mit der Betttemperatur der Spule aktualisieren"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:276
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:265
 msgid "Update Enclosure Offset with the spool Enclosure Temperature value"
 msgstr "Gehäuse-Offset mit der Gehäusetemperatur der Spule aktualisieren"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:278
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:267
 msgid ""
 "HINT: You will need to reselect a spool or reconnect the printer for "
 "changes from this page to take effect."
@@ -3675,11 +3678,11 @@ msgstr ""
 "HINWEIS: Damit Änderungen hier wirksam werden, musst du eine Spule neu "
 "auswählen oder den Drucker neu verbinden."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:284
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:273
 msgid "Note for Bambu Connector users"
 msgstr "Hinweis für Nutzer des Bambu Connectors"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:285
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:274
 msgid ""
 "Temperature offsets are <b>not</b> transferred to the printer when using "
 "the Bambu connector. Prints run from printer storage and use the "
@@ -3689,27 +3692,27 @@ msgstr ""
 "Drucker übertragen. Drucke laufen aus dem Druckerspeicher und nutzen nur "
 "die Temperaturen aus der geslicten Datei."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:297
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:286
 msgid "Show generated QR-Code in Spool-Dialog."
 msgstr "Erzeugten QR-Code im Spulendialog anzeigen."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:302
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:291
 msgid "Fill color"
 msgstr "Füllfarbe"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:310
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:299
 msgid "Background color"
 msgstr "Hintergrundfarbe"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:317
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:306
 msgid "Reload Image"
 msgstr "Bild neu laden"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:335
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:324
 msgid "Label size (print)"
 msgstr "Etikettengröße (Druck)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:354
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:324
 msgid ""
 "Page size (width × height) used when printing the label via \"Preview "
 "Label\". Default 89 × 36 mm (Dymo 99012 address label)."
@@ -3717,93 +3720,101 @@ msgstr ""
 "Seitengröße (Breite × Höhe) beim Drucken des Etiketts über „Etikett-"
 "Vorschau“. Standard 89 × 36 mm (Dymo-99012-Adressetikett)."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:363
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:351
 msgid "Use URL prefix for QR-Code URL"
 msgstr "URL-Präfix für die QR-Code-URL verwenden"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:385
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:351
+msgid ""
+"The QR code opens OctoPrint under this address instead of the one the "
+"page was loaded from."
+msgstr ""
+"Der QR-Code öffnet OctoPrint unter dieser Adresse statt unter der, von "
+"der die Seite geladen wurde."
+
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:373
 msgid "Which fields should be copied when creating a new spool from a template?"
 msgstr ""
 "Welche Felder sollen beim Anlegen einer neuen Spule aus einer Vorlage "
 "kopiert werden?"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:393
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:381
 msgid "Display Name"
 msgstr "Anzeigename"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:423
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:411
 msgid "Diameter Tolerance"
 msgstr "Durchmessertoleranz"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:441
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:429
 msgid "Bed Temperature"
 msgstr "Betttemperatur"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:447
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:435
 msgid "Enclosure Temperature"
 msgstr "Gehäusetemperatur"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:453
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:441
 msgid "Offset Temperature"
 msgstr "Offset Temperatur"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:465
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:453
 msgid "Total Weight"
 msgstr "Gesamtgewicht"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:471
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:459
 msgid "Total Length"
 msgstr "Gesamtlänge"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:477
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:465
 msgid "Serialnumber"
 msgstr "Seriennummer"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:501
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:489
 msgid "Notes"
 msgstr "Hinweise"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:514
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:502
 msgid "Database in Use:"
 msgstr "Verwendete Datenbank:"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:515
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:503
 msgid ""
 "Importing and exporting of SpoolManager data will be done against this "
 "database instance."
 msgstr "Import und Export der SpoolManager-Daten laufen gegen diese Datenbank."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:519
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:507
 msgid "Export"
 msgstr "Export"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:522
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:510
 msgid "<b>SpoolManager Database</b>: Export all data as"
 msgstr "<b>SpoolManager-Datenbank</b>: Alle Daten exportieren als"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:525
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:528
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:561
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:513
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:516
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:549
 msgid "CSV file"
 msgstr "CSV-Datei"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:535
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:523
 msgid "<b>Local SQLite Database</b>: Export the full database as"
 msgstr "<b>Lokale SQLite-Datenbank</b>: Ganze Datenbank exportieren als"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:539
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:527
 msgid "Database file (.db)"
 msgstr "Datenbankdatei (.db)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:546
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:534
 msgid "<b>External MySQL Database</b>: Export the full database as"
 msgstr "<b>Externe MySQL-Datenbank</b>: Ganze Datenbank exportieren als"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:549
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:537
 msgid "SQL dump (.sql)"
 msgstr "SQL-Dump (.sql)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:552
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:540
 msgid ""
 "The .sql dump works on the <b>saved</b> connection settings (MySQL only)."
 " Save the storage settings first."
@@ -3811,15 +3822,15 @@ msgstr ""
 "Der .sql-Dump nutzt die <b>gespeicherten</b> Verbindungseinstellungen "
 "(nur MySQL). Speichere zuerst die Speicher-Einstellungen."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:559
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:547
 msgid "<b>Legacy: Filament Manager Database</b>: Export all data as"
 msgstr "<b>Alt: Datenbank von Filament Manager</b>: Alle Daten exportieren als"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:567
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:555
 msgid "Import"
 msgstr "Import"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:570
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:558
 msgid ""
 "A safety backup of the current database is automatically created and "
 "downloaded <b>before</b> every import (append and replace). If the backup"
@@ -3829,7 +3840,7 @@ msgstr ""
 "Sicherheits-Backup der aktuellen Datenbank erstellt und heruntergeladen. "
 "Schlägt das Backup fehl, wird der Import abgebrochen."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:575
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:563
 msgid ""
 "Take note that import functionality is disabled while your printer is "
 "printing or paused."
@@ -3837,15 +3848,15 @@ msgstr ""
 "Beachte: Der Import ist gesperrt, solange dein Drucker druckt oder "
 "pausiert ist."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:578
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:566
 msgid "CSV Import"
 msgstr "CSV-Import"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:583
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:571
 msgid "Import a CSV-File to the SpoolManager database."
 msgstr "Eine CSV-Datei in die SpoolManager-Datenbank importieren."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:593
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:581
 msgid ""
 "Replace <span data-bind=\"text: databaseInUse().toLowerCase()\"></span> "
 "database"
@@ -3853,7 +3864,7 @@ msgstr ""
 "Datenbank (<span data-bind=\"text: "
 "databaseInUse().toLowerCase()\"></span>) ersetzen"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:600
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:588
 msgid ""
 "Append to <span data-bind=\"text: databaseInUse().toLowerCase()\"></span>"
 " database"
@@ -3861,22 +3872,22 @@ msgstr ""
 "An Datenbank (<span data-bind=\"text: "
 "databaseInUse().toLowerCase()\"></span>) anhängen"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:607
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:658
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:715
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:595
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:646
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:703
 msgid "Browse..."
 msgstr "Durchsuchen..."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:621
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:728
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:609
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:716
 msgid "Upload & import"
 msgstr "Hochladen und importieren"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:630
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:618
 msgid "Database File Restore (.db)"
 msgstr "Datenbankdatei wiederherstellen (.db)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:635
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:623
 msgid ""
 "Restore the local SQLite database from a <b>.db</b> file. Replace swaps "
 "the whole database file; append inserts the spools from the file."
@@ -3885,23 +3896,23 @@ msgstr ""
 "Ersetzen tauscht die ganze Datenbankdatei; Anhängen fügt die Spulen aus "
 "der Datei ein."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:645
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:633
 msgid "Replace local database"
 msgstr "Lokale Datenbank ersetzen"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:652
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:640
 msgid "Append spools to local database"
 msgstr "Spulen an lokale Datenbank anhängen"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:671
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:659
 msgid "Upload & restore"
 msgstr "Hochladen & wiederherstellen"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:687
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:675
 msgid "SQL-Dump Import"
 msgstr "SQL-Dump-Import"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:692
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:680
 msgid ""
 "Import a full <b>.sql</b> dump into the external MySQL database. Works on"
 " the <b>saved</b> connection settings."
@@ -3909,21 +3920,21 @@ msgstr ""
 "Einen vollständigen <b>.sql</b>-Dump in die externe MySQL-Datenbank "
 "importieren. Nutzt die <b>gespeicherten</b> Verbindungseinstellungen."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:702
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:690
 msgid "Replace external database"
 msgstr "Externe Datenbank ersetzen"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:709
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:697
 msgid "Append spools to external database"
 msgstr "Spulen an externe Datenbank anhängen"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:751
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:739
 msgid "The CSV data will be added into or totally replace the current database."
 msgstr ""
 "Die CSV-Daten werden zur aktuellen Datenbank hinzugefügt oder ersetzen "
 "sie vollständig."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:754
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:742
 msgid ""
 "HINT: Before importing, a backup file of the database will be "
 "automatically created. See Storage tab for more details."
@@ -3931,23 +3942,23 @@ msgstr ""
 "HINWEIS: Vor dem Import wird automatisch ein Backup der Datenbank "
 "angelegt. Mehr dazu im Tab Speicher."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:758
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:746
 msgid "Format:"
 msgstr "Format:"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:760
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:748
 msgid "CSV-Delimiter is a comma"
 msgstr "Das CSV-Trennzeichen ist ein Komma"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:761
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:749
 msgid "You need a header row and value rows"
 msgstr "Du brauchst eine Kopfzeile und Wertezeilen"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:762
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:750
 msgid "The order of the columns doesn't matter"
 msgstr "Die Reihenfolge der Spalten spielt keine Rolle"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:763
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:751
 msgid ""
 "Use allowed header names for importing values (see below). Other column "
 "names will be skipped"
@@ -3955,15 +3966,15 @@ msgstr ""
 "Verwende die erlaubten Spaltennamen (siehe unten). Andere Spalten werden "
 "übersprungen"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:765
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:753
 msgid "Mandatory column names:"
 msgstr "Pflichtspalten:"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:770
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:758
 msgid "Other column names:"
 msgstr "Weitere Spalten:"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:780
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:768
 #, python-brace-format
 msgid ""
 "Download a <a target=\"_newTab\" href=\"#\" data-bind=\"attr: {href: "
@@ -3974,98 +3985,98 @@ msgstr ""
 "$root.apiClient.getSampleCSVUrl()}\">Beispiel-CSV</a> mit allen Spalten "
 "herunter"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:805
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:793
 msgid "Local SQLite3 Database"
 msgstr "Lokale SQLite3-Datenbank"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:811
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:799
 msgid "Use local SqLite3 database"
 msgstr "Lokale SQLite3-Datenbank verwenden"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:817
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:904
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:805
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:892
 msgid "Spool Count -"
 msgstr "Anzahl Spulen -"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:818
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:905
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:806
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:893
 msgid "Schema Version -"
 msgstr "Schemaversion -"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:819
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:906
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:807
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:894
 msgid "Plugin Version -"
 msgstr "Plugin-Version -"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:824
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:812
 msgid "Database file location"
 msgstr "Speicherort der Datenbankdatei"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:836
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:824
 msgid "Database Backupname"
 msgstr "Name des Datenbank-Backups"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:845
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:847
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:962
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:964
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:833
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:835
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:950
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:952
 msgid "Test Connection"
 msgstr "Verbindung testen"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:849
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:966
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:837
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:954
 msgid "ReCreate Database"
 msgstr "Datenbank neu anlegen"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:856
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:844
 msgid "Download Database"
 msgstr "Datenbank herunterladen"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:868
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1000
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:856
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:988
 msgid "Database connection successful"
 msgstr "Datenbankverbindung erfolgreich"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:888
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:876
 msgid "External Database"
 msgstr "Externe Datenbank"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:894
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:882
 msgid "Use external database"
 msgstr "Externe Datenbank verwenden"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:897
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:885
 msgid ""
 "When using an external database, you will be responsible for performing "
 "your own backups"
 msgstr "Bei einer externen Datenbank bist du selbst für die Backups verantwortlich"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:922
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:910
 msgid "Host"
 msgstr "Host"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:929
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:917
 msgid "Port"
 msgstr "Port"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:936
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:924
 msgid "Database Name"
 msgstr "Datenbankname"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:944
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:932
 msgid "User"
 msgstr "Nutzer"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:951
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:939
 msgid "Password"
 msgstr "Passwort"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:972
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:974
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:960
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:962
 msgid "Copy Spools from Internal DB"
 msgstr "Spulen aus interner DB kopieren"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1010
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:998
 msgid ""
 "The database scheme doesn't match the required scheme version. Please "
 "perform an upgrade!"
@@ -4073,19 +4084,19 @@ msgstr ""
 "Das Datenbankschema entspricht nicht der benötigten Version. Bitte führe "
 "ein Upgrade aus!"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1015
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1003
 msgid "Upgrade database scheme"
 msgstr "Datenbankschema aktualisieren"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1018
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1006
 msgid "A SQL dump backup is downloaded first."
 msgstr "Zuerst wird ein SQL-Dump als Backup heruntergeladen."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1019
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1007
 msgid "A backup of the database file is downloaded."
 msgstr "Ein Backup der Datenbankdatei wird heruntergeladen."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1026
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1014
 msgid ""
 "The selected database's scheme is older than the plugin's. Only the "
 "database in use can be upgraded: save the settings first, then upgrade it"
@@ -4095,11 +4106,11 @@ msgstr ""
 " verwendete Datenbank lässt sich aktualisieren: Speichere zuerst die "
 "Einstellungen und aktualisiere sie dann hier."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1046
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1034
 msgid "Data from a previous SpoolManager installation was found."
 msgstr "Es wurden Daten einer früheren SpoolManager-Installation gefunden."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1055
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1041
 msgid ""
 "Opens a dialog first - nothing is copied until you confirm there. Files "
 "are copied, so the old installation is left untouched. Settings are "
@@ -4109,15 +4120,15 @@ msgstr ""
 "dort. Die Dateien werden kopiert, die alte Installation bleibt unberührt."
 " Einstellungen werden separat übernommen unter"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1067
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1050
 msgid "Puts back the files it replaced."
 msgstr "Legt die ersetzten Dateien zurück."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1087
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1070
 msgid "The selected spool per tool: name, material, color and remaining weight."
 msgstr "Die ausgewählte Spule je Tool: Name, Material, Farbe und Restgewicht."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1088
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1071
 msgid ""
 "0 sends every change at once. With many weight readings, from a scale for"
 " example, only the latest value per tool goes out, at most once per "
@@ -4127,15 +4138,15 @@ msgstr ""
 "Waage, geht je Tool nur der neueste Wert raus, höchstens einmal pro "
 "Intervall."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1089
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1072
 msgid "with spool, material, color and remaining weight per tool."
 msgstr "mit Spule, Material, Farbe und Restgewicht je Tool."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1103
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1086
 msgid "Use an OctoScale device"
 msgstr "Ein OctoScale-Gerät verwenden"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1106
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1086
 msgid ""
 "OctoScale is a WiFi scale with an NFC reader. When enabled, the spool "
 "dialog and the Add Spool Wizard can read the weight directly from the "
@@ -4145,15 +4156,11 @@ msgstr ""
 "Spulendialog und Assistent das Gewicht direkt von der Waage lesen und die"
 " Spulen-ID auf einen NFC-Tag schreiben."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1112
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1092
 msgid "Address"
 msgstr "Adresse"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1116
-msgid "IP address or hostname"
-msgstr "IP-Adresse oder Hostname"
-
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1119
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1092
 msgid ""
 "IP address of the device, e.g. 192.168.0.50 - \"http://\" is added "
 "automatically. Prefer the IP address over a .local name: resolving mDNS "
@@ -4163,28 +4170,32 @@ msgstr ""
 "ergänzt. Nimm lieber die IP-Adresse als einen .local-Namen: Die mDNS-"
 "Auflösung kann jede Anfrage um mehrere Sekunden verzögern."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1129
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1721
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1096
+msgid "IP address or hostname"
+msgstr "IP-Adresse oder Hostname"
+
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1106
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1634
 msgid "Test connection"
 msgstr "Verbindung testen"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1134
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1111
 msgid "Connected"
 msgstr "Verbunden"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1147
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1124
 msgid "OctoScale firmware is too old"
 msgstr "OctoScale-Firmware ist zu alt"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1149
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1126
 msgid "The device reports"
 msgstr "Das Gerät meldet"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1151
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1128
 msgid "but this plugin requires"
 msgstr "aber dieses Plugin benötigt"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1153
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1130
 msgid ""
 "or newer. Weighing, tare and NFC tag reading and writing stay disabled "
 "until the device firmware is updated."
@@ -4192,11 +4203,11 @@ msgstr ""
 "oder neuer. Wiegen, Tarieren sowie Lesen und Schreiben von NFC-Tags "
 "bleiben gesperrt, bis die Gerätefirmware aktualisiert ist."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1159
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1136
 msgid "Re-check firmware"
 msgstr "Firmware erneut prüfen"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1170
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1147
 msgid ""
 "Firmware not checked yet - the device did not answer. It is not blocked; "
 "this only means its version is unknown."
@@ -4204,11 +4215,11 @@ msgstr ""
 "Firmware noch nicht geprüft — das Gerät hat nicht geantwortet. Es ist "
 "nicht gesperrt; nur seine Version ist unbekannt."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1178
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1155
 msgid "NFC tag format (writing)"
 msgstr "NFC-Tag-Format (Schreiben)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1182
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1157
 msgid ""
 "Applies to tags SpoolManager writes. Reading manufacturer tags is a "
 "separate feature - see \"Read vendor RFID tags\" below."
@@ -4216,7 +4227,7 @@ msgstr ""
 "Gilt für Tags, die SpoolManager schreibt. Das Lesen von Hersteller-Tags "
 "ist eine eigene Funktion — siehe „Hersteller-RFID-Tags lesen“ unten."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1184
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1159
 msgid ""
 "Chosen by tag type: Mifare Classic 1K always gets Extended, unknown tags "
 "the database id only. For NFC-V and NTAG213/215/216 you pick the format "
@@ -4226,67 +4237,61 @@ msgstr ""
 "unbekannte Tags nur die Datenbank-ID. Für NFC-V und NTAG213/215/216 "
 "wählst du das Format weiter unten selbst."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1192
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1165
 msgid "Tag"
 msgstr "Tag"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1193
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1256
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1390
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1409
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1166
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1225
 msgid "Extended"
 msgstr "Extended"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1194
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1295
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1392
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1411
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1493
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1167
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1264
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1428
 msgid "OpenSpool"
 msgstr "OpenSpool"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1195
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1351
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1413
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1513
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1168
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1320
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1448
 msgid "TigerTag"
 msgstr "TigerTag"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1196
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1324
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1394
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1169
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1293
 msgid "OpenPrintTag"
 msgstr "OpenPrintTag"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1201
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1174
 msgid "Mifare Classic 1K"
 msgstr "Mifare Classic 1K"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1202
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1209
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1210
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1223
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1230
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1231
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1233
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1175
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1182
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1183
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1196
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1203
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1204
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1206
 msgid "everything"
 msgstr "alles"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1203
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1204
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1205
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1212
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1219
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1535
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1176
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1177
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1178
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1185
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1192
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1470
 msgid "not supported"
 msgstr "nicht unterstützt"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1208
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1181
 msgid "NTAG215 / NTAG216"
 msgstr "NTAG215 / NTAG216"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1211
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1218
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1184
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1191
 msgid ""
 "material, brand, aspect, diameter, 1-3 colors, weight, remaining weight, "
 "name, temperatures, TD - no database id"
@@ -4294,116 +4299,99 @@ msgstr ""
 "Material, Marke, Aspekt, Durchmesser, 1–3 Farben, Gewicht, Restgewicht, "
 "Name, Temperaturen, TD — keine Datenbank-ID"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1215
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1188
 msgid "NTAG213"
 msgstr "NTAG213"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1216
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1226
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1189
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1199
 msgid "write fails (tag too small)"
 msgstr "Schreiben schlägt fehl (Tag zu klein)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1217
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1190
 msgid "first color only, no temperatures, no diameter"
 msgstr "nur erste Farbe, keine Temperaturen, kein Durchmesser"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1222
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1195
 msgid "NFC-V, small (SLI-X, 112 B)"
 msgstr "NFC-V, klein (SLI-X, 112 B)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1224
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1197
 msgid "ID + material only"
 msgstr "nur ID + Material"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1225
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1232
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1198
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1205
 msgid "not supported (NTAG only)"
 msgstr "nicht unterstützt (nur NTAG)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1229
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1202
 msgid "NFC-V, large (SLIX2, ST25DV, 316 B+)"
 msgstr "NFC-V, groß (SLIX2, ST25DV, 316 B+)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1239
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1210
 msgid ""
-"\"Everything\" means every field that format defines - OpenSpool has no "
-"field for color name, density or spool/used weight, so those are never "
-"written whatever the tag size. On small NFC-V tags, prefer Extended. "
-"Extended supports 1-3 colors plus transparent/rainbow, OpenSpool 1-3 "
-"opaque colors (OctoScale firmware before v0.0.7 writes only the first); "
-"TigerTag 1-3 colors plus transparent (as color alpha) and rainbow (as "
-"aspect), OpenPrintTag always a single opaque color. TigerTag keeps up to "
-"28 bytes of the display name; its colors 2-3, transparent/rainbow, TD, "
-"remaining weight and name need OctoScale firmware v0.0.7+, older firmware"
-" leaves them out."
+"\"Everything\" means every field that format defines, listed below. On "
+"small NFC-V tags, prefer Extended."
 msgstr ""
-"„Alles“ heißt jedes Feld, das das Format kennt — OpenSpool hat kein Feld "
-"für Farbname, Dichte oder Spulen-/Verbrauchsgewicht, die werden also "
-"unabhängig von der Tag-Größe nie geschrieben. Auf kleinen NFC-V-Tags ist "
-"Extended die bessere Wahl. Extended kann 1–3 Farben plus "
-"transparent/Regenbogen, OpenSpool 1–3 deckende Farben (OctoScale-Firmware"
-" vor v0.0.7 schreibt nur die erste); TigerTag 1–3 Farben plus transparent"
-" (als Farb-Alpha) und Regenbogen (als Aspekt), OpenPrintTag immer eine "
-"einzelne deckende Farbe. TigerTag speichert bis zu 28 Byte des "
-"Anzeigenamens; seine Farben 2–3, transparent/Regenbogen, TD, Restgewicht "
-"und Name brauchen OctoScale-Firmware v0.0.7+, ältere Firmware lässt sie "
-"weg."
+"„Alles“ heißt jedes Feld, das das Format kennt, siehe Liste unten. Auf "
+"kleinen NFC-V-Tags ist Extended die bessere Wahl."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1247
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1216
 msgid "What each format actually writes"
 msgstr "Was jedes Format tatsächlich schreibt"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1258
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1227
 msgid "Mifare Classic 1K, NFC-V & NTAG215/216, OctoScale-specific"
 msgstr "Mifare Classic 1K, NFC-V & NTAG215/216, OctoScale-spezifisch"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1264
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1233
 msgid "Color(s): 1-3, plus transparent and rainbow"
 msgstr "Farbe(n): 1–3, plus transparent und Regenbogen"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1265
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1234
 msgid "Diameter (+ tolerance)"
 msgstr "Durchmesser (+ Toleranz)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1267
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1236
 msgid "Total / spool / used weight / remaining weight"
 msgstr "Gesamt-/Spulen-/Verbrauchs-/Restgewicht"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1268
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1237
 msgid "Total / used length"
 msgstr "Gesamt-/Verbrauchslänge"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1269
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1238
 msgid "Nozzle temp (target + min/max + offset)"
 msgstr "Düsentemp. (Soll + min./max. + Offset)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1270
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1239
 msgid "Bed temp (target + min/max + offset)"
 msgstr "Betttemp. (Soll + min./max. + Offset)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1271
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1240
 msgid "Enclosure temp (target + offset)"
 msgstr "Gehäusetemp. (Soll + Offset)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1272
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1241
 msgid "Serial / barcode"
 msgstr "Seriennummer / Barcode"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1274
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1243
 msgid "Purchased from / on, cost"
 msgstr "Gekauft bei / am, Kosten"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1277
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1246
 msgid "First / last use date"
 msgstr "Datum erste / letzte Verwendung"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1278
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1336
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1362
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1247
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1305
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1331
 msgid "Drying temp / time"
 msgstr "Trocknungstemp. / -dauer"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1285
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1254
 msgid ""
 "Up to 3 colors, an independent transparent flag, and a rainbow flag - "
 "matches the colors/transparent/rainbow options in the color picker. A "
@@ -4416,7 +4404,7 @@ msgstr ""
 "8-stelliger (mit Alpha-Byte) wird akzeptiert, auf keinem Tag aber das "
 "Alpha gespeichert, nur RGB."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1291
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1260
 msgid ""
 "Drying temp / time and TD need OctoScale firmware new enough to write "
 "Extended v5 (Mifare Classic), v3 (NTAG) or v4 (NFC-V). Tags written by "
@@ -4428,52 +4416,52 @@ msgstr ""
 "älterer Firmware geschriebenen Tags fehlen diese drei Felder einfach — "
 "sie werden leer gelesen, nie als 0."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1297
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1266
 msgid "NDEF/JSON, NTAG & NFC-V, phone-readable"
 msgstr "NDEF/JSON, NTAG & NFC-V, mit dem Handy lesbar"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1302
-msgid "1-3 colors (hex, opaque)"
-msgstr "1–3 Farben (Hex, deckend)"
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1271
+msgid "1-3 colors (hex, opaque) - only the first with firmware before v0.0.7"
+msgstr "1–3 Farben (Hex, deckend) — mit Firmware vor v0.0.7 nur die erste"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1304
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1273
 msgid "Nozzle / bed temp (min/max)"
 msgstr "Düsen-/Betttemp. (min./max.)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1305
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1274
 msgid "Transparent / rainbow - not written"
 msgstr "Transparent / Regenbogen — wird nicht geschrieben"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1306
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1339
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1275
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1308
 msgid "Color name - not written"
 msgstr "Farbname — wird nicht geschrieben"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1307
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1276
 msgid "Density - not written"
 msgstr "Dichte — wird nicht geschrieben"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1308
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1277
 msgid "Spool / used weight - not written"
 msgstr "Spulen-/Verbrauchsgewicht — wird nicht geschrieben"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1309
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1278
 msgid "Nozzle / bed target temp - not written"
 msgstr "Düsen-/Bett-Solltemp. — wird nicht geschrieben"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1310
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1279
 msgid "Enclosure temp - not written"
 msgstr "Gehäusetemp. — wird nicht geschrieben"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1311
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1280
 msgid "Drying temp / time - not written"
 msgstr "Trocknungstemp./-dauer — wird nicht geschrieben"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1312
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1281
 msgid "TD - not written"
 msgstr "TD — wird nicht geschrieben"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1318
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1287
 msgid ""
 "These have no equivalent in the OpenSpool specification - true for every "
 "tag size."
@@ -4481,50 +4469,50 @@ msgstr ""
 "Dafür gibt es in der OpenSpool-Spezifikation kein Gegenstück — bei jeder "
 "Tag-Größe."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1326
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1295
 msgid "CBOR/NDEF, NFC-V only, vendor-neutral spec"
 msgstr "CBOR/NDEF, nur NFC-V, herstellerneutrale Spezifikation"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1328
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1297
 msgid "Material (name + class + type)"
 msgstr "Material (Name + Klasse + Typ)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1330
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1299
 msgid "Color (RGB)"
 msgstr "Farbe (RGB)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1333
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1302
 msgid "Full / empty weight"
 msgstr "Voll-/Leergewicht"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1334
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1303
 msgid "Print temp (min/max + preheat)"
 msgstr "Drucktemp. (min./max. + Vorheizen)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1335
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1361
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1557
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1304
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1330
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1492
 msgid "Bed temp (min/max)"
 msgstr "Betttemp. (min./max.)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1337
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1306
 msgid "TD (transmission distance)"
 msgstr "TD (Transmission Distance)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1338
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1364
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1307
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1333
 msgid "Database ID - not written"
 msgstr "Datenbank-ID — wird nicht geschrieben"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1340
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1309
 msgid "Used weight - not written"
 msgstr "Verbrauchsgewicht — wird nicht geschrieben"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1341
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1310
 msgid "Batch number, serial, purchase date - not written"
 msgstr "Chargennummer, Seriennummer, Kaufdatum — werden nicht geschrieben"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1347
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1316
 msgid ""
 "The spec has no database id field - a scanned tag is matched by its own "
 "UID instead."
@@ -4532,13 +4520,13 @@ msgstr ""
 "Die Spezifikation hat kein Feld für die Datenbank-ID — ein gescannter Tag"
 " wird stattdessen über seine eigene UID zugeordnet."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1353
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1322
 msgid "Raw page layout, NTAG213/215/216, open spec (unsigned/Standard only)"
 msgstr ""
 "Rohes Seitenlayout, NTAG213/215/216, offene Spezifikation (nur "
 "unsigniert/Standard)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1355
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1324
 msgid ""
 "Material, brand, aspect (from the finish), diameter, weight unit "
 "(TigerTag's own numeric ids)"
@@ -4546,11 +4534,11 @@ msgstr ""
 "Material, Marke, Aspekt (aus der Oberfläche), Durchmesser, "
 "Gewichtseinheit (TigerTags eigene numerische IDs)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1356
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1325
 msgid "Colors 1-3 (RGB) - colors 2-3 with firmware v0.0.7+"
 msgstr "Farben 1–3 (RGB) — Farben 2–3 ab Firmware v0.0.7"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1358
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1327
 msgid ""
 "Remaining weight - updated when the spool is weighed on the OctoScale "
 "with its tag on the reader (firmware v0.0.7+)"
@@ -4558,24 +4546,24 @@ msgstr ""
 "Restgewicht — aktualisiert, wenn die Spule mit ihrem Tag auf dem "
 "Lesegerät auf der OctoScale gewogen wird (ab Firmware v0.0.7)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1359
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1328
 msgid "Display name, up to 28 bytes (firmware v0.0.7+)"
 msgstr "Anzeigename, bis zu 28 Byte (ab Firmware v0.0.7)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1360
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1556
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1329
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1491
 msgid "Nozzle temp (min/max)"
 msgstr "Düsentemp. (min./max.)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1363
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1332
 msgid "TD (firmware v0.0.7+)"
 msgstr "TD (ab Firmware v0.0.7)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1365
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1334
 msgid "Color name, density, used weight - not written"
 msgstr "Farbname, Dichte, Verbrauchsgewicht — werden nicht geschrieben"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1366
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1335
 msgid ""
 "Transparent (color alpha 128) / rainbow (aspect \"Rainbow\") (firmware "
 "v0.0.7+)"
@@ -4583,11 +4571,11 @@ msgstr ""
 "Transparent (Farb-Alpha 128) / Regenbogen (Aspekt „Rainbow“) (ab Firmware"
 " v0.0.7)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1367
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1336
 msgid "Serial, batch number, purchase info, dates - not written"
 msgstr "Seriennummer, Chargennummer, Kaufangaben, Daten — werden nicht geschrieben"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1373
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1342
 msgid ""
 "No database id field, same as OpenPrintTag - matched back to a spool by "
 "the tag's own UID. A field whose value cannot be matched to a TigerTag id"
@@ -4602,141 +4590,100 @@ msgstr ""
 "Gesamtgewicht und Gesamtlänge teilen sich einen Platz auf dem Tag — sind "
 "beide gesetzt, gewinnt das Gewicht."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1381
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1350
 msgid "NFC-V / ISO15693 tag format"
 msgstr "Tag-Format NFC-V / ISO15693"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1384
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1350
+msgid ""
+"Extended writes every field. OpenSpool can be read by any phone NFC app, "
+"with fewer fields. OpenPrintTag can be read by other OpenPrintTag tools; "
+"a spool that does not fit on the tag fails the write. The fields are "
+"listed above under \"What each format actually writes\"."
+msgstr ""
+"Extended schreibt jedes Feld. OpenSpool kann jede NFC-App am Handy lesen,"
+" es hat aber weniger Felder. OpenPrintTag können andere OpenPrintTag-"
+"Programme lesen; passt eine Spule nicht auf den Tag, schlägt das "
+"Schreiben fehl. Die Felder stehen oben unter „Was jedes Format "
+"tatsächlich schreibt“."
+
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1353
 msgid "Extended (all fields, OctoScale-specific)"
 msgstr "Extended (alle Felder, OctoScale-spezifisch)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1385
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1404
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1354
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1364
 msgid "OpenSpool (NDEF/JSON, phone-readable, fewer fields)"
 msgstr "OpenSpool (NDEF/JSON, mit dem Handy lesbar, weniger Felder)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1386
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1355
 msgid "OpenPrintTag (open standard, cross-vendor, needs a large tag)"
 msgstr ""
 "OpenPrintTag (offener Standard, herstellerübergreifend, braucht einen "
 "großen Tag)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1390
-msgid ""
-"writes every field OctoScale knows, including 1-3 colors plus "
-"transparent/rainbow."
-msgstr ""
-"schreibt jedes Feld, das OctoScale kennt, einschließlich 1–3 Farben plus "
-"transparent/Regenbogen."
-
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1392
-msgid ""
-"writes a standard NDEF/JSON record any phone NFC app can read, with fewer"
-" fields (no color name, density, spool/used weight) and 1-3 opaque colors"
-" (OctoScale firmware before v0.0.7 writes only the first)."
-msgstr ""
-"schreibt einen Standard-NDEF/JSON-Eintrag, den jede NFC-App am Handy "
-"lesen kann, mit weniger Feldern (kein Farbname, keine Dichte, kein "
-"Spulen-/Verbrauchsgewicht) und 1–3 deckenden Farben (OctoScale-Firmware "
-"vor v0.0.7 schreibt nur die erste)."
-
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1394
-msgid ""
-"writes a vendor-neutral CBOR/NDEF record other OpenPrintTag tools can "
-"read. A spool that does not fit fails the write outright instead of "
-"dropping fields. A single opaque color."
-msgstr ""
-"schreibt einen herstellerneutralen CBOR/NDEF-Eintrag, den andere "
-"OpenPrintTag-Programme lesen können. Passt eine Spule nicht, schlägt das "
-"Schreiben sofort fehl, statt Felder wegzulassen. Eine einzelne deckende "
-"Farbe."
-
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1400
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1360
 msgid "NTAG213/215/216 tag format"
 msgstr "Tag-Format NTAG213/215/216"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1403
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1360
+msgid ""
+"Extended writes every field but needs NTAG215/216; on NTAG213 the write "
+"fails. OpenSpool can be read by any phone NFC app, with fewer fields; "
+"NTAG213 keeps only the first color. TigerTag is the unsigned TigerTag "
+"Standard. The fields are listed above under \"What each format actually "
+"writes\"."
+msgstr ""
+"Extended schreibt jedes Feld, braucht aber NTAG215/216; auf NTAG213 "
+"schlägt das Schreiben fehl. OpenSpool kann jede NFC-App am Handy lesen, "
+"es hat aber weniger Felder; NTAG213 behält nur die erste Farbe. TigerTag "
+"ist der unsignierte TigerTag Standard. Die Felder stehen oben unter „Was "
+"jedes Format tatsächlich schreibt“."
+
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1363
 msgid "Extended (all fields, OctoScale-specific, NTAG215/216 only)"
 msgstr "Extended (alle Felder, OctoScale-spezifisch, nur NTAG215/216)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1405
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1365
 msgid "TigerTag (Standard, open spec)"
 msgstr "TigerTag (Standard, offene Spezifikation)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1409
-msgid ""
-"writes every field OctoScale knows, including 1-3 colors plus "
-"transparent/rainbow, but needs NTAG215/216 - on NTAG213 the write fails "
-"outright rather than falling back."
-msgstr ""
-"schreibt jedes Feld, das OctoScale kennt, einschließlich 1–3 Farben plus "
-"transparent/Regenbogen, braucht aber NTAG215/216 — auf NTAG213 schlägt "
-"das Schreiben sofort fehl, statt auszuweichen."
-
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1411
-msgid ""
-"writes a standard NDEF/JSON record readable by generic phone NFC apps. "
-"1-3 opaque colors (OctoScale firmware before v0.0.7 writes only the "
-"first; an NTAG213 keeps only the first)."
-msgstr ""
-"schreibt einen Standard-NDEF/JSON-Eintrag, den gängige NFC-Apps am Handy "
-"lesen können. 1–3 deckende Farben (OctoScale-Firmware vor v0.0.7 schreibt"
-" nur die erste; ein NTAG213 behält nur die erste)."
-
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1413
-msgid ""
-"writes TigerTag Standard (unsigned, open spec) - material, brand, aspect,"
-" diameter and weight unit as TigerTag's own ids, plus color, weight, and "
-"nozzle/bed temperature range; OctoScale firmware v0.0.7+ also writes "
-"colors 2-3, transparent/rainbow, TD, the remaining weight and the display"
-" name (up to 28 bytes). No database id (matched back to a spool by the "
-"tag's own UID, like OpenPrintTag). TigerTag+ (signed) is not supported."
-msgstr ""
-"schreibt TigerTag Standard (unsigniert, offene Spezifikation) — Material,"
-" Marke, Aspekt, Durchmesser und Gewichtseinheit als TigerTags eigene IDs,"
-" dazu Farbe, Gewicht und Düsen-/Betttemperaturbereich; OctoScale-Firmware"
-" ab v0.0.7 schreibt außerdem Farben 2–3, transparent/Regenbogen, TD, das "
-"Restgewicht und den Anzeigenamen (bis zu 28 Byte). Keine Datenbank-ID "
-"(Zuordnung zur Spule über die eigene UID des Tags, wie bei OpenPrintTag)."
-" TigerTag+ (signiert) wird nicht unterstützt."
-
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1423
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1374
 msgid "Auto-update TigerTag id tables"
 msgstr "TigerTag-ID-Tabellen automatisch aktualisieren"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1425
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1374
 msgid ""
-"TigerTag material/brand/aspect/type/diameter/unit tables are downloaded "
-"from TigerTag-SDK-Python and cached locally, refreshed roughly every 7 "
-"days. When disabled, only the small set shipped with the plugin is used -"
-" most vendor/material combinations will not resolve to a TigerTag id."
+"Downloads the TigerTag tables for material, brand, aspect, type, diameter"
+" and unit about every 7 days. When disabled, only the small set shipped "
+"with the plugin is used, and most vendor/material combinations will not "
+"resolve to a TigerTag id."
 msgstr ""
-"Die TigerTag-Tabellen für Material/Marke/Aspekt/Typ/Durchmesser/Einheit "
-"werden von TigerTag-SDK-Python geladen, lokal zwischengespeichert und "
-"etwa alle 7 Tage aktualisiert. Ist das abgeschaltet, wird nur der kleine "
-"mitgelieferte Satz verwendet — die meisten Hersteller-/Material-"
-"Kombinationen lassen sich dann keiner TigerTag-ID zuordnen."
+"Lädt die TigerTag-Tabellen für Material, Marke, Aspekt, Typ, Durchmesser "
+"und Einheit etwa alle 7 Tage. Ist das abgeschaltet, wird nur der kleine "
+"mitgelieferte Satz verwendet, und die meisten Hersteller-/Material-"
+"Kombinationen lassen sich keiner TigerTag-ID zuordnen."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1431
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1806
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1381
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1715
 msgid "Refresh now"
 msgstr "Jetzt aktualisieren"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1440
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1816
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1388
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1723
 msgid "Materials:"
 msgstr "Materialien:"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1442
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1390
 msgid "Brands:"
 msgstr "Marken:"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1449
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1823
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1393
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1726
 msgid "Last fetch:"
 msgstr "Zuletzt geladen:"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1453
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1395
 msgid ""
 "Source: TigerTag-SDK-Python (Apache-2.0). Data is fetched at runtime, "
 "cached locally, and not shipped with this plugin beyond a small offline "
@@ -4746,11 +4693,11 @@ msgstr ""
 "geladen, lokal zwischengespeichert und bis auf einen kleinen Offline-"
 "Ersatz nicht mit diesem Plugin ausgeliefert."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1461
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1403
 msgid "Read vendor RFID tags"
 msgstr "Hersteller-RFID-Tags lesen"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1465
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1403
 msgid ""
 "Reads manufacturer tags on spools you own and offers to create a spool "
 "from them. Reading only - no tag is ever modified."
@@ -4758,7 +4705,7 @@ msgstr ""
 "Liest Hersteller-Tags auf deinen eigenen Spulen und bietet an, daraus "
 "eine Spule anzulegen. Nur Lesen — kein Tag wird je verändert."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1467
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1403
 msgid ""
 "Independent of this setting, SpoolManager always warns before overwriting"
 " a tag that looks like a manufacturer tag."
@@ -4766,72 +4713,72 @@ msgstr ""
 "Unabhängig von dieser Einstellung warnt SpoolManager immer, bevor ein Tag"
 " überschrieben wird, der wie ein Hersteller-Tag aussieht."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1475
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1410
 msgid "Which tags can be read, and what is read from them"
 msgstr "Welche Tags gelesen werden können und was von ihnen gelesen wird"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1486
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1421
 msgid "Vendor format"
 msgstr "Herstellerformat"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1487
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1422
 msgid "Tag type"
 msgstr "Tag-Typ"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1488
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1423
 msgid "Status"
 msgstr "Status"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1495
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1500
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1505
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1510
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1515
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1520
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1525
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1430
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1435
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1440
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1445
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1450
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1455
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1460
 msgid "supported"
 msgstr "unterstützt"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1498
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1433
 msgid "SpoolEase"
 msgstr "SpoolEase"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1503
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1438
 msgid "Anycubic"
 msgstr "Anycubic"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1508
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1443
 msgid "Elegoo"
 msgstr "Elegoo"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1518
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1453
 msgid "Snapmaker"
 msgstr "Snapmaker"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1519
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1524
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1529
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1534
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1454
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1459
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1464
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1469
 msgid "Mifare Classic"
 msgstr "Mifare Classic"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1523
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1458
 msgid "Qidi"
 msgstr "Qidi"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1528
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1463
 msgid "Bambu Lab"
 msgstr "Bambu Lab"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1530
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1465
 msgid "needs a key you supply"
 msgstr "braucht einen Schlüssel von dir"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1533
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1468
 msgid "Creality"
 msgstr "Creality"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1543
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1478
 msgid ""
 "The supported formats need no configuration - place the tag on the reader"
 " and read it. Snapmaker tags are encrypted, but their keys come from each"
@@ -4842,7 +4789,7 @@ msgstr ""
 "Schlüssel ergeben sich aber aus der eigenen ID jedes Tags plus "
 "veröffentlichten Werten; Qidi nutzt den Werksschlüssel."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1545
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1480
 msgid ""
 "Bambu uses a key that is not published, and none ships with this plugin -"
 " that format stays off until you enter one below. Creality is not "
@@ -4854,23 +4801,23 @@ msgstr ""
 " Creality wird nicht unterstützt: Sein veröffentlichtes Format beschreibt"
 " weder Gewicht noch Durchmesser noch Temperaturen."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1549
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1484
 msgid "Read from the tag"
 msgstr "Vom Tag gelesen"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1552
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1487
 msgid "Material (+ variant, e.g. Silk, Matte)"
 msgstr "Material (+ Variante, z. B. Silk, Matt)"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1555
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1490
 msgid "Nominal weight"
 msgstr "Nenngewicht"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1558
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1493
 msgid "Drying temp / time - Snapmaker, TigerTag, Bambu"
 msgstr "Trocknungstemp./-dauer — Snapmaker, TigerTag, Bambu"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1559
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1494
 msgid ""
 "Remaining weight, display name, TD - TigerTag only, if set on the tag. "
 "The remaining weight is offered when reading into an existing spool; a "
@@ -4880,35 +4827,35 @@ msgstr ""
 "Das Restgewicht wird beim Einlesen in eine vorhandene Spule angeboten; "
 "eine neue Spule beginnt mit ihrer gewogenen oder Nennmenge."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1563
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1498
 msgid "Not on any vendor tag"
 msgstr "Auf keinem Hersteller-Tag"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1565
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1500
 msgid "Empty spool weight - needed for the scale, comes from a template"
 msgstr "Leerspulengewicht — für die Waage nötig, kommt aus einer Vorlage"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1566
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1501
 msgid "Remaining filament - except on TigerTag, a tag says nothing about use"
 msgstr "Restfilament — außer bei TigerTag sagt ein Tag nichts über den Verbrauch"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1567
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1502
 msgid "Display name - except on TigerTag, suggested from vendor + material"
 msgstr "Anzeigename — außer bei TigerTag aus Hersteller + Material vorgeschlagen"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1568
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1503
 msgid "Density - looked up from the material name"
 msgstr "Dichte — anhand des Materialnamens nachgeschlagen"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1569
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1504
 msgid "TD - except on TigerTag, no format listed here stores it"
 msgstr "TD — außer TigerTag speichert keines der hier aufgeführten Formate sie"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1570
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1505
 msgid "Cost, purchase date, batch number"
 msgstr "Kosten, Kaufdatum, Chargennummer"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1578
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1513
 msgid ""
 "Values only prefill the dialog, never overwrite what you entered, and "
 "nothing is saved until you confirm."
@@ -4916,7 +4863,7 @@ msgstr ""
 "Die Werte füllen den Dialog nur vor, überschreiben nie deine Eingaben, "
 "und gespeichert wird erst nach deiner Bestätigung."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1580
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1515
 msgid ""
 "OpenSpool and SpoolEase store no drying values, so a typical one is "
 "derived from the material name - a starting point, not a manufacturer "
@@ -4926,29 +4873,31 @@ msgstr ""
 "typischer Wert aus dem Materialnamen abgeleitet — ein Ausgangspunkt, "
 "keine Herstellerangabe."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1590
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1525
 msgid "Allow overwriting vendor RFID tags"
 msgstr "Überschreiben von Hersteller-RFID-Tags erlauben"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1594
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1525
 msgid ""
-"Off by default: SpoolManager always warns before writing over a tag that "
-"looks like a manufacturer tag (Bambu, Snapmaker, ...), destroying it "
-"irreversibly. With this off, that warning has no \"Overwrite anyway\" "
-"option - the write is refused outright. Independent of \"Read vendor RFID"
-" tags\" above."
+"SpoolManager always warns before writing over a tag that looks like a "
+"manufacturer tag (Bambu, Snapmaker, ...). With this off, that warning has"
+" no \"Overwrite anyway\" option and the write is refused. Independent of "
+"\"Read vendor RFID tags\" above."
 msgstr ""
-"Standardmäßig aus: SpoolManager warnt immer, bevor ein Tag überschrieben "
-"wird, der wie ein Hersteller-Tag aussieht (Bambu, Snapmaker, …) — er wäre"
-" danach unwiderruflich zerstört. Ist diese Option aus, hat die Warnung "
-"kein „Trotzdem überschreiben“ — das Schreiben wird sofort verweigert. "
-"Unabhängig von „Hersteller-RFID-Tags lesen“ oben."
+"SpoolManager warnt immer, bevor ein Tag überschrieben wird, der wie ein "
+"Hersteller-Tag aussieht (Bambu, Snapmaker, …). Ist diese Option aus, hat "
+"die Warnung kein „Trotzdem überschreiben“, und das Schreiben wird "
+"verweigert. Unabhängig von „Hersteller-RFID-Tags lesen“ oben."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1602
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1527
+msgid "Overwriting destroys the manufacturer data on the tag irreversibly."
+msgstr "Überschreiben zerstört die Herstellerdaten auf dem Tag unwiderruflich."
+
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1533
 msgid "Vendor keys"
 msgstr "Hersteller-Schlüssel"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1606
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1533
 msgid ""
 "Bambu tags need a key this plugin does not ship. If you have one, enter "
 "it here to read tags on spools you own. It stays in your settings, is "
@@ -4959,7 +4908,11 @@ msgstr ""
 "lesen. Er bleibt in deinen Einstellungen, wird nirgendwohin gesendet und "
 "nur zum Lesen verwendet."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1608
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1533
+msgid "Snapmaker and Qidi need no key."
+msgstr "Snapmaker und Qidi brauchen keinen Schlüssel."
+
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1535
 msgid ""
 "A stored key is never shown here. Leave a field empty to keep what is "
 "saved; type a new key to replace it, or the word \"clear\" to delete it."
@@ -4968,23 +4921,15 @@ msgstr ""
 "um den gespeicherten zu behalten; gib einen neuen Schlüssel ein, um ihn "
 "zu ersetzen, oder das Wort „clear“, um ihn zu löschen."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1613
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1538
 msgid "Bambu salt key"
 msgstr "Bambu-Salt-Schlüssel"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1627
-msgid ""
-"Snapmaker and Qidi need no key: Snapmaker derives one per tag from public"
-" values, Qidi uses the factory default."
-msgstr ""
-"Snapmaker und Qidi brauchen keinen Schlüssel: Snapmaker leitet je Tag "
-"einen aus öffentlichen Werten ab, Qidi nutzt den Werksschlüssel."
-
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1635
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1555
 msgid "Snapmaker U1 RFID"
 msgstr "Snapmaker-U1-RFID"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1638
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1558
 msgid ""
 "A <strong>Snapmaker U1</strong> running the paxx12 Extended Firmware "
 "reads RFID tags in each of its four channels and can report them to "
@@ -4998,53 +4943,43 @@ msgstr ""
 " kein Handscanner für andere Drucker. Nur Lesen: Es wird nie etwas an den"
 " Drucker zurückgeschrieben."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1644
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1564
 msgid "Detection"
 msgstr "Erkennung"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1652
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1572
 msgid "MoonrakerConnector plugin available"
 msgstr "Plugin MoonrakerConnector verfügbar"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1659
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1579
 msgid "Active printer is a Moonraker printer"
 msgstr "Aktiver Drucker ist ein Moonraker-Drucker"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1670
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1590
 msgid "Printer identified"
 msgstr "Drucker erkannt"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1674
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1594
 msgid "firmware"
 msgstr "Firmware"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1677
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1597
 msgid "Informational only - the model does not gate the feature."
 msgstr "Nur zur Info — das Modell ist keine Voraussetzung für die Funktion."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1685
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1605
 msgid "RFID support (<code>filament_detect</code>) present"
 msgstr "RFID-Unterstützung (<code>filament_detect</code>) vorhanden"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1687
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1607
 msgid "This is what unlocks the feature. Requires the Extended Firmware."
 msgstr "Das schaltet die Funktion frei. Erfordert die Extended Firmware."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1703
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1623
 msgid "Read RFID tags from the Snapmaker U1"
 msgstr "RFID-Tags vom Snapmaker U1 lesen"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1707
-msgid ""
-"Disabled because the detection above did not complete. The printer host "
-"is derived automatically from the Moonraker connection - there is nothing"
-" to enter by hand."
-msgstr ""
-"Deaktiviert, weil die Erkennung oben nicht abgeschlossen ist. Der "
-"Drucker-Host ergibt sich automatisch aus der Moonraker-Verbindung — von "
-"Hand ist nichts einzutragen."
-
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1710
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1623
 msgid ""
 "Inserting a spool makes the U1 read its tag; a tag known to SpoolManager "
 "(matched by its UID in the spool's <em>Code</em> field) is loaded into "
@@ -5054,7 +4989,17 @@ msgstr ""
 "bekannter Tag (zugeordnet über seine UID im Feld <em>Code</em> der Spule)"
 " wird ins passende Tool geladen."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1728
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1625
+msgid ""
+"Disabled because the detection above did not complete. The printer host "
+"is derived automatically from the Moonraker connection - there is nothing"
+" to enter by hand."
+msgstr ""
+"Deaktiviert, weil die Erkennung oben nicht abgeschlossen ist. Der "
+"Drucker-Host ergibt sich automatisch aus der Moonraker-Verbindung — von "
+"Hand ist nichts einzutragen."
+
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1635
 msgid ""
 "Re-runs the detection and lists all four channels with the tags currently"
 " detected - the quickest way to see whether tags are read at all."
@@ -5063,27 +5008,27 @@ msgstr ""
 "aktuell erkannten Tags — der schnellste Weg zu sehen, ob überhaupt Tags "
 "gelesen werden."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1743
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1653
 msgid "Channels"
 msgstr "Kanäle"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1748
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1658
 msgid "Channel"
 msgstr "Kanal"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1749
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1659
 msgid "Tag UID"
 msgstr "Tag-UID"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1764
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1674
 msgid "not assigned yet"
 msgstr "noch nicht zugeordnet"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1781
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1691
 msgid "Use SpoolmanDB-Community temperature suggestions"
 msgstr "Temperaturvorschläge aus SpoolmanDB-Community verwenden"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1783
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1691
 msgid ""
 "When enabled, product lists and temperature suggestions are downloaded "
 "from SpoolmanDB-Community and cached locally. Suggestions never replace "
@@ -5093,23 +5038,27 @@ msgstr ""
 "SpoolmanDB-Community geladen und lokal zwischengespeichert. Vorschläge "
 "ersetzen nie Werte, die du selbst eingegeben hast."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1787
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1696
 msgid "Cache interval"
 msgstr "Cache-Intervall"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1796
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1696
+msgid "How long downloaded data is used before it is fetched again."
+msgstr "So lange werden geladene Daten verwendet, bevor sie neu abgerufen werden."
+
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1705
 msgid "days"
 msgstr "Tage"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1811
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1720
 msgid "vendors"
 msgstr "Hersteller"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1830
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1729
 msgid "Next refresh after:"
 msgstr "Nächste Aktualisierung nach:"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1834
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1731
 msgid ""
 "Source: SpoolmanDB-Community (MIT). Data is fetched at runtime, cached "
 "locally, and not shipped with this plugin. Verify temperatures against "
@@ -5120,11 +5069,11 @@ msgstr ""
 "ausgeliefert. Prüfe die Temperaturen vor dem Drucken anhand der "
 "Herstellerangaben des Filaments."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1845
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1742
 msgid "SQL Logging enabled"
 msgstr "SQL-Logging aktiviert"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1847
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1744
 msgid ""
 "Hint: You need to restart your server after you changed the checkbox "
 "value."
@@ -5132,11 +5081,11 @@ msgstr ""
 "Hinweis: Nach einer Änderung dieser Option musst du den Server neu "
 "starten."
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1855
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1752
 msgid "Extrusion debugging enabled"
 msgstr "Extrusions-Debugging aktiviert"
 
-#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1857
+#: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1754
 msgid "Hint: Could slow down your print."
 msgstr "Hinweis: Kann deinen Druck verlangsamen."
 
