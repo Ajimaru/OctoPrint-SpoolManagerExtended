@@ -51,6 +51,8 @@ temperatures of the sliced file.
 | Use URL prefix for QR-Code URL | off | builds the QR code URL from this prefix instead of the address the browser uses, for example when OctoPrint is behind a proxy |
 
 Scanning a spool's QR code with a phone opens OctoPrint and selects that spool.
+The link below the URL prefix and the QR code of the preview image only test the address:
+OctoPrint opens and reports that the link works, the selected spool stays as it is.
 
 ## Template
 

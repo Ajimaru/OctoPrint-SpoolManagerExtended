@@ -2157,7 +2157,9 @@ $(function () {
                 "/plugin/" +
                 PLUGIN_ID +
                 "/selectSpoolByQRCode/qrPreviewId";
-            var title = gettext("This link is used for the QR-Code");
+            var title = gettext(
+                "Tests whether this address opens OctoPrint. No spool is selected."
+            );
             return {
                 href: source,
                 title: title
@@ -4156,6 +4158,26 @@ $(function () {
          */
         self.onAfterTabChange = function () {
             var tabHashCode = window.location.hash;
+            // Test link of the QR code settings: no spool involved, only report that the
+            // address works. Drop the parameter so a reload does not report it again.
+            if (getUrlParameter("spmQrStatus") == "test") {
+                if (window.history && window.history.replaceState) {
+                    window.history.replaceState(
+                        null,
+                        "",
+                        window.location.pathname + tabHashCode
+                    );
+                }
+                self.showPopUp(
+                    "success",
+                    gettext("QR code link works"),
+                    gettext(
+                        "The address opens this OctoPrint. The selected spool was not changed."
+                    ),
+                    true
+                );
+                return;
+            }
             // QR-Code-Call: We can only contain -spoolId on the very first page.
             // The hash carries only the spool id (#tab_plugin_SpoolManagerExtended-spoolId<id>);
             // the optional outcome rides in a real query string (?spmQrStatus=<status>),

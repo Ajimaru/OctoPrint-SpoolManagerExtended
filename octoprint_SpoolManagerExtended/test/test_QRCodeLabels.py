@@ -37,6 +37,8 @@ class FakeSettings:
 
 
 class FakePlugin:
+    selectSpoolByQRCode = inspect.unwrap(SpoolManagerAPI.selectSpoolByQRCode)
+    _buildQRCodeRedirect = SpoolManagerAPI._buildQRCodeRedirect
     generateSpoolQRCode = inspect.unwrap(SpoolManagerAPI.generateSpoolQRCode)
     generateSpoolQRCodeHTMLView = inspect.unwrap(
         SpoolManagerAPI.generateSpoolQRCodeHTMLView
@@ -48,6 +50,11 @@ class FakePlugin:
         self._settings = settings
         self._logger = logging.getLogger("test.qrcode")
         self._basefolder = PACKAGE_FOLDER
+        self.selections = []
+
+    def selectSpoolForTool(self, toolIndex, databaseId, source=None):
+        self.selections.append((toolIndex, databaseId, source))
+        return {"status": "selected"}
 
 
 @pytest.fixture
@@ -65,6 +72,7 @@ def database_manager():
 @pytest.fixture
 def app():
     flask_app = flask.Flask(__name__)
+    flask_app.add_url_rule("/", endpoint="index", view_func=lambda: "")
     for rule, endpoint in (
         ("/selectSpoolByQRCode/<databaseId>", "selectSpoolByQRCode"),
         ("/generateQRCode/<databaseId>", "generateSpoolQRCode"),
@@ -226,3 +234,35 @@ def test_qr_code_for_an_unknown_spool(database_manager, app):
 
     with app.test_request_context(), pytest.raises(NotFound):
         plugin.generateSpoolQRCode("4711")
+
+
+# --- scanned link ----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("stored_spools", [0, 1])
+def test_test_link_selects_no_spool(database_manager, app, stored_spools):
+    for _ in range(stored_spools):
+        store_spool(database_manager)
+    plugin = FakePlugin(database_manager, FakeSettings())
+
+    with app.test_request_context():
+        response = plugin.selectSpoolByQRCode("qrPreviewId")
+
+    assert plugin.selections == []
+    assert response.status_code == 302
+    assert response.location == (
+        "http://localhost/?spmQrStatus=test#tab_plugin_SpoolManagerExtended"
+    )
+
+
+@pytest.mark.parametrize("query, toolIndex", [({}, 0), ({"tool": "2"}, 2)])
+def test_scanned_link_selects_its_spool(database_manager, app, query, toolIndex):
+    plugin = FakePlugin(database_manager, FakeSettings())
+
+    with app.test_request_context(query_string=query):
+        response = plugin.selectSpoolByQRCode("43")
+
+    assert plugin.selections == [(toolIndex, 43, "QR code")]
+    assert response.location == (
+        "http://localhost/?spmQrStatus=selected#tab_plugin_SpoolManagerExtended-spoolId43"
+    )
