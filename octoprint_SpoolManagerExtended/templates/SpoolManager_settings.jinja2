@@ -791,16 +791,6 @@ FPE;	2.16
                         {{ _("Use local SqLite3 database") }}
                     </label>
 
-                    <div class="control-group">
-                        <div class="controls">
-                            <div style="margin-top: 20px">
-                                <span class="badge rounded-pill badge-success" style="padding: 5px;">{{ _("Spool Count -") }} <span data-bind="text: databaseMetaData.localSpoolItemCount"></span></span>
-                                <span class="badge rounded-pill badge-info" style="padding: 5px;">{{ _("Schema Version -") }} <span data-bind="text: databaseMetaData.localSchemeVersionFromDatabaseModel"></span></span>
-                                <span class="badge rounded-pill badge-info" style="padding: 5px;">{{ _("Plugin Version -") }} <span data-bind="text: databaseMetaData.schemeVersionFromPlugin"></span></span>
-                            </div>
-                        </div>
-                    </div>
-
                     <label class="control-label">{{ _("Database file location") }}</label>
                     <div class="controls">
                         <div class="input-append">
@@ -877,16 +867,6 @@ FPE;	2.16
                         {{ _("When using an external database, you will be responsible for performing your own backups") }}
                     </span>
                 </label>
-
-                <div class="control-group">
-                    <div class="controls">
-                        <div style="margin-top: 20px">
-                            <span class="badge rounded-pill badge-success" style="padding: 5px;">{{ _("Spool Count -") }} <span data-bind="text: databaseMetaData.externalSpoolItemCount"></span></span>
-                            <span class="badge rounded-pill badge-info" style="padding: 5px;">{{ _("Schema Version -") }} <span data-bind="text: databaseMetaData.externalSchemeVersionFromDatabaseModel"></span></span>
-                            <span class="badge rounded-pill badge-info" style="padding: 5px;">{{ _("Plugin Version -") }} <span data-bind="text: databaseMetaData.schemeVersionFromPlugin"></span></span>
-                        </div>
-                    </div>
-                </div>
 
                 <div class="control-group">
                     <label class="control-label">{{ _("Type") }}</label>
@@ -980,6 +960,38 @@ FPE;	2.16
                                 <font color="green"><b>{{ _("Database connection successful") }}</b></font>
                             </div>
                         </div>
+                    </div>
+                </div>
+
+                <h5 class="spoolmanager_section">{{ _("Database scheme") }}</h5>
+                <div class="control-group">
+                    <div class="controls">
+                        <table class="table table-condensed table-hover">
+                            <thead>
+                                <tr>
+                                    <th></th>
+                                    <th>{{ _("Scheme version") }}</th>
+                                    <th>{{ _("Spools") }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>{{ _("Local SQLite") }}</td>
+                                    <td data-bind="text: databaseMetaData.localSchemeVersionFromDatabaseModel">
+                                    </td>
+                                    <td data-bind="text: databaseMetaData.localSpoolItemCount">
+                                    </td>
+                                </tr>
+                                <tr data-bind="visible: pluginSettings.useExternal()">
+                                    <td>{{ _("External") }}</td>
+                                    <td data-bind="text: databaseMetaData.externalSchemeVersionFromDatabaseModel">
+                                    </td>
+                                    <td data-bind="text: databaseMetaData.externalSpoolItemCount">
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <span class="help-block">{{ _("Scheme version required by this plugin version:") }} <span data-bind="text: databaseMetaData.schemeVersionFromPlugin"></span></span>
                     </div>
                 </div>
 

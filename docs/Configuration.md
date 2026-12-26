@@ -81,8 +81,9 @@ if the backup fails, the import is aborted.
 
 | Section | What it does |
 | --- | --- |
-| Local SQLite3 Database | default; shows spool count, scheme and plugin version, the database file, and buttons to test, delete and download it |
-| External Database | PostgreSQL or MySQL (experimental): type, host, port, database name, user and password, with the same status badges |
+| Local SQLite3 Database | default; shows the database file, and buttons to test, delete and download it |
+| External Database | PostgreSQL or MySQL (experimental): type, host, port, database name, user and password |
+| Database scheme | scheme version and spool count of the local and, when selected, the external database, and the scheme version this plugin needs; offers the scheme upgrade when it is older |
 
 With an external database you are responsible for your own backups. A database with an
 older scheme asks for an upgrade here; the upgrade makes its own backup first. While an
