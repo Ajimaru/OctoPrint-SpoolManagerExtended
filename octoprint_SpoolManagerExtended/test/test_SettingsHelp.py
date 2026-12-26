@@ -28,3 +28,14 @@ def test_settings_use_the_help_icons_only():
     assert "{{ help(" in html
     assert "(?)" not in html
     assert 'data-toggle="tooltip"' not in html
+
+
+def test_settings_sections_have_a_thin_line():
+    html = TEMPLATE.read_text(encoding="utf-8")
+    styles = (PACKAGE_DIR / "static/css/settings_help.css").read_text(encoding="utf-8")
+    section = PREFIX.replace("_help", "_section")
+
+    # Only the header above the settings keeps the thick line.
+    assert html.count("<hr") == 1
+    assert f'<h5 class="{section}"' in html
+    assert f".{section}" in styles

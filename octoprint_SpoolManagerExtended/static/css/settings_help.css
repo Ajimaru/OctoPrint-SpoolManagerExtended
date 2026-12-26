@@ -88,3 +88,15 @@
     border-top-color: transparent;
     border-bottom-color: #555;
 }
+
+/* Heading of a section in the settings, with a thin line below it. */
+.spoolmanager_section {
+    margin: 18px 0 10px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid rgb(128 128 128 / 35%);
+    font-size: 15px;
+}
+
+.spoolmanager_section:first-child {
+    margin-top: 0;
+}

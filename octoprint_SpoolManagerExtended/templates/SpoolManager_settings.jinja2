@@ -47,8 +47,7 @@
                                data-bind="value: pluginSettings.currencySymbol">
                     </div>
                 </div>
-                <hr />
-                <h4>{{ _("Display units") }}</h4>
+                <h5 class="spoolmanager_section">{{ _("Display units") }}</h5>
                 <div class="control-group">
                     <label class="control-label">{{ _("Filament length unit") }}{{ help(_("Used for the length fields in the spool edit dialog.")) }}</label>
                     <div class="controls">
@@ -70,8 +69,7 @@
                         </select>
                     </div>
                 </div>
-                <hr />
-                <h4>{{ _("Edit dialog") }}</h4>
+                <h5 class="spoolmanager_section">{{ _("Edit dialog") }}</h5>
                 <div class="control-group">
                     <div class="controls">
                         <label class="checkbox">
@@ -81,8 +79,7 @@
                         </label>
                     </div>
                 </div>
-                <hr />
-                <h4>{{ _("Notifications") }}</h4>
+                <h5 class="spoolmanager_section">{{ _("Notifications") }}</h5>
                 <div class="control-group">
                     <div class="controls">
                         <label class="checkbox">
@@ -114,8 +111,7 @@
                     </div>
                 </div>
 
-                <hr />
-                <h4>{{ _("Performance") }}</h4>
+                <h5 class="spoolmanager_section">{{ _("Performance") }}</h5>
                 <div class="control-group">
                     <div class="controls">
                         <label class="checkbox">
@@ -132,8 +128,7 @@
                     </div>
                 </div>
 
-                <hr />
-                <h4>{{ _("Remaining check") }}</h4>
+                <h5 class="spoolmanager_section">{{ _("Remaining check") }}</h5>
                 <div class="control-group">
                     <label class="control-label">{{ _("Enter safety buffer (e.g. PTFE Tube length)") }}{{ help(_("Added to the filament a print needs when the plugin checks whether enough is left on the spool.")) }}</label>
                     <div class="controls">
@@ -196,8 +191,7 @@ FPE;	2.16
                 </div>
 -->
 
-                <hr />
-                <h4>{{ _("TD field") }}</h4>
+                <h5 class="spoolmanager_section">{{ _("TD field") }}</h5>
                 <div class="control-group">
                     <div class="controls">
                         <label class="checkbox">
@@ -209,9 +203,9 @@ FPE;	2.16
                 </div>
 
                 <!-- Settings migration from a previous "SpoolManager" install -->
-                <hr />
+                <h5 class="spoolmanager_section"
+                    data-bind="visible: legacyMigrationAvailable() || legacySettingsUndoAvailable()">{{ _("Migrate SpoolManager settings") }}</h5>
                 <div class="control-group" data-bind="visible: legacyMigrationAvailable">
-                    <h4>{{ _("Migrate SpoolManager settings") }}</h4>
                     <div class="controls">
                         <button class="btn"
                                 data-bind="enable: legacySettingsAvailable() && !legacyMigrationInProgress(),
@@ -242,7 +236,7 @@ FPE;	2.16
             <!-- TEMPERATURE - TAB -->
             <div class="tab-pane" id="spmx-tab-spool-Temperature">
                 <div class="control-group">
-                    <h4>{{ _("Temperature Offsets") }}</h4>
+                    <h5 class="spoolmanager_section">{{ _("Temperature Offsets") }}</h5>
                     <div>
                         {{ _("Setting these will replace the current offset value on the temperature tab with the value set in the temperature field of the selected spool.") }}
                     </div>
@@ -319,7 +313,7 @@ FPE;	2.16
                         </a>
                     </div>
                 </div>
-                <hr />
+                <h5 class="spoolmanager_section">{{ _("Label printing") }}</h5>
                 <div class="control-group">
                     <label class="control-label">{{ _("Label size (print)") }}{{ help(_('Page size (width × height) used when printing the label via "Preview Label". Default 89 × 36 mm (Dymo 99012 address label).')) }}</label>
                     <div class="controls">
@@ -342,7 +336,7 @@ FPE;	2.16
                         </div>
                     </div>
                 </div>
-                <hr />
+                <h5 class="spoolmanager_section">{{ _("URL of the QR code") }}</h5>
                 <div class="control-group">
                     <div class="controls">
                         <label class="checkbox">
@@ -504,7 +498,7 @@ FPE;	2.16
                     </div>
                 </div>
 
-                <h3>{{ _("Export") }}</h3>
+                <h5 class="spoolmanager_section">{{ _("Export") }}</h5>
                 <div class="control-group">
                     <div class="controls">
                         <span>{{ _("<b>SpoolManager Database</b>: Export all data as") }}
@@ -550,9 +544,7 @@ FPE;	2.16
                     </div>
                 </div>
 
-                <hr />
-
-                <h3>{{ _("Import") }}</h3>
+                <h5 class="spoolmanager_section">{{ _("Import") }}</h5>
 
                 <div class="alert alert-info" style="margin-bottom: 10px;">
                     {{ _("A safety backup of the current database is automatically created and downloaded <b>before</b> every import (append and replace). If the backup fails, the import is aborted.") }}
@@ -563,7 +555,7 @@ FPE;	2.16
                     {{ _("Take note that import functionality is disabled while your printer is printing or paused.") }}
                 </div>
 
-                <h4>{{ _("CSV Import") }}</h4>
+                <h5 class="spoolmanager_section">{{ _("CSV Import") }}</h5>
                 <div class="control-group"
                      data-bind="visible: !printerStateViewModel.isBusy()">
                     <div class="controls">
@@ -615,7 +607,7 @@ FPE;	2.16
 
                 <!-- Internal SQLite: .db file restore (replace = whole-file swap, append = insert spools) -->
                 <div data-bind="hidden: pluginSettings.useExternal">
-                    <h4>{{ _("Database File Restore (.db)") }}</h4>
+                    <h5 class="spoolmanager_section">{{ _("Database File Restore (.db)") }}</h5>
                     <div class="control-group"
                          data-bind="visible: !printerStateViewModel.isBusy()">
                         <div class="controls">
@@ -672,7 +664,7 @@ FPE;	2.16
 
                 <!-- External MySQL: .sql dump import (moved here from the Storage tab) -->
                 <div data-bind="visible: isExternalMySQL">
-                    <h4>{{ _("SQL-Dump Import") }}</h4>
+                    <h5 class="spoolmanager_section">{{ _("SQL-Dump Import") }}</h5>
                     <div class="control-group"
                          data-bind="visible: !printerStateViewModel.isBusy()">
                         <div class="controls">
@@ -790,8 +782,8 @@ FPE;	2.16
 -->
 
                     <!-- LOCAL DATABASE -->
-                    <h4>{{ _("Local SQLite3 Database") }} <i class="fa fa-spinner fa-spin"
-                                                             data-bind="visible: showLocalBusyIndicator"></i></h4>
+                    <h5 class="spoolmanager_section">{{ _("Local SQLite3 Database") }} <i class="fa fa-spinner fa-spin"
+                                                                                          data-bind="visible: showLocalBusyIndicator"></i></h5>
                     <label class="radio">
                         <input type="radio"
                                name="externalDatabaseGroup"
@@ -873,8 +865,8 @@ FPE;	2.16
                     </div>
                 </div>
 
-                <h4>{{ _("External Database") }} <i class="fa fa-spinner fa-spin"
-                                                    data-bind="visible: showExternalBusyIndicator"></i></h4>
+                <h5 class="spoolmanager_section">{{ _("External Database") }} <i class="fa fa-spinner fa-spin"
+                                                                                 data-bind="visible: showExternalBusyIndicator"></i></h5>
                 <label class="radio">
                     <input type="radio"
                            name="externalDatabaseGroup"
@@ -1026,8 +1018,9 @@ FPE;	2.16
                     </div>
                 </div>
 
-                <hr />
                 <!-- Migration from a previous "SpoolManager" install (before the rename) -->
+                <h5 class="spoolmanager_section"
+                    data-bind="visible: legacyMigrationAvailable() || legacyDatabaseUndoAvailable()">{{ _("Migrate SpoolManager database") }}</h5>
                 <div class="control-group" data-bind="visible: legacyMigrationAvailable">
                     <div class="controls">
                         <div class="help-block">
@@ -1088,6 +1081,7 @@ FPE;	2.16
                     </div>
                 </div>
                 <div data-bind="css: {'spmx-settings-disabled': !pluginSettings.octoScaleEnabled()}">
+                    <h5 class="spoolmanager_section">{{ _("Device") }}</h5>
                     <div class="control-group">
                         <label class="control-label">{{ _("Address") }}{{ help(_('IP address of the device, e.g. 192.168.0.50 - "http://" is added automatically. Prefer the IP address over a .local name: resolving mDNS can add several seconds to every request.')) }}</label>
                         <div class="controls">
@@ -1151,6 +1145,7 @@ FPE;	2.16
                             </span>
                         </div>
                     </div>
+                    <h5 class="spoolmanager_section">{{ _("Writing tags") }}</h5>
                     <div class="control-group">
                         <label class="control-label">{{ _("NFC tag format (writing)") }}</label>
                         <div class="controls">
@@ -1219,7 +1214,7 @@ FPE;	2.16
                                  style="display: none;
                                         margin-top: 8px;
                                         padding-top: 10px;
-                                        border-top: 1px solid #eee">
+                                        border-top: 1px solid rgba(128, 128, 128, 0.35)">
                                 <div class="row-fluid">
                                     <div class="span6">
                                         <strong style="font-size: 12px;">{{ _("Extended") }}</strong>
@@ -1395,6 +1390,7 @@ FPE;	2.16
                             <span class="help-block">{{ _("Source: TigerTag-SDK-Python (Apache-2.0). Data is fetched at runtime, cached locally, and not shipped with this plugin beyond a small offline fallback.") }}</span>
                         </div>
                     </div>
+                    <h5 class="spoolmanager_section">{{ _("Vendor tags") }}</h5>
                     <div class="control-group">
                         <div class="controls">
                             <label class="checkbox">
@@ -1413,7 +1409,7 @@ FPE;	2.16
                                  style="display: none;
                                         margin-top: 8px;
                                         padding-top: 10px;
-                                        border-top: 1px solid #eee">
+                                        border-top: 1px solid rgba(128, 128, 128, 0.35)">
                                 <table class="table table-condensed"
                                        style="margin-bottom: 6px">
                                     <thead>
@@ -1551,8 +1547,7 @@ FPE;	2.16
                     </div>
                 </div>
 
-                <hr />
-                <h4>{{ _("Snapmaker U1 RFID") }}</h4>
+                <h5 class="spoolmanager_section">{{ _("Snapmaker U1 RFID") }}</h5>
                 <p>
                     <small>
                         {{ _("A <strong>Snapmaker U1</strong> running the paxx12 Extended Firmware reads RFID tags in each of its four channels and can report them to SpoolManager. Channel N loads the spool into tool N of <em>this</em> instance - it is not a hand scanner for other printers. Read-only: nothing is ever written back to the printer.") }}
