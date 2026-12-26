@@ -1,6 +1,6 @@
 # Configuration
 
-All settings live in **Settings → Spool Manager Extended**, in ten tabs. The header shows the installed
+All settings live in **Settings → Spool Manager Extended**, in eleven tabs. The header shows the installed
 version. Changing settings needs OctoPrint's settings permission.
 
 ## General
@@ -165,3 +165,7 @@ manufacturer's documentation before printing.
 | --- | --- | --- |
 | SQL Logging enabled | off | logs every SQL statement; restart OctoPrint after changing it |
 | Extrusion debugging enabled | off | logs the extrusion tracking; can slow down the print |
+
+## Info
+
+Links to this wiki and names the original maintainers of the plugin.

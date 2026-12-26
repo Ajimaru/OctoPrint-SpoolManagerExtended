@@ -35,6 +35,7 @@
             <li><a href="#spmx-tab-spool-SpoolmanDB" data-toggle="tab">SpoolmanDB</a></li>
             <li><a href="#spmx-tab-spool-Debugging"
                    data-toggle="tab">{{ _("Debugging") }}</a></li>
+            <li><a href="#spmx-tab-spool-Info" data-toggle="tab">{{ _("Info") }}</a></li>
         </ul>
         <div class="tab-content">
             <!-- GENERAL - TAB -->
@@ -1761,6 +1762,42 @@ FPE;	2.16
                         <span class="help-block">{{ _("Hint: Could slow down your print.") }}</span>
                     </div>
                 </div>
+            </div>
+
+            <!-- INFO - TAB -->
+            <div class="tab-pane" id="spmx-tab-spool-Info">
+                <h5 class="spoolmanager_section">{{ _("Documentation") }}</h5>
+                <ul>
+                    <li>
+                        <a href="https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/wiki/Configuration"
+                           target="_blank"
+                           rel="noopener noreferrer">{{ _("Configuration") }}</a>:
+                        {{ _("what each setting does") }}
+                    </li>
+                    <li>
+                        <a href="https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/wiki/User-Guide"
+                           target="_blank"
+                           rel="noopener noreferrer">{{ _("User Guide") }}</a>:
+                        {{ _("how to use the plugin") }}
+                    </li>
+                </ul>
+                <h5 class="spoolmanager_section">{{ _("About this fork") }}</h5>
+                <p>{{ _("This plugin builds on the work of its original maintainers:") }}</p>
+                <ul>
+                    <li>
+                        {{ _("Forked from") }}: <a href="https://github.com/WildRikku/OctoPrint-SpoolManager"
+                                                   target="_blank"
+                                                   rel="noopener noreferrer">OctoPrint-SpoolManager</a> – <strong>WildRikku</strong>
+                    </li>
+                    <li>
+                        {{ _("Original") }}: <a href="https://github.com/OllisGit/OctoPrint-SpoolManager"
+                                                target="_blank"
+                                                rel="noopener noreferrer">OctoPrint-SpoolManager</a> – <strong>OllisGit</strong>
+                    </li>
+                    <li>
+                        {{ _("Contributions") }}: <strong>dojohnso, mdziekon</strong>
+                    </li>
+                </ul>
             </div>
 
         </div>
