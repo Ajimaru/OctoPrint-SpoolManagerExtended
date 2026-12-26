@@ -1,6 +1,6 @@
 # Development Guide
 
-How SpoolManagerExtended is built and how to work on it. Function-level documentation
+How Spool Manager Extended is built and how to work on it. Function-level documentation
 generated from the docstrings and JSDoc comments is on the [Code Reference][code-reference]
 page.
 

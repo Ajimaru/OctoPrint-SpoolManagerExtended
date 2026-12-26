@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OctoPrint-SpoolManagerExtended 2.0.0a4.dev396\n"
 "Report-Msgid-Bugs-To: i18n@octoprint.org\n"
-"POT-Creation-Date: 2026-12-26 11:13+0100\n"
+"POT-Creation-Date: 2026-12-26 11:36+0100\n"
 "PO-Revision-Date: 2026-12-05 08:35+0100\n"
 "Last-Translator: Ajimaru\n"
 "Language: de\n"
@@ -3262,8 +3262,8 @@ msgid "In SpoolManager"
 msgstr "In SpoolManager"
 
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_legacySettings.jinja2:24
-msgid "In SpoolManagerExtended"
-msgstr "In SpoolManagerExtended"
+msgid "In Spool Manager Extended"
+msgstr "In Spool Manager Extended"
 
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_legacySettings.jinja2:38
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_legacySettings.jinja2:44

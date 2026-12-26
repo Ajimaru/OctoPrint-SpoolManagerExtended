@@ -1,6 +1,6 @@
 # Configuration
 
-All settings live in **Settings → SpoolManager**, in ten tabs. The header shows the installed
+All settings live in **Settings → Spool Manager Extended**, in ten tabs. The header shows the installed
 version. Changing settings needs OctoPrint's settings permission.
 
 ## General
@@ -93,8 +93,8 @@ original SpoolManager database is found, **Migrate database from SpoolManager** 
 ![MQTT tab of the plugin settings](../assets/img/settings-mqtt.png)
 
 Publishing needs the [OctoPrint-MQTT](https://plugins.octoprint.org/plugins/mqtt/) plugin,
-which holds the broker connection. The tab looks and works the same in SpoolManagerExtended,
-TempETA and MaintenanceManagerProPlus; MQTT is **off** by default.
+which holds the broker connection. The tab looks and works the same in Spool Manager Extended,
+Temperature ETA and Maintenance Manager Pro Plus; MQTT is **off** by default.
 
 | Setting | Default | Effect |
 | --- | --- | --- |
