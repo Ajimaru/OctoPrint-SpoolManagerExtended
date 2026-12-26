@@ -1,6 +1,6 @@
 # User Guide
 
-SpoolManagerExtended manages your filament spools (vendor, material, color, remaining weight,
+Spool Manager Extended manages your filament spools (vendor, material, color, remaining weight,
 RFID and QR tags and more), selects them per tool and books the filament every print uses.
 The data is stored in a database: SQLite by default, PostgreSQL or MySQL experimentally.
 
@@ -159,7 +159,7 @@ for example) the sliced figures times the progress the printer reported.
 ```mermaid
 sequenceDiagram
     participant B as Browser
-    participant P as SpoolManagerExtended
+    participant P as Spool Manager Extended
     participant S as OctoScale
     B->>P: Read weight (polls every second)
     P->>S: GET /weight

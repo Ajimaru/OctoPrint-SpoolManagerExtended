@@ -1,6 +1,6 @@
 # Development Guide
 
-How SpoolManagerExtended is built and how to work on it. Function-level documentation
+How Spool Manager Extended is built and how to work on it. Function-level documentation
 generated from the docstrings and JSDoc comments is on the [Code Reference][code-reference]
 page.
 
@@ -64,6 +64,7 @@ loads the plugin.
 | `static/js/SpoolManager-*.js` | API client, edit dialog, Add Spool Wizard, OctoScale weighing and tag writer, spool item, selection component, import and database dialogs, shared MQTT tab. |
 | `static/js/common/` | Shared constants, dialogs, color picker and utilities. |
 | `static/js/TableItemHelper.js`, `ComponentFactory.js`, `ResetSettingsUtilV3.js` | Table paging/filtering, small components, the settings reset button. |
+| `static/js/settings_help.js`                                                    | The "?" icons with help texts in the settings (`help()` macro in the template). |
 | `octoprint_SpoolManagerExtended/test/` | pytest suite. |
 | `docs/original-readmes/` | Archive of the upstream READMEs (not synced to the wiki). |
 | `3rdPartySoftware/` | Third-party sources, see `THIRD_PARTY_NOTICES.md`. |

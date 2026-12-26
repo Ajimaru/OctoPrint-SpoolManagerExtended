@@ -3,8 +3,8 @@
 Read-only: with the [OctoPrint-MQTT](https://plugins.octoprint.org/plugins/mqtt/) plugin
 installed and **Publish via MQTT** on (see [Configuration](Configuration.md#mqtt)), the selected
 spool of every tool goes to the broker of OctoPrint-MQTT. Nothing received over MQTT changes
-a spool. The settings tab looks and works the same in SpoolManagerExtended, TempETA and
-MaintenanceManagerProPlus.
+a spool. The settings tab looks and works the same in Spool Manager Extended, Temperature ETA and
+Maintenance Manager Pro Plus.
 
 With many weight readings, from a scale for example, only the latest value per tool goes out,
 at most once per *Minimum interval*; the default 0 s sends every change at once.

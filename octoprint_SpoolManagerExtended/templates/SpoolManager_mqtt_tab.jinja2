@@ -3,7 +3,8 @@
     and MaintenanceManagerProPlus. Bound to the adapter of *-mqtt.js; the
     including template sets mqtt_id (prefix of the element ids) and mqtt_texts
     (description, interval, discovery: what the device holds; optional commands:
-    what can be changed via MQTT, read-only without it).
+    what can be changed via MQTT, read-only without it) and defines the help(text)
+    macro.
 #}
 <style>
     #{{ mqtt_id }}_mqtt .mqtt-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin-bottom: 16px; padding: 8px 12px; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 4px; background: rgba(128, 128, 128, 0.08); }
@@ -59,9 +60,8 @@
                 <input type="checkbox"
                        id="{{ mqtt_id }}_mqtt_enabled"
                        data-bind="checked: enabled, enable: available">
-                {{ _("Publish via MQTT") }}
+                {{ _("Publish via MQTT") }}{{ help(mqtt_texts.description ~ " " ~ _("The broker (host, login, TLS) is set in the OctoPrint-MQTT plugin.")) }}
             </label>
-            <span class="help-block">{{ mqtt_texts.description }} {{ _("The broker (host, login, TLS) is set in the OctoPrint-MQTT plugin.") }}</span>
         </div>
     </div>
     <h5 class="mqtt-section">{{ _("Topics") }}</h5>
@@ -85,14 +85,13 @@
         </div>
     </div>
     <div class="control-group">
-        <label class="control-label"
-               for="{{ mqtt_id }}_mqtt_instance">{{ _("Instance name") }}</label>
+        <label class="control-label" for="{{ mqtt_id }}_mqtt_instance">{{ _("Instance name") }}{{ help(_("Taken from Settings > Appearance > Title on the first start, the host name without one.")) }}</label>
         <div class="controls">
             <input type="text"
                    class="input-medium"
                    id="{{ mqtt_id }}_mqtt_instance"
                    data-bind="value: instance, enable: controlsEnabled, attr: {placeholder: instancePlaceholder}">
-            <span class="help-block">{{ _("Must be unique on the broker. Taken from Settings > Appearance > Title on the first start, the host name without one.") }}</span>
+            <span class="help-block">{{ _("Must be unique on the broker.") }}</span>
         </div>
     </div>
     <div class="control-group">
@@ -125,9 +124,8 @@
             <label class="checkbox">
                 <input type="checkbox"
                        data-bind="checked: retain, enable: controlsEnabled">
-                {{ _("Retain state messages") }}
+                {{ _("Retain state messages") }}{{ help(_("New subscribers such as Home Assistant get the last values right away.")) }}
             </label>
-            <span class="help-block">{{ _("New subscribers such as Home Assistant get the last values right away.") }}</span>
             <div class="alert" data-bind="visible: retainHint">
                 {{ _("Autodiscovery is on: without retain, Home Assistant shows the sensors as unknown after a restart until the next value comes in.") }}
             </div>
@@ -135,7 +133,7 @@
     </div>
     <div class="control-group">
         <label class="control-label"
-               for="{{ mqtt_id }}_mqtt_interval">{{ _("Minimum interval") }}</label>
+               for="{{ mqtt_id }}_mqtt_interval">{{ _("Minimum interval") }}{{ help(mqtt_texts.interval) }}</label>
         <div class="controls">
             <div class="input-append">
                 <input type="number"
@@ -144,7 +142,6 @@
                        data-bind="value: interval, enable: controlsEnabled, attr: {min: intervalMin, max: intervalMax, step: intervalStep}">
                 <span class="add-on">s</span>
             </div>
-            <span class="help-block">{{ mqtt_texts.interval }}</span>
         </div>
     </div>
     <h5 class="mqtt-section">{{ _("Home Assistant") }}</h5>
@@ -154,9 +151,9 @@
             <label class="checkbox">
                 <input type="checkbox"
                        data-bind="checked: discovery, enable: controlsEnabled">
-                {{ _("Announce as a Home Assistant device") }}
+                {{ _("Announce as a Home Assistant device") }}{{ help(_("Announced again when Home Assistant or the broker restarts; unavailable while OctoPrint is stopped.")) }}
             </label>
-            <span class="help-block">{{ _("Device") }} “<span data-bind="text: deviceName"></span>” {{ mqtt_texts.discovery }} {{ _("Announced again when Home Assistant or the broker restarts; unavailable while OctoPrint is stopped.") }}</span>
+            <span class="help-block">{{ _("Device") }} “<span data-bind="text: deviceName"></span>” {{ mqtt_texts.discovery }}</span>
         </div>
     </div>
     <div class="control-group">

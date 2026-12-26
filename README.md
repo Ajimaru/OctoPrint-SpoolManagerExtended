@@ -83,7 +83,7 @@ OctoPrint's Software Update. Pre-releases and older versions are on the
 
 Configuration, usage and development notes live in the **[wiki](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/wiki)**:
 
-- [Configuration](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/wiki/Configuration) – all ten settings tabs, OctoScale and RFID
+- [Configuration](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/wiki/Configuration) – all settings tabs, OctoScale and RFID
 - [User Guide](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/wiki/User-Guide) – sidebar, table, wizard, edit dialog, printing and migration
 - [MQTT](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/wiki/MQTT) – topics, payload and Home Assistant discovery
 - [Development Guide](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/wiki/Development-Guide) – architecture, hooks, REST API and code reference

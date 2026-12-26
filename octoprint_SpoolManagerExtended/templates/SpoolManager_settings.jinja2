@@ -1,5 +1,20 @@
+{# help(text): "?" icon with a help bubble, see static/js/settings_help.js. #}
+{% macro help(text) -%}
+    &nbsp;<span class="spoolmanager_help"
+                tabindex="0"
+                role="note">?<span class="spoolmanager_help_text">{{ text }}</span></span>
+{%- endmacro %}
+<h2 style="font-size: 26px">
+    <img src="{{ url_for('plugin.SpoolManagerExtended.static', filename='img/spoolmanagerextended.svg') }}"
+         alt=""
+         style="width: auto;
+                height: 32px;
+                vertical-align: calc(0.36em - 16px)">
+    Spool Manager Extended
+    <small style="font-size: 12px">{{ _("Version") }}: {{ plugin_SpoolManagerExtended_version }}</small>
+</h2>
+<hr>
 <form id="spmx-settings_spoolmanager" class="form-horizontal">
-    <h3>{{ _("Spool Manager Extended") }} <small>{{ _("Version") }}: <span data-bind="text: pluginSettings.installed_version"></span></small></h3>
     <div class="tabbable">
         <!-- Only required for left/right tabs -->
         <ul class="nav nav-tabs" id="spmx-spoolmanger-settings-tab">
@@ -20,6 +35,7 @@
             <li><a href="#spmx-tab-spool-SpoolmanDB" data-toggle="tab">SpoolmanDB</a></li>
             <li><a href="#spmx-tab-spool-Debugging"
                    data-toggle="tab">{{ _("Debugging") }}</a></li>
+            <li><a href="#spmx-tab-spool-Info" data-toggle="tab">{{ _("Info") }}</a></li>
         </ul>
         <div class="tab-content">
             <!-- GENERAL - TAB -->
@@ -32,10 +48,9 @@
                                data-bind="value: pluginSettings.currencySymbol">
                     </div>
                 </div>
-                <hr />
-                <h4>{{ _("Display units") }}</h4>
+                <h5 class="spoolmanager_section">{{ _("Display units") }}</h5>
                 <div class="control-group">
-                    <label class="control-label">{{ _("Filament length unit") }}</label>
+                    <label class="control-label">{{ _("Filament length unit") }}{{ help(_("Used for the length fields in the spool edit dialog.")) }}</label>
                     <div class="controls">
                         <select class="input-small"
                                 data-bind="value: pluginSettings.lengthUnit">
@@ -43,36 +58,29 @@
                             <option value="cm">cm</option>
                             <option value="m">m</option>
                         </select>
-                        <span class="help-inline">{{ _("Used for the length fields in the spool edit dialog.") }}</span>
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label">{{ _("Weight unit") }}</label>
+                    <label class="control-label">{{ _("Weight unit") }}{{ help(_("Used for the weight fields in the spool edit dialog.")) }}</label>
                     <div class="controls">
                         <select class="input-small"
                                 data-bind="value: pluginSettings.weightUnit">
                             <option value="g">g</option>
                             <option value="kg">kg</option>
                         </select>
-                        <span class="help-inline">{{ _("Used for the weight fields in the spool edit dialog.") }}</span>
                     </div>
                 </div>
-                <hr />
-                <h4>{{ _("Edit dialog") }}</h4>
+                <h5 class="spoolmanager_section">{{ _("Edit dialog") }}</h5>
                 <div class="control-group">
                     <div class="controls">
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: pluginSettings.defaultViewModeSimple">
-                            {{ _("Open the spool editor in <strong>Simple view</strong> by default.") }}
+                            {{ _("Open the spool editor in <strong>Simple view</strong> by default.") }}{{ help(_("Simple view hides advanced fields (temperatures, flow rate, QR/serial/batch, dates, purchase &amp; cost). The per-browser toggle in the editor overrides this default.")) }}
                         </label>
-                        <span class="help-block">
-                            <small>{{ _("Simple view hides advanced fields (temperatures, flow rate, QR/serial/batch, dates, purchase &amp; cost). The per-browser toggle in the editor overrides this default.") }}</small>
-                        </span>
                     </div>
                 </div>
-                <hr />
-                <h4>{{ _("Notifications") }}</h4>
+                <h5 class="spoolmanager_section">{{ _("Notifications") }}</h5>
                 <div class="control-group">
                     <div class="controls">
                         <label class="checkbox">
@@ -98,14 +106,13 @@
                                    data-bind="checked: pluginSettings.warnIfFilamentNotEnough">
                             {{ _("Warn, if filament is not enough for print job") }}
                         </label>
-                        <span class="help-inline">{{ _("Hint: It is only working, if the spool contains values for these fields:") }}
+                        <span class="help-block">{{ _("Hint: It is only working, if the spool contains values for these fields:") }}
                             <br>
                             <code>diameter</code>, <code>density</code>, <code>total weight</code>!</span>
                     </div>
                 </div>
 
-                <hr />
-                <h4>{{ _("Performance") }}</h4>
+                <h5 class="spoolmanager_section">{{ _("Performance") }}</h5>
                 <div class="control-group">
                     <div class="controls">
                         <label class="checkbox">
@@ -118,14 +125,13 @@
                                    data-bind="checked: pluginSettings.performanceLazyLoadSpoolTable">
                             {{ _("Lazy load spool table (table is fetched on first SpoolManager tab open instead of on page load).") }}
                         </label>
-                        <span class="help-inline"><small>{{ _("Reduces load on less powerful machines / large databases. A page reload is required after changing these options.") }}</small></span>
+                        <span class="help-block">{{ _("Reduces load on less powerful machines / large databases. A page reload is required after changing these options.") }}</span>
                     </div>
                 </div>
 
-                <hr />
-                <h4>{{ _("Remaining check") }}</h4>
+                <h5 class="spoolmanager_section">{{ _("Remaining check") }}</h5>
                 <div class="control-group">
-                    <label class="control-label">{{ _("Enter safety buffer (e.g. PTFE Tube length)") }}</label>
+                    <label class="control-label">{{ _("Enter safety buffer (e.g. PTFE Tube length)") }}{{ help(_("Added to the filament a print needs when the plugin checks whether enough is left on the spool.")) }}</label>
                     <div class="controls">
                         <div class="input-append">
                             <input type="number"
@@ -186,29 +192,21 @@ FPE;	2.16
                 </div>
 -->
 
-                <hr />
-                <h4>{{ _("TD field") }}</h4>
+                <h5 class="spoolmanager_section">{{ _("TD field") }}</h5>
                 <div class="control-group">
                     <div class="controls">
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: pluginSettings.tdFieldEnabled">
-                            {{ _("Show the TD field in the spool dialog") }}
+                            {{ _("Show the TD field in the spool dialog") }}{{ help(_("TD (transmission distance) is how far light travels through the filament before it turns opaque; HueForge and OrcaSlicer plan color layers with it. Measuring it needs a printed test swatch. Values from vendor RFID tags are stored even while the field is hidden.")) }}
                         </label>
-                        <span class="help-block">
-                            <small>
-                                {{ _("TD (transmission distance) is how far light travels through the filament before it turns opaque - used by HueForge and OrcaSlicer to plan color layers. Measuring it needs a printed test swatch, so the field stays hidden unless you work with it.") }}
-                                <br>
-                                {{ _("The value is still read from vendor RFID tags and stored either way; this only controls whether the field is shown for manual editing.") }}
-                            </small>
-                        </span>
                     </div>
                 </div>
 
                 <!-- Settings migration from a previous "SpoolManager" install -->
-                <hr />
+                <h5 class="spoolmanager_section"
+                    data-bind="visible: legacyMigrationAvailable() || legacySettingsUndoAvailable()">{{ _("Migrate SpoolManager settings") }}</h5>
                 <div class="control-group" data-bind="visible: legacyMigrationAvailable">
-                    <h4>{{ _("Migrate SpoolManager settings") }}</h4>
                     <div class="controls">
                         <button class="btn"
                                 data-bind="enable: legacySettingsAvailable() && !legacyMigrationInProgress(),
@@ -219,13 +217,9 @@ FPE;	2.16
                               data-bind="visible: !legacySettingsAvailable()">
                             {{ _("The previous installation has no settings of its own.") }}
                         </span>
-                        <span class="help-block">
-                            <small>
-                                {{ _("Takes over the plugin settings of a previous SpoolManager installation - units and currency, temperature offsets, QR code, database connection, and the other options on these tabs. Opens a comparison first, where you pick field by field what to adopt.") }}
-                                <br>
-                                {{ _("Spools are not affected: the database is migrated separately under Storage.") }}
-                            </small>
-                        </span>
+                        <span class="help-block">{{ _("Takes over the plugin settings of a previous SpoolManager installation - units and currency, temperature offsets, QR code, database connection, and the other options on these tabs. Opens a comparison first, where you pick field by field what to adopt.") }}
+                            <br>
+                        {{ _("Spools are not affected: the database is migrated separately under Storage.") }}</span>
                     </div>
                 </div>
                 <div class="control-group"
@@ -234,8 +228,7 @@ FPE;	2.16
                         <button class="btn"
                                 data-bind="disable: legacyMigrationInProgress, click: undoLegacySettingsAction">
                             <i class="fas fa-undo"></i> {{ _("Undo settings migration") }}
-                        </button>
-                        <span class="help-inline">{{ _("Restores the settings it overwrote.") }}</span>
+                        </button>{{ help(_("Restores the settings it overwrote.")) }}
                     </div>
                 </div>
 
@@ -244,7 +237,7 @@ FPE;	2.16
             <!-- TEMPERATURE - TAB -->
             <div class="tab-pane" id="spmx-tab-spool-Temperature">
                 <div class="control-group">
-                    <h4>{{ _("Temperature Offsets") }}</h4>
+                    <h5 class="spoolmanager_section">{{ _("Temperature Offsets") }}</h5>
                     <div>
                         {{ _("Setting these will replace the current offset value on the temperature tab with the value set in the temperature field of the selected spool.") }}
                     </div>
@@ -266,7 +259,7 @@ FPE;	2.16
                                    data-bind="checked: pluginSettings.enclosureOffsetEnabled">
                             {{ _("Update Enclosure Offset with the spool Enclosure Temperature value") }}
                         </label>
-                        <span class="help-inline">{{ _("HINT: You will need to reselect a spool or reconnect the printer for changes from this page to take effect.") }}</span>
+                        <span class="help-block">{{ _("HINT: You will need to reselect a spool or reconnect the printer for changes from this page to take effect.") }}</span>
                     </div>
                 </div>
 
@@ -321,9 +314,9 @@ FPE;	2.16
                         </a>
                     </div>
                 </div>
-                <hr />
+                <h5 class="spoolmanager_section">{{ _("Label printing") }}</h5>
                 <div class="control-group">
-                    <label class="control-label">{{ _("Label size (print)") }}</label>
+                    <label class="control-label">{{ _("Label size (print)") }}{{ help(_('Page size (width × height) used when printing the label via "Preview Label". Default 89 × 36 mm (Dymo 99012 address label).')) }}</label>
                     <div class="controls">
                         <div class="input-append">
                             <input type="number"
@@ -342,16 +335,15 @@ FPE;	2.16
                                    data-bind="value: pluginSettings.qrCodeLabelHeightMM">
                             <span class="add-on">mm</span>
                         </div>
-                        <span class="help-block">{{ _('Page size (width × height) used when printing the label via "Preview Label". Default 89 × 36 mm (Dymo 99012 address label).') }}</span>
                     </div>
                 </div>
-                <hr />
+                <h5 class="spoolmanager_section">{{ _("URL of the QR code") }}</h5>
                 <div class="control-group">
                     <div class="controls">
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: pluginSettings.qrCodeUseURLPrefix">
-                            {{ _("Use URL prefix for QR-Code URL") }}
+                            {{ _("Use URL prefix for QR-Code URL") }}{{ help(_("The QR code opens OctoPrint under this address instead of the one the page was loaded from.")) }}
                         </label>
                     </div>
                     <div class="controls">
@@ -507,7 +499,7 @@ FPE;	2.16
                     </div>
                 </div>
 
-                <h3>{{ _("Export") }}</h3>
+                <h5 class="spoolmanager_section">{{ _("Export") }}</h5>
                 <div class="control-group">
                     <div class="controls">
                         <span>{{ _("<b>SpoolManager Database</b>: Export all data as") }}
@@ -553,9 +545,7 @@ FPE;	2.16
                     </div>
                 </div>
 
-                <hr />
-
-                <h3>{{ _("Import") }}</h3>
+                <h5 class="spoolmanager_section">{{ _("Import") }}</h5>
 
                 <div class="alert alert-info" style="margin-bottom: 10px;">
                     {{ _("A safety backup of the current database is automatically created and downloaded <b>before</b> every import (append and replace). If the backup fails, the import is aborted.") }}
@@ -566,7 +556,7 @@ FPE;	2.16
                     {{ _("Take note that import functionality is disabled while your printer is printing or paused.") }}
                 </div>
 
-                <h4>{{ _("CSV Import") }}</h4>
+                <h5 class="spoolmanager_section">{{ _("CSV Import") }}</h5>
                 <div class="control-group"
                      data-bind="visible: !printerStateViewModel.isBusy()">
                     <div class="controls">
@@ -618,7 +608,7 @@ FPE;	2.16
 
                 <!-- Internal SQLite: .db file restore (replace = whole-file swap, append = insert spools) -->
                 <div data-bind="hidden: pluginSettings.useExternal">
-                    <h4>{{ _("Database File Restore (.db)") }}</h4>
+                    <h5 class="spoolmanager_section">{{ _("Database File Restore (.db)") }}</h5>
                     <div class="control-group"
                          data-bind="visible: !printerStateViewModel.isBusy()">
                         <div class="controls">
@@ -675,7 +665,7 @@ FPE;	2.16
 
                 <!-- External MySQL: .sql dump import (moved here from the Storage tab) -->
                 <div data-bind="visible: isExternalMySQL">
-                    <h4>{{ _("SQL-Dump Import") }}</h4>
+                    <h5 class="spoolmanager_section">{{ _("SQL-Dump Import") }}</h5>
                     <div class="control-group"
                          data-bind="visible: !printerStateViewModel.isBusy()">
                         <div class="controls">
@@ -793,24 +783,14 @@ FPE;	2.16
 -->
 
                     <!-- LOCAL DATABASE -->
-                    <h4>{{ _("Local SQLite3 Database") }} <i class="fa fa-spinner fa-spin"
-                                                             data-bind="visible: showLocalBusyIndicator"></i></h4>
+                    <h5 class="spoolmanager_section">{{ _("Local SQLite3 Database") }} <i class="fa fa-spinner fa-spin"
+                                                                                          data-bind="visible: showLocalBusyIndicator"></i></h5>
                     <label class="radio">
                         <input type="radio"
                                name="externalDatabaseGroup"
                                data-bind="checked: pluginSettings.useExternal, checkedValue: false">
                         {{ _("Use local SqLite3 database") }}
                     </label>
-
-                    <div class="control-group">
-                        <div class="controls">
-                            <div style="margin-top: 20px">
-                                <span class="badge rounded-pill badge-success" style="padding: 5px;">{{ _("Spool Count -") }} <span data-bind="text: databaseMetaData.localSpoolItemCount"></span></span>
-                                <span class="badge rounded-pill badge-info" style="padding: 5px;">{{ _("Schema Version -") }} <span data-bind="text: databaseMetaData.localSchemeVersionFromDatabaseModel"></span></span>
-                                <span class="badge rounded-pill badge-info" style="padding: 5px;">{{ _("Plugin Version -") }} <span data-bind="text: databaseMetaData.schemeVersionFromPlugin"></span></span>
-                            </div>
-                        </div>
-                    </div>
 
                     <label class="control-label">{{ _("Database file location") }}</label>
                     <div class="controls">
@@ -876,8 +856,8 @@ FPE;	2.16
                     </div>
                 </div>
 
-                <h4>{{ _("External Database") }} <i class="fa fa-spinner fa-spin"
-                                                    data-bind="visible: showExternalBusyIndicator"></i></h4>
+                <h5 class="spoolmanager_section">{{ _("External Database") }} <i class="fa fa-spinner fa-spin"
+                                                                                 data-bind="visible: showExternalBusyIndicator"></i></h5>
                 <label class="radio">
                     <input type="radio"
                            name="externalDatabaseGroup"
@@ -888,16 +868,6 @@ FPE;	2.16
                         {{ _("When using an external database, you will be responsible for performing your own backups") }}
                     </span>
                 </label>
-
-                <div class="control-group">
-                    <div class="controls">
-                        <div style="margin-top: 20px">
-                            <span class="badge rounded-pill badge-success" style="padding: 5px;">{{ _("Spool Count -") }} <span data-bind="text: databaseMetaData.externalSpoolItemCount"></span></span>
-                            <span class="badge rounded-pill badge-info" style="padding: 5px;">{{ _("Schema Version -") }} <span data-bind="text: databaseMetaData.externalSchemeVersionFromDatabaseModel"></span></span>
-                            <span class="badge rounded-pill badge-info" style="padding: 5px;">{{ _("Plugin Version -") }} <span data-bind="text: databaseMetaData.schemeVersionFromPlugin"></span></span>
-                        </div>
-                    </div>
-                </div>
 
                 <div class="control-group">
                     <label class="control-label">{{ _("Type") }}</label>
@@ -994,6 +964,38 @@ FPE;	2.16
                     </div>
                 </div>
 
+                <h5 class="spoolmanager_section">{{ _("Database scheme") }}</h5>
+                <div class="control-group">
+                    <div class="controls">
+                        <table class="table table-condensed table-hover">
+                            <thead>
+                                <tr>
+                                    <th></th>
+                                    <th>{{ _("Scheme version") }}</th>
+                                    <th>{{ _("Spools") }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>{{ _("Local SQLite") }}</td>
+                                    <td data-bind="text: databaseMetaData.localSchemeVersionFromDatabaseModel">
+                                    </td>
+                                    <td data-bind="text: databaseMetaData.localSpoolItemCount">
+                                    </td>
+                                </tr>
+                                <tr data-bind="visible: pluginSettings.useExternal()">
+                                    <td>{{ _("External") }}</td>
+                                    <td data-bind="text: databaseMetaData.externalSchemeVersionFromDatabaseModel">
+                                    </td>
+                                    <td data-bind="text: databaseMetaData.externalSpoolItemCount">
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <span class="help-block">{{ _("Scheme version required by this plugin version:") }} <span data-bind="text: databaseMetaData.schemeVersionFromPlugin"></span></span>
+                    </div>
+                </div>
+
                 <!-- Database scheme upgrade (local SQLite and external database) -->
                 <div class="control-group" data-bind="visible: isSchemeUpgradeAvailable">
                     <div class="controls">
@@ -1029,8 +1031,9 @@ FPE;	2.16
                     </div>
                 </div>
 
-                <hr />
                 <!-- Migration from a previous "SpoolManager" install (before the rename) -->
+                <h5 class="spoolmanager_section"
+                    data-bind="visible: legacyMigrationAvailable() || legacyDatabaseUndoAvailable()">{{ _("Migrate SpoolManager database") }}</h5>
                 <div class="control-group" data-bind="visible: legacyMigrationAvailable">
                     <div class="controls">
                         <div class="help-block">
@@ -1041,11 +1044,7 @@ FPE;	2.16
                             <i class="fa fa-spinner fa-spin"
                                data-bind="visible: legacyMigrationInProgress"></i> {{ _("Migrate database from SpoolManager") }}
                         </button>
-                        <div class="help-block">
-                            <small>
-                                {{ _("Opens a dialog first - nothing is copied until you confirm there. Files are copied, so the old installation is left untouched. Settings are migrated separately under") }} <i>{{ _("General") }}</i>.
-                            </small>
-                        </div>
+                        <div class="help-block">{{ _("Opens a dialog first - nothing is copied until you confirm there. Files are copied, so the old installation is left untouched. Settings are migrated separately under") }} <i>{{ _("General") }}</i>.</div>
                     </div>
                 </div>
                 <div class="control-group"
@@ -1054,8 +1053,7 @@ FPE;	2.16
                         <button class="btn"
                                 data-bind="disable: legacyMigrationInProgress, click: undoLegacyDatabaseAction">
                             <i class="fas fa-undo"></i> {{ _("Undo database migration") }}
-                        </button>
-                        <span class="help-inline">{{ _("Puts back the files it replaced.") }}</span>
+                        </button>{{ help(_("Puts back the files it replaced.")) }}
                     </div>
                 </div>
                 <div class="control-group">
@@ -1091,24 +1089,19 @@ FPE;	2.16
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: pluginSettings.octoScaleEnabled">
-                            {{ _("Use an OctoScale device") }}
+                            {{ _("Use an OctoScale device") }}{{ help(_("OctoScale is a WiFi scale with an NFC reader. When enabled, the spool dialog and the Add Spool Wizard can read the weight directly from the scale and write the spool id onto an NFC tag.")) }}
                         </label>
-                        <span class="help-block">
-                            <small>{{ _("OctoScale is a WiFi scale with an NFC reader. When enabled, the spool dialog and the Add Spool Wizard can read the weight directly from the scale and write the spool id onto an NFC tag.") }}</small>
-                        </span>
                     </div>
                 </div>
                 <div data-bind="css: {'spmx-settings-disabled': !pluginSettings.octoScaleEnabled()}">
+                    <h5 class="spoolmanager_section">{{ _("Device") }}</h5>
                     <div class="control-group">
-                        <label class="control-label">{{ _("Address") }}</label>
+                        <label class="control-label">{{ _("Address") }}{{ help(_('IP address of the device, e.g. 192.168.0.50 - "http://" is added automatically. Prefer the IP address over a .local name: resolving mDNS can add several seconds to every request.')) }}</label>
                         <div class="controls">
                             <input type="text"
                                    class="input-xlarge"
                                    placeholder="{{ _('IP address or hostname') }}"
                                    data-bind="value: pluginSettings.octoScaleUrl">
-                            <span class="help-block">
-                                <small>{{ _('IP address of the device, e.g. 192.168.0.50 - "http://" is added automatically. Prefer the IP address over a .local name: resolving mDNS can add several seconds to every request.') }}</small>
-                            </span>
                         </div>
                     </div>
                     <div class="control-group">
@@ -1165,16 +1158,13 @@ FPE;	2.16
                             </span>
                         </div>
                     </div>
+                    <h5 class="spoolmanager_section">{{ _("Writing tags") }}</h5>
                     <div class="control-group">
                         <label class="control-label">{{ _("NFC tag format (writing)") }}</label>
                         <div class="controls">
-                            <span class="help-block">
-                                <small>
-                                    {{ _('Applies to tags SpoolManager writes. Reading manufacturer tags is a separate feature - see "Read vendor RFID tags" below.') }}
-                                    <br>
-                                    {{ _("Chosen by tag type: Mifare Classic 1K always gets Extended, unknown tags the database id only. For NFC-V and NTAG213/215/216 you pick the format yourself, further down.") }}
-                                </small>
-                            </span>
+                            <span class="help-block">{{ _('Applies to tags SpoolManager writes. Reading manufacturer tags is a separate feature - see "Read vendor RFID tags" below.') }}
+                                <br>
+                            {{ _("Chosen by tag type: Mifare Classic 1K always gets Extended, unknown tags the database id only. For NFC-V and NTAG213/215/216 you pick the format yourself, further down.") }}</span>
                             <table class="table table-condensed"
                                    style="margin-bottom: 6px;
                                           margin-top: 6px">
@@ -1225,11 +1215,7 @@ FPE;	2.16
                                     </tr>
                                 </tbody>
                             </table>
-                            <span class="help-block">
-                                <small>
-                                    {{ _('"Everything" means every field that format defines - OpenSpool has no field for color name, density or spool/used weight, so those are never written whatever the tag size. On small NFC-V tags, prefer Extended. Extended supports 1-3 colors plus transparent/rainbow, OpenSpool 1-3 opaque colors (OctoScale firmware before v0.0.7 writes only the first); TigerTag 1-3 colors plus transparent (as color alpha) and rainbow (as aspect), OpenPrintTag always a single opaque color. TigerTag keeps up to 28 bytes of the display name; its colors 2-3, transparent/rainbow, TD, remaining weight and name need OctoScale firmware v0.0.7+, older firmware leaves them out.') }}
-                                </small>
-                            </span>
+                            <span class="help-block">{{ _('"Everything" means every field that format defines, listed below. On small NFC-V tags, prefer Extended.') }}</span>
                             <a href="#"
                                data-bind="click: function () { nfcFormatFieldsExpanded(!nfcFormatFieldsExpanded()); return false; }"
                                style="font-size: 12px">
@@ -1241,7 +1227,7 @@ FPE;	2.16
                                  style="display: none;
                                         margin-top: 8px;
                                         padding-top: 10px;
-                                        border-top: 1px solid #eee">
+                                        border-top: 1px solid rgba(128, 128, 128, 0.35)">
                                 <div class="row-fluid">
                                     <div class="span6">
                                         <strong style="font-size: 12px;">{{ _("Extended") }}</strong>
@@ -1290,7 +1276,7 @@ FPE;	2.16
                                             <li>{{ _("Database ID") }}</li>
                                             <li>{{ _("Material") }}</li>
                                             <li>{{ _("Vendor") }}</li>
-                                            <li>{{ _("1-3 colors (hex, opaque)") }}</li>
+                                            <li>{{ _("1-3 colors (hex, opaque) - only the first with firmware before v0.0.7") }}</li>
                                             <li>{{ _("Diameter") }}</li>
                                             <li>{{ _("Nozzle / bed temp (min/max)") }}</li>
                                             <li class="muted">{{ _("Transparent / rainbow - not written") }}</li>
@@ -1369,41 +1355,23 @@ FPE;	2.16
                         </div>
                     </div>
                     <div class="control-group">
-                        <label class="control-label">{{ _("NFC-V / ISO15693 tag format") }}</label>
+                        <label class="control-label">{{ _("NFC-V / ISO15693 tag format") }}{{ help(_('Extended writes every field. OpenSpool can be read by any phone NFC app, with fewer fields. OpenPrintTag can be read by other OpenPrintTag tools; a spool that does not fit on the tag fails the write. The fields are listed above under "What each format actually writes".')) }}</label>
                         <div class="controls">
                             <select data-bind="value: pluginSettings.octoScaleNfcvFormat">
                                 <option value="extended">{{ _("Extended (all fields, OctoScale-specific)") }}</option>
                                 <option value="openSpool">{{ _("OpenSpool (NDEF/JSON, phone-readable, fewer fields)") }}</option>
                                 <option value="openPrintTag">{{ _("OpenPrintTag (open standard, cross-vendor, needs a large tag)") }}</option>
                             </select>
-                            <span class="help-block">
-                                <small>
-                                    <strong>{{ _("Extended") }}</strong> {{ _("writes every field OctoScale knows, including 1-3 colors plus transparent/rainbow.") }}
-                                    <br>
-                                    <strong>{{ _("OpenSpool") }}</strong> {{ _("writes a standard NDEF/JSON record any phone NFC app can read, with fewer fields (no color name, density, spool/used weight) and 1-3 opaque colors (OctoScale firmware before v0.0.7 writes only the first).") }}
-                                    <br>
-                                    <strong>{{ _("OpenPrintTag") }}</strong> {{ _("writes a vendor-neutral CBOR/NDEF record other OpenPrintTag tools can read. A spool that does not fit fails the write outright instead of dropping fields. A single opaque color.") }}
-                                </small>
-                            </span>
                         </div>
                     </div>
                     <div class="control-group">
-                        <label class="control-label">{{ _("NTAG213/215/216 tag format") }}</label>
+                        <label class="control-label">{{ _("NTAG213/215/216 tag format") }}{{ help(_('Extended writes every field but needs NTAG215/216; on NTAG213 the write fails. OpenSpool can be read by any phone NFC app, with fewer fields; NTAG213 keeps only the first color. TigerTag is the unsigned TigerTag Standard. The fields are listed above under "What each format actually writes".')) }}</label>
                         <div class="controls">
                             <select data-bind="value: pluginSettings.octoScaleNtagFormat">
                                 <option value="extended">{{ _("Extended (all fields, OctoScale-specific, NTAG215/216 only)") }}</option>
                                 <option value="openSpool">{{ _("OpenSpool (NDEF/JSON, phone-readable, fewer fields)") }}</option>
                                 <option value="tigerTag">{{ _("TigerTag (Standard, open spec)") }}</option>
                             </select>
-                            <span class="help-block">
-                                <small>
-                                    <strong>{{ _("Extended") }}</strong> {{ _("writes every field OctoScale knows, including 1-3 colors plus transparent/rainbow, but needs NTAG215/216 - on NTAG213 the write fails outright rather than falling back.") }}
-                                    <br>
-                                    <strong>{{ _("OpenSpool") }}</strong> {{ _("writes a standard NDEF/JSON record readable by generic phone NFC apps. 1-3 opaque colors (OctoScale firmware before v0.0.7 writes only the first; an NTAG213 keeps only the first).") }}
-                                    <br>
-                                    <strong>{{ _("TigerTag") }}</strong> {{ _("writes TigerTag Standard (unsigned, open spec) - material, brand, aspect, diameter and weight unit as TigerTag's own ids, plus color, weight, and nozzle/bed temperature range; OctoScale firmware v0.0.7+ also writes colors 2-3, transparent/rainbow, TD, the remaining weight and the display name (up to 28 bytes). No database id (matched back to a spool by the tag's own UID, like OpenPrintTag). TigerTag+ (signed) is not supported.") }}
-                                </small>
-                            </span>
                         </div>
                     </div>
                     <div class="control-group">
@@ -1411,9 +1379,8 @@ FPE;	2.16
                             <label class="checkbox">
                                 <input type="checkbox"
                                        data-bind="checked: pluginSettings.tigerTagIdsAutoUpdateEnabled">
-                                {{ _("Auto-update TigerTag id tables") }}
+                                {{ _("Auto-update TigerTag id tables") }}{{ help(_("Downloads the TigerTag tables for material, brand, aspect, type, diameter and unit about every 7 days. When disabled, only the small set shipped with the plugin is used, and most vendor/material combinations will not resolve to a TigerTag id.")) }}
                             </label>
-                            <span class="help-block"><small>{{ _("TigerTag material/brand/aspect/type/diameter/unit tables are downloaded from TigerTag-SDK-Python and cached locally, refreshed roughly every 7 days. When disabled, only the small set shipped with the plugin is used - most vendor/material combinations will not resolve to a TigerTag id.") }}</small></span>
                             <button class="btn"
                                     data-bind="click: refreshTigerTagIds, enable: pluginSettings.tigerTagIdsAutoUpdateEnabled() && !tigerTagIdsRefreshBusy()"
                                     style="margin-top: 6px">
@@ -1426,38 +1393,24 @@ FPE;	2.16
                                 <span data-bind="text: tigerTagIdsRefreshResult() && tigerTagIdsRefreshResult().status"></span>
                             </span>
                             <span class="help-block"
-                                  data-bind="visible: tigerTagIdsRefreshResult()">
-                                <small>
-                                    {{ _("Materials:") }}
-                                    <span data-bind="text: tigerTagIdsRefreshResult() && tigerTagIdsRefreshResult().section_counts && tigerTagIdsRefreshResult().section_counts.id_material"></span>
-                                    &nbsp;{{ _("Brands:") }}
-                                    <span data-bind="text: tigerTagIdsRefreshResult() && tigerTagIdsRefreshResult().section_counts && tigerTagIdsRefreshResult().section_counts.id_brand"></span>
-                                </small>
-                            </span>
+                                  data-bind="visible: tigerTagIdsRefreshResult()">{{ _("Materials:") }}
+                                <span data-bind="text: tigerTagIdsRefreshResult() && tigerTagIdsRefreshResult().section_counts && tigerTagIdsRefreshResult().section_counts.id_material"></span>
+                                &nbsp;{{ _("Brands:") }}
+                                <span data-bind="text: tigerTagIdsRefreshResult() && tigerTagIdsRefreshResult().section_counts && tigerTagIdsRefreshResult().section_counts.id_brand"></span></span>
                             <span class="help-block"
-                                  data-bind="visible: tigerTagIdsRefreshResult()">
-                                <small>
-                                    {{ _("Last fetch:") }}
-                                    <span data-bind="text: tigerTagIdsRefreshResult() && tigerTagIdsRefreshResult().last_fetch ? tigerTagIdsRefreshResult().last_fetch.replace('T', ' ').split('.')[0] : ''"></span>
-                                </small>
-                            </span>
-                            <span class="help-block"><small>{{ _("Source: TigerTag-SDK-Python (Apache-2.0). Data is fetched at runtime, cached locally, and not shipped with this plugin beyond a small offline fallback.") }}</small></span>
+                                  data-bind="visible: tigerTagIdsRefreshResult()">{{ _("Last fetch:") }}
+                                <span data-bind="text: tigerTagIdsRefreshResult() && tigerTagIdsRefreshResult().last_fetch ? tigerTagIdsRefreshResult().last_fetch.replace('T', ' ').split('.')[0] : ''"></span></span>
+                            <span class="help-block">{{ _("Source: TigerTag-SDK-Python (Apache-2.0). Data is fetched at runtime, cached locally, and not shipped with this plugin beyond a small offline fallback.") }}</span>
                         </div>
                     </div>
+                    <h5 class="spoolmanager_section">{{ _("Vendor tags") }}</h5>
                     <div class="control-group">
                         <div class="controls">
                             <label class="checkbox">
                                 <input type="checkbox"
                                        data-bind="checked: pluginSettings.octoScaleTagReadingEnabled, enable: pluginSettings.octoScaleEnabled">
-                                {{ _("Read vendor RFID tags") }}
+                                {{ _("Read vendor RFID tags") }}{{ help(_("Reads manufacturer tags on spools you own and offers to create a spool from them. Reading only - no tag is ever modified.") ~ " " ~ _("Independent of this setting, SpoolManager always warns before overwriting a tag that looks like a manufacturer tag.")) }}
                             </label>
-                            <span class="help-block">
-                                <small>
-                                    {{ _("Reads manufacturer tags on spools you own and offers to create a spool from them. Reading only - no tag is ever modified.") }}
-                                    <br>
-                                    {{ _("Independent of this setting, SpoolManager always warns before overwriting a tag that looks like a manufacturer tag.") }}
-                                </small>
-                            </span>
                             <a href="#"
                                data-bind="click: function () { vendorTagFormatsExpanded(!vendorTagFormatsExpanded()); return false; }"
                                style="font-size: 12px">
@@ -1469,7 +1422,7 @@ FPE;	2.16
                                  style="display: none;
                                         margin-top: 8px;
                                         padding-top: 10px;
-                                        border-top: 1px solid #eee">
+                                        border-top: 1px solid rgba(128, 128, 128, 0.35)">
                                 <table class="table table-condensed"
                                        style="margin-bottom: 6px">
                                     <thead>
@@ -1578,27 +1531,17 @@ FPE;	2.16
                             <label class="checkbox">
                                 <input type="checkbox"
                                        data-bind="checked: pluginSettings.octoScaleVendorTagWriteEnabled, enable: pluginSettings.octoScaleEnabled">
-                                {{ _("Allow overwriting vendor RFID tags") }}
+                                {{ _("Allow overwriting vendor RFID tags") }}{{ help(_('SpoolManager always warns before writing over a tag that looks like a manufacturer tag (Bambu, Snapmaker, ...). With this off, that warning has no "Overwrite anyway" option and the write is refused. Independent of "Read vendor RFID tags" above.')) }}
                             </label>
-                            <span class="help-block">
-                                <small>
-                                    {{ _('Off by default: SpoolManager always warns before writing over a tag that looks like a manufacturer tag (Bambu, Snapmaker, ...), destroying it irreversibly. With this off, that warning has no "Overwrite anyway" option - the write is refused outright. Independent of "Read vendor RFID tags" above.') }}
-                                </small>
-                            </span>
+                            <span class="help-block">{{ _("Overwriting destroys the manufacturer data on the tag irreversibly.") }}</span>
                         </div>
                     </div>
                     <div class="control-group"
                          data-bind="visible: pluginSettings.octoScaleTagReadingEnabled"
                          style="display: none">
-                        <label class="control-label">{{ _("Vendor keys") }}</label>
+                        <label class="control-label">{{ _("Vendor keys") }}{{ help(_("Bambu tags need a key this plugin does not ship. If you have one, enter it here to read tags on spools you own. It stays in your settings, is never sent anywhere, and is only used for reading.") ~ " " ~ _("Snapmaker and Qidi need no key.")) }}</label>
                         <div class="controls">
-                            <span class="help-block" style="margin-bottom: 8px;">
-                                <small>
-                                    {{ _("Bambu tags need a key this plugin does not ship. If you have one, enter it here to read tags on spools you own. It stays in your settings, is never sent anywhere, and is only used for reading.") }}
-                                    <br>
-                                    {{ _('A stored key is never shown here. Leave a field empty to keep what is saved; type a new key to replace it, or the word "clear" to delete it.') }}
-                                </small>
-                            </span>
+                            <span class="help-block">{{ _('A stored key is never shown here. Leave a field empty to keep what is saved; type a new key to replace it, or the word "clear" to delete it.') }}</span>
                             <div class="row-fluid" style="margin-bottom: 6px;">
                                 <div class="span5">
                                     <label style="font-size: 12px; margin-bottom: 2px;">{{ _("Bambu salt key") }}</label>
@@ -1613,17 +1556,11 @@ FPE;	2.16
                                     </span>
                                 </div>
                             </div>
-                            <span class="help-block" style="margin-top: 8px;">
-                                <small class="muted">
-                                    {{ _("Snapmaker and Qidi need no key: Snapmaker derives one per tag from public values, Qidi uses the factory default.") }}
-                                </small>
-                            </span>
                         </div>
                     </div>
                 </div>
 
-                <hr />
-                <h4>{{ _("Snapmaker U1 RFID") }}</h4>
+                <h5 class="spoolmanager_section">{{ _("Snapmaker U1 RFID") }}</h5>
                 <p>
                     <small>
                         {{ _("A <strong>Snapmaker U1</strong> running the paxx12 Extended Firmware reads RFID tags in each of its four channels and can report them to SpoolManager. Channel N loads the spool into tool N of <em>this</em> instance - it is not a hand scanner for other printers. Read-only: nothing is ever written back to the printer.") }}
@@ -1691,16 +1628,9 @@ FPE;	2.16
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: pluginSettings.u1RfidEnabled, enable: u1RfidStatus().supported">
-                            {{ _("Read RFID tags from the Snapmaker U1") }}
+                            {{ _("Read RFID tags from the Snapmaker U1") }}{{ help(_("Inserting a spool makes the U1 read its tag; a tag known to SpoolManager (matched by its UID in the spool's <em>Code</em> field) is loaded into the matching tool.")) }}
                         </label>
-                        <span class="help-block">
-                            <small data-bind="visible: !u1RfidStatus().supported">
-                                {{ _("Disabled because the detection above did not complete. The printer host is derived automatically from the Moonraker connection - there is nothing to enter by hand.") }}
-                            </small>
-                            <small data-bind="visible: u1RfidStatus().supported">
-                                {{ _("Inserting a spool makes the U1 read its tag; a tag known to SpoolManager (matched by its UID in the spool's <em>Code</em> field) is loaded into the matching tool.") }}
-                            </small>
-                        </span>
+                        <span class="help-block" data-bind="visible: !u1RfidStatus().supported">{{ _("Disabled because the detection above did not complete. The printer host is derived automatically from the Moonraker connection - there is nothing to enter by hand.") }}</span>
                     </div>
                 </div>
 
@@ -1710,13 +1640,10 @@ FPE;	2.16
                                 data-bind="click: testU1RfidConnection, enable: !u1RfidTesting()">
                             <i class="icon-refresh"
                                data-bind="css: {'icon-spin': u1RfidTesting}"></i> {{ _("Test connection") }}
-                        </button>
+                        </button>{{ help(_("Re-runs the detection and lists all four channels with the tags currently detected - the quickest way to see whether tags are read at all.")) }}
                         <span style="margin-left: 8px"
                               data-bind="visible: u1RfidStatus().connected">
                             <span class="label label-success">{{ _("connected") }}</span>
-                        </span>
-                        <span class="help-block">
-                            <small>{{ _("Re-runs the detection and lists all four channels with the tags currently detected - the quickest way to see whether tags are read at all.") }}</small>
                         </span>
                     </div>
                 </div>
@@ -1769,13 +1696,12 @@ FPE;	2.16
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: pluginSettings.spoolmanDbEnabled">
-                            {{ _("Use SpoolmanDB-Community temperature suggestions") }}
+                            {{ _("Use SpoolmanDB-Community temperature suggestions") }}{{ help(_("When enabled, product lists and temperature suggestions are downloaded from SpoolmanDB-Community and cached locally. Suggestions never replace values you entered yourself.")) }}
                         </label>
-                        <span class="help-block"><small>{{ _("When enabled, product lists and temperature suggestions are downloaded from SpoolmanDB-Community and cached locally. Suggestions never replace values you entered yourself.") }}</small></span>
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label">{{ _("Cache interval") }}</label>
+                    <label class="control-label">{{ _("Cache interval") }}{{ help(_("How long downloaded data is used before it is fetched again.")) }}</label>
                     <div class="controls">
                         <div class="input-append">
                             <input type="number"
@@ -1802,27 +1728,15 @@ FPE;	2.16
                             <span data-bind="text: spoolmanDbRefreshResult() && spoolmanDbRefreshResult().vendor_count"></span> {{ _("vendors") }}
                         </span>
                         <span class="help-block"
-                              data-bind="visible: spoolmanDbRefreshResult()">
-                            <small>
-                                {{ _("Materials:") }}
-                                <span data-bind="text: spoolmanDbRefreshResult() && spoolmanDbRefreshResult().material_count"></span>
-                            </small>
-                        </span>
+                              data-bind="visible: spoolmanDbRefreshResult()">{{ _("Materials:") }}
+                            <span data-bind="text: spoolmanDbRefreshResult() && spoolmanDbRefreshResult().material_count"></span></span>
                         <span class="help-block"
-                              data-bind="visible: spoolmanDbRefreshResult()">
-                            <small>
-                                {{ _("Last fetch:") }}
-                                <span data-bind="text: spoolmanDbRefreshResult() && spoolmanDbRefreshResult().last_fetch ? spoolmanDbRefreshResult().last_fetch.replace('T', ' ').split('.')[0] : ''"></span>
-                            </small>
-                        </span>
+                              data-bind="visible: spoolmanDbRefreshResult()">{{ _("Last fetch:") }}
+                            <span data-bind="text: spoolmanDbRefreshResult() && spoolmanDbRefreshResult().last_fetch ? spoolmanDbRefreshResult().last_fetch.replace('T', ' ').split('.')[0] : ''"></span></span>
                         <span class="help-block"
-                              data-bind="visible: spoolmanDbRefreshResult()">
-                            <small>
-                                {{ _("Next refresh after:") }}
-                                <span data-bind="text: spoolmanDbRefreshResult() && spoolmanDbRefreshResult().next_refresh_at ? spoolmanDbRefreshResult().next_refresh_at.replace('T', ' ').split('.')[0] : ''"></span>
-                            </small>
-                        </span>
-                        <span class="help-block"><small>{{ _("Source: SpoolmanDB-Community (MIT). Data is fetched at runtime, cached locally, and not shipped with this plugin. Verify temperatures against the filament manufacturer documentation before printing.") }}</small></span>
+                              data-bind="visible: spoolmanDbRefreshResult()">{{ _("Next refresh after:") }}
+                            <span data-bind="text: spoolmanDbRefreshResult() && spoolmanDbRefreshResult().next_refresh_at ? spoolmanDbRefreshResult().next_refresh_at.replace('T', ' ').split('.')[0] : ''"></span></span>
+                        <span class="help-block">{{ _("Source: SpoolmanDB-Community (MIT). Data is fetched at runtime, cached locally, and not shipped with this plugin. Verify temperatures against the filament manufacturer documentation before printing.") }}</span>
                     </div>
                 </div>
             </div>
@@ -1835,7 +1749,7 @@ FPE;	2.16
                                    data-bind="checked: pluginSettings.sqlLoggingEnabled">
                             {{ _("SQL Logging enabled") }}
                         </label>
-                        <span class="help-inline">{{ _("Hint: You need to restart your server after you changed the checkbox value.") }}</span>
+                        <span class="help-block">{{ _("Hint: You need to restart your server after you changed the checkbox value.") }}</span>
                     </div>
                 </div>
                 <div class="control-group">
@@ -1845,9 +1759,45 @@ FPE;	2.16
                                    data-bind="checked: pluginSettings.extrusionDebuggingEnabled">
                             {{ _("Extrusion debugging enabled") }}
                         </label>
-                        <span class="help-inline">{{ _("Hint: Could slow down your print.") }}</span>
+                        <span class="help-block">{{ _("Hint: Could slow down your print.") }}</span>
                     </div>
                 </div>
+            </div>
+
+            <!-- INFO - TAB -->
+            <div class="tab-pane" id="spmx-tab-spool-Info">
+                <h5 class="spoolmanager_section">{{ _("Documentation") }}</h5>
+                <ul>
+                    <li>
+                        <a href="https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/wiki/Configuration"
+                           target="_blank"
+                           rel="noopener noreferrer">{{ _("Configuration") }}</a>:
+                        {{ _("what each setting does") }}
+                    </li>
+                    <li>
+                        <a href="https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/wiki/User-Guide"
+                           target="_blank"
+                           rel="noopener noreferrer">{{ _("User Guide") }}</a>:
+                        {{ _("how to use the plugin") }}
+                    </li>
+                </ul>
+                <h5 class="spoolmanager_section">{{ _("About this fork") }}</h5>
+                <p>{{ _("This plugin builds on the work of its original maintainers:") }}</p>
+                <ul>
+                    <li>
+                        {{ _("Forked from") }}: <a href="https://github.com/WildRikku/OctoPrint-SpoolManager"
+                                                   target="_blank"
+                                                   rel="noopener noreferrer">OctoPrint-SpoolManager</a> – <strong>WildRikku</strong>
+                    </li>
+                    <li>
+                        {{ _("Original") }}: <a href="https://github.com/OllisGit/OctoPrint-SpoolManager"
+                                                target="_blank"
+                                                rel="noopener noreferrer">OctoPrint-SpoolManager</a> – <strong>OllisGit</strong>
+                    </li>
+                    <li>
+                        {{ _("Contributions") }}: <strong>dojohnso, mdziekon</strong>
+                    </li>
+                </ul>
             </div>
 
         </div>

@@ -1,6 +1,6 @@
 # Configuration
 
-All settings live in **Settings → SpoolManager**, in ten tabs. The header shows the installed
+All settings live in **Settings → Spool Manager Extended**, in eleven tabs. The header shows the installed
 version. Changing settings needs OctoPrint's settings permission.
 
 ## General
@@ -81,8 +81,9 @@ if the backup fails, the import is aborted.
 
 | Section | What it does |
 | --- | --- |
-| Local SQLite3 Database | default; shows spool count, scheme and plugin version, the database file, and buttons to test, delete and download it |
-| External Database | PostgreSQL or MySQL (experimental): type, host, port, database name, user and password, with the same status badges |
+| Local SQLite3 Database | default; shows the database file, and buttons to test, delete and download it |
+| External Database | PostgreSQL or MySQL (experimental): type, host, port, database name, user and password |
+| Database scheme | scheme version and spool count of the local and, when selected, the external database, and the scheme version this plugin needs; offers the scheme upgrade when it is older |
 
 With an external database you are responsible for your own backups. A database with an
 older scheme asks for an upgrade here; the upgrade makes its own backup first. While an
@@ -93,8 +94,8 @@ original SpoolManager database is found, **Migrate database from SpoolManager** 
 ![MQTT tab of the plugin settings](../assets/img/settings-mqtt.png)
 
 Publishing needs the [OctoPrint-MQTT](https://plugins.octoprint.org/plugins/mqtt/) plugin,
-which holds the broker connection. The tab looks and works the same in SpoolManagerExtended,
-TempETA and MaintenanceManagerProPlus; MQTT is **off** by default.
+which holds the broker connection. The tab looks and works the same in Spool Manager Extended,
+Temperature ETA and Maintenance Manager Pro Plus; MQTT is **off** by default.
 
 | Setting | Default | Effect |
 | --- | --- | --- |
@@ -164,3 +165,7 @@ manufacturer's documentation before printing.
 | --- | --- | --- |
 | SQL Logging enabled | off | logs every SQL statement; restart OctoPrint after changing it |
 | Extrusion debugging enabled | off | logs the extrusion tracking; can slow down the print |
+
+## Info
+
+Links to this wiki and names the original maintainers of the plugin.
