@@ -17,10 +17,11 @@ def read_pane():
 
 
 def test_info_is_the_last_settings_tab():
-    # Commented-out markup holds links to tabs as well.
     html = TEMPLATE.read_text(encoding="utf-8")
-    html = re.sub(r"{#.*?#}|<!--.*?-->", "", html)
-    tabs = re.findall(r'<a href="#([^"]+)"\s+data-toggle="tab">(.*?)</a>', html)
+    # Only the tab bar: commented-out markup further down links to tabs as well.
+    start = html.index('<ul class="nav nav-tabs"')
+    tab_bar = re.sub(r"{#.*?#}", "", html[start : html.index("</ul>", start)])
+    tabs = re.findall(r'<a href="#([^"]+)"\s+data-toggle="tab">(.*?)</a>', tab_bar)
 
     assert tabs[-1] == (PANE, '{{ _("Info") }}')
     for pane, _label in tabs:
