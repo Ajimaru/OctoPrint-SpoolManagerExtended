@@ -1,5 +1,14 @@
+<h2 style="font-size: 26px">
+    <img src="{{ url_for('plugin.SpoolManagerExtended.static', filename='img/spoolmanagerextended.svg') }}"
+         alt=""
+         style="width: auto;
+                height: 32px;
+                vertical-align: calc(0.36em - 16px)">
+    Spool Manager Extended
+    <small style="font-size: 12px">{{ _("Version") }}: {{ plugin_SpoolManagerExtended_version }}</small>
+</h2>
+<hr>
 <form id="spmx-settings_spoolmanager" class="form-horizontal">
-    <h3>{{ _("Spool Manager Extended") }} <small>{{ _("Version") }}: <span data-bind="text: pluginSettings.installed_version"></span></small></h3>
     <div class="tabbable">
         <!-- Only required for left/right tabs -->
         <ul class="nav nav-tabs" id="spmx-spoolmanger-settings-tab">

@@ -3667,6 +3667,10 @@ class SpoolmanagerPlugin(
             ),
         ]
 
+    def get_template_vars(self):
+        """Expose the plugin version to the settings header."""
+        return {"version": self._plugin_version}
+
     def is_template_autoescaped(self):
         """Enable autoescaping for the plugin's templates."""
         # Without this OctoPrint wraps the templates in "autoesc false" and logs a warning

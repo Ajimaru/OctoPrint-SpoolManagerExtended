@@ -40,8 +40,8 @@ function SpoolManagerExtendedResetSettingsUtilV3(pluginSettings) {
     //  - scalars: set the observable directly
     //
     // Not every key returned by the backend's getDefaultSettings is a Knockout observable in
-    // the settings view model. "installed_version" for example is bound as plain text and is
-    // never persisted, and it happens to be the FIRST key in the payload. Calling it like an
+    // the settings view model. "installed_version" for example is never persisted, and
+    // it happens to be the FIRST key in the payload. Calling it like an
     // observable threw a TypeError on the very first iteration, so the whole reset silently
     // did nothing (the previous implementation had no try/catch, so the throw disappeared
     // inside jQuery's .done()). Anything that is not an observable is therefore skipped.
