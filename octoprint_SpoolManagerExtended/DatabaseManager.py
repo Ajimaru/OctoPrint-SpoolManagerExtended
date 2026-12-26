@@ -2540,16 +2540,6 @@ class DatabaseManager:
             "externalSpoolItemCount": externalSpoolItemCount,
         }
 
-    def loadFirstSingleSpool(self, withReusedConnection=False):
-        """Return the first spool."""
-
-        def databaseCallMethode():
-            return SpoolModel.select().limit(1)[0]
-
-        return self._handleReusableConnection(
-            databaseCallMethode, withReusedConnection, "loadFirstSingleSpool"
-        )
-
     def loadSpool(self, databaseId, withReusedConnection=False):
         """Return a spool by id, or None."""
 

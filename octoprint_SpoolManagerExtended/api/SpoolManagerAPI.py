@@ -3418,14 +3418,17 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     # OctoPrint's own startup code off while it restores the active tab from the hash,
     # which leaves the UI stuck on "Loading OctoPrint's UI". The frontend reads it back
     # from window.location.search once on load.
+    #
+    # databaseId None: open the plugin tab without pointing at a spool.
     def _buildQRCodeRedirect(self, databaseId, status):
         redirectURL = (
             flask.url_for("index", _external=True)
             + "?spmQrStatus="
             + status
-            + "#tab_plugin_SpoolManagerExtended-spoolId"
-            + str(databaseId)
+            + "#tab_plugin_SpoolManagerExtended"
         )
+        if databaseId is not None:
+            redirectURL += "-spoolId" + str(databaseId)
         # 302 (not 307): this is a plain GET, and preserving the method serves no purpose
         # here while behaving oddly in some QR-scanner in-app browsers.
         return flask.redirect(redirectURL, 302)
@@ -3439,18 +3442,16 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         self._logger.info("API select spool by QR code" + str(databaseId))
 
         if "qrPreviewId" == databaseId:
-            # Just pick a single spool
-            spoolModel = self._databaseManager.loadFirstSingleSpool()
-            if spoolModel is None:
-                # empty database - nothing to preview
-                abort(404)
-            databaseId = spoolModel.databaseId
+            # Test link and preview image of the settings: only prove that the address
+            # reaches this OctoPrint. Never select a spool here, that would replace the
+            # one really loaded in the printer.
+            return self._buildQRCodeRedirect(None, "test")
 
         # the route binds databaseId as a string, but the selected-spool settings hold
         # ints. without this cast the comparisons in _selectSpool() never match, so the
         # "spool already assigned to another tool" handling silently never runs. Must
         # happen before the is_printing() check below, so the redirect built there already
-        # carries a clean numeric id (especially for the qrPreviewId case).
+        # carries a clean numeric id.
         try:
             databaseId = int(databaseId)
         except (TypeError, ValueError):
