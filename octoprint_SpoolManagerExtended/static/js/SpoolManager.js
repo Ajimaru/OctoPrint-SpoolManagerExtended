@@ -69,6 +69,37 @@ window.spmSpoolColorCss = function (color) {
     return singleOrGradient;
 };
 
+/**
+ * Why the local spools cannot be copied into an external database. What is wrong with the
+ * local database comes first: nobody should delete the external spools for a copy that is
+ * not possible anyway.
+ *
+ * @param {Object} numbers - `localSpools`, `localScheme`, `pluginScheme` and
+ *     `externalSpools`; `-` stands for a database without the tables of the plugin.
+ * @returns {string} The reason, empty if they can be copied.
+ */
+function spoolManagerExtendedCopyProblem(numbers) {
+    var localScheme = Number(numbers.localScheme);
+    var pluginScheme = Number(numbers.pluginScheme);
+    if (!(Number(numbers.localSpools) > 0)) {
+        return gettext("There are no local spools or templates to copy.");
+    }
+    if (localScheme < pluginScheme) {
+        return gettext(
+            "The local database has an older scheme than this plugin. Select it, save the settings and upgrade its scheme first."
+        );
+    }
+    if (localScheme > pluginScheme) {
+        return gettext("The local database has a newer scheme than this plugin.");
+    }
+    if (Number(numbers.externalSpools) > 0) {
+        return gettext(
+            "The external database already holds spools or templates, so the local ones cannot be copied into it."
+        );
+    }
+    return "";
+}
+
 $(function () {
     ///////////////////////////////////////////////////////////////////////////////////////////////////////// VIEW MODEL
     /**
@@ -353,6 +384,10 @@ $(function () {
         // Counts up whenever the outcome of the last action on a database is cleared: an
         // answer to a request sent before that is not about what the dialog shows now.
         var databaseRevision = 0;
+        // The database settings (as JSON) the numbers of the external database belong to,
+        // and those in use, which are in the dialog when it opens.
+        var externalNumbersOf = ko.observable("");
+        var savedDatabaseSettings = "";
         self.databaseInUse = ko.observable("Internal");
 
         // Migration from a previous "SpoolManager" install (before the rename). Set from
@@ -493,12 +528,16 @@ $(function () {
          *
          * @param {Object} [responseData] - Answer; none when the request failed.
          * @param {number} revision - `databaseRevision` when the request was sent.
+         * @param {string} settings - The database settings it was sent for, as JSON.
          * @returns {boolean} Whether it still is about the database in the dialog.
          */
-        var showDatabaseAnswer = function (responseData, revision) {
+        var showDatabaseAnswer = function (responseData, revision, settings) {
             var isCurrent = revision == databaseRevision;
             if (responseData && responseData.metadata) {
                 self.handleDatabaseMetaDataResponse(responseData, !isCurrent);
+                if (isCurrent) {
+                    externalNumbersOf(settings);
+                }
             } else if (isCurrent) {
                 showDatabaseError(
                     self.pluginSettings.useExternal(),
@@ -514,13 +553,18 @@ $(function () {
             self.databaseBusy(true);
             self.databaseTestInProgress(true);
             var revision = databaseRevision;
+            var databaseSettings = self.buildDatabaseSettings();
 
             self.apiClient.testDatabaseConnection(
-                self.buildDatabaseSettings(),
+                databaseSettings,
                 function (responseData) {
                     self.databaseBusy(false);
                     self.databaseTestInProgress(false);
-                    showDatabaseAnswer(responseData, revision);
+                    showDatabaseAnswer(
+                        responseData,
+                        revision,
+                        ko.toJSON(databaseSettings)
+                    );
                 }
             );
         };
@@ -538,12 +582,17 @@ $(function () {
             self.spoolItemTableHelper.reloadItems();
             self.resetDatabaseMessages();
             var revision = databaseRevision;
+            var databaseSettings = self.buildDatabaseSettings();
 
             self.apiClient.testDatabaseConnection(
-                self.buildDatabaseSettings(),
+                databaseSettings,
                 function (responseData) {
                     self.databaseBusy(false);
-                    var isCurrent = showDatabaseAnswer(responseData, revision);
+                    var isCurrent = showDatabaseAnswer(
+                        responseData,
+                        revision,
+                        ko.toJSON(databaseSettings)
+                    );
                     if (success) {
                         if (isCurrent) {
                             self.databaseSuccessMessage(message);
@@ -883,19 +932,41 @@ $(function () {
             });
         };
 
-        /** Copies all spools from the internal into the external database after asking; replaces its data. */
+        // Why the local spools cannot be copied into the database in the dialog. Spools in
+        // it are a reason without a connection test as well.
+        self.copyProblem = ko.pureComputed(function () {
+            var settings = ko.toJSON(self.buildDatabaseSettings());
+            var externalSpools =
+                externalNumbersOf() == settings
+                    ? Number(self.databaseMetaData.externalSpoolItemCount())
+                    : 0;
+            if (
+                self.pluginSettings.useExternal() != true ||
+                !(self.showExternalSuccessMessage() || externalSpools > 0)
+            ) {
+                return "";
+            }
+            return spoolManagerExtendedCopyProblem({
+                localSpools: self.databaseMetaData.localSpoolItemCount(),
+                localScheme: self.databaseMetaData.localSchemeVersionFromDatabaseModel(),
+                pluginScheme: self.databaseMetaData.schemeVersionFromPlugin(),
+                externalSpools: externalSpools
+            });
+        });
+
+        /** Copies all spools from the internal into the external database after asking. */
         self.copySpools = function () {
-            SPOOLMANAGER_DIALOGS.confirmDanger({
+            SPOOLMANAGER_DIALOGS.confirm({
                 title: gettext("Copy spools from internal database"),
                 message: _.sprintf(
                     gettext(
-                        "The spools and templates in the external database %(database)s are replaced by those of the local database, also for every other OctoPrint using it."
+                        "All spools and templates of the local database are copied into the external database %(database)s. They keep their numbers."
                     ),
                     {database: externalDatabaseName()}
                 ),
-                question: gettext("Do you really want to copy and replace?"),
+                question: gettext("Do you want to copy them?"),
                 cancel: gettext("Cancel"),
-                proceed: gettext("Copy and replace")
+                proceed: gettext("Copy spools")
             }).then(function (confirmed) {
                 if (confirmed != true) {
                     return;
@@ -2035,7 +2106,7 @@ $(function () {
 
             self.apiClient.loadDatabaseMetaData(function (responseData) {
                 self.databaseLoading(false);
-                if (showDatabaseAnswer(responseData, revision)) {
+                if (showDatabaseAnswer(responseData, revision, savedDatabaseSettings)) {
                     // nobody asked for a connection test
                     self.showExternalSuccessMessage(false);
                     self.showInternalSuccessMessage(false);
@@ -4090,6 +4161,7 @@ $(function () {
 
         /** Refreshes the MQTT, SpoolmanDB, TigerTag, storage and U1 status of the settings. */
         self.onSettingsShown = function () {
+            savedDatabaseSettings = ko.toJSON(self.buildDatabaseSettings());
             // Also asks for the plugin availability flags.
             self.mqtt.refresh();
             self.refreshSpoolmanDbStatus();

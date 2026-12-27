@@ -933,7 +933,7 @@ FPE;	2.16
                             <i class="icon-trash"></i>
                         </button>
                         <button class="btn btn-primary"
-                                data-bind="click: copySpools, enable: showExternalSuccessMessage() && !databaseBusy()"
+                                data-bind="click: copySpools, enable: showExternalSuccessMessage() && !copyProblem() && !databaseBusy()"
                                 style="margin-right: 5px">
                             <i class="fas fa-copy"></i> {{ _("Copy Spools from Internal DB") }}
                         </button>
@@ -971,6 +971,11 @@ FPE;	2.16
                                    data-bind="text: databaseSuccessMessage"></b>
                             </div>
                         </div>
+                    </div>
+                </div>
+                <div class="control-group" data-bind="visible: copyProblem">
+                    <div class="controls">
+                        <span class="help-block" data-bind="text: copyProblem"></span>
                     </div>
                 </div>
 

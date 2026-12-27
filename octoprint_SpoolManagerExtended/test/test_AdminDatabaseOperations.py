@@ -492,16 +492,51 @@ class TestDeleteInternalWithExternalActive(_TwoDatabasesTestCase):
 
 
 class TestCopy(_TwoDatabasesTestCase):
+    def _copy(self):
+        with _app.test_request_context("/", method="POST", json=EXTERNAL_SETTINGS_JSON):
+            return self.plugin.copyDatabase().get_json()["metadata"]
+
     def test_copyWithoutSwitching(self):
+        _query(self.externalFile, "DELETE FROM spo_spoolmodel")
         self._probeBefore("_createDatabaseTables")
 
-        with _app.test_request_context("/", method="POST", json=EXTERNAL_SETTINGS_JSON):
-            result = self.plugin.copyDatabase().get_json()
+        result = self._copy()
 
         self.assertEqual(self.probes, ["local-1"])
-        self.assertEqual(result["metadata"], {"success": True, "copySpoolCount": 1})
+        self.assertEqual(result, {"success": True, "copySpoolCount": 1})
         self.assertEqual(_displayNames(self.externalFile), ["local-1"])
         self.assertEqual(_displayNames(self.localFile), ["local-1"])
+
+    def test_copiedSpoolsKeepTheirNumbers(self):
+        # Printed QR codes, written tags and the selected spools refer to them.
+        _query(self.externalFile, "DELETE FROM spo_spoolmodel")
+        _query(self.localFile, "UPDATE spo_spoolmodel SET databaseId = 47")
+
+        self._copy()
+
+        self.assertEqual(
+            _query(self.externalFile, "SELECT databaseId FROM spo_spoolmodel"), [(47,)]
+        )
+
+    def test_theSpoolsInTheExternalDatabaseAreNotReplaced(self):
+        # Every other OctoPrint using the database would lose them.
+        result = self._copy()
+
+        self.assertEqual(result, {"success": False, "copySpoolCount": 0})
+        self.assertEqual(_displayNames(self.externalFile), ["external-1"])
+
+    def test_aTemplateInTheExternalDatabaseIsNotReplaced(self):
+        _query(self.externalFile, "UPDATE spo_spoolmodel SET isTemplate = 1")
+
+        self.assertFalse(self._copy()["success"])
+        self.assertEqual(_displayNames(self.externalFile), ["external-1"])
+
+    def test_spoolsWithoutASchemeVersionAreNotReplaced(self):
+        # The connection test shows no numbers for such a database.
+        _query(self.externalFile, "DROP TABLE spo_pluginmetadatamodel")
+
+        self.assertFalse(self._copy()["success"])
+        self.assertEqual(_displayNames(self.externalFile), ["external-1"])
 
 
 class TestEmptyExternalDatabase(_TwoDatabasesTestCase):

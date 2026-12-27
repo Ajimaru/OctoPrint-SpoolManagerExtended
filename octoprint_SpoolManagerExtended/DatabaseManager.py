@@ -1544,11 +1544,16 @@ class DatabaseManager:
         self._logger.info(databaseSettings)
 
         with self._separateDatabase(databaseSettings) as database:
-            spoolCount = 0
-            if database.table_exists(SpoolModel):
-                spoolCount = SpoolModel.select().bind(database).count()
+            spoolCount = self._countSpools(database)
             self._createDatabaseTables(database)
         return spoolCount
+
+    @staticmethod
+    def _countSpools(database):
+        # Spools and templates; none in a database without the plugin's tables.
+        if not database.table_exists(SpoolModel):
+            return 0
+        return SpoolModel.select().bind(database).count()
 
     def insertSpools(self, spoolModels, databaseSettings, onProgress=None):
         """Insert spools with their ids into the given database."""
@@ -1568,13 +1573,17 @@ class DatabaseManager:
         return len(spoolModels)
 
     def copySpoolData(self, databaseSettings=None):
-        """Copy all local spools into the external database, replacing what is there."""
+        """Copy all local spools into an external database that has no spools yet."""
         # Copies all spools of the local SQLite file into the external database the
-        # settings describe (default: the active settings' external database), replacing
-        # what is there. Both sides get a connection of their own: this used to switch the
-        # active settings twice - to the local file for reading, to the external database
-        # for writing - and without an argument it rewrote the live settings object in
-        # place.
+        # settings describe (default: the active settings' external database). They keep
+        # their ids, which printed QR codes, written tags and the selected spools refer
+        # to, so they cannot be added to other spools. A database with spools is refused:
+        # replacing them would take them from every other OctoPrint using it, and they
+        # would be gone if the copy failed.
+        #
+        # Both sides get a connection of their own: this used to switch the active
+        # settings twice - to the local file for reading, to the external database for
+        # writing - and without an argument it rewrote the live settings object in place.
         loadResult = False
         copySpoolCount = 0
 
@@ -1597,6 +1606,14 @@ class DatabaseManager:
         if allSpoolDicts is not None:
             try:
                 with self._separateDatabase(externalSettings) as externalDatabase:
+                    externalSpoolCount = self._countSpools(externalDatabase)
+                    if externalSpoolCount > 0:
+                        self._logger.warning(
+                            "Nothing copied: the external database already holds %s "
+                            "spool(s) or template(s)",
+                            externalSpoolCount,
+                        )
+                        return {"success": False, "copySpoolCount": 0}
                     self._createDatabaseTables(externalDatabase)
                     with externalDatabase.atomic():
                         for spoolJson in allSpoolDicts:
