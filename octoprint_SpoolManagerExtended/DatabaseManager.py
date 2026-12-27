@@ -1219,8 +1219,12 @@ class DatabaseManager:
         # self._sqlLogger.setLevel(logging.DEBUG)
         self.showSQLLogging(self.sqlLoggingEnabled)
 
-        wrappedHandler = WrappedLoggingHandler(self._sqlLogger)
-        logger.addHandler(wrappedHandler)
+        # Only the own handler is replaced: other plugins log through peewee's logger as
+        # well.
+        for handler in list(logger.handlers):
+            if isinstance(handler, WrappedLoggingHandler):
+                logger.removeHandler(handler)
+        logger.addHandler(WrappedLoggingHandler(self._sqlLogger))
 
         connected = self.connectoToDatabase(sendErrorPopUp=False)
         if connected:
