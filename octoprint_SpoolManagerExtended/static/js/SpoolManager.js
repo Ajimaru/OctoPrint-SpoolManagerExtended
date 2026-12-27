@@ -1030,6 +1030,50 @@ $(function () {
         };
 
         /**
+         * Downloads a dump of the external MySQL / MariaDB database in use.
+         *
+         * @returns {Promise} Settled like that of downloadBackupFile.
+         */
+        var downloadDatabaseDump = function () {
+            var now = new Date();
+            /**
+             * Pad a number below ten with a leading zero.
+             *
+             * @param {number} value - Number to pad.
+             * @returns {string} Two-digit number.
+             */
+            var pad = function (value) {
+                return (value < 10 ? "0" : "") + value;
+            };
+            var dumpFileName =
+                "SpoolManager-mysql-backup-" +
+                now.getFullYear() +
+                pad(now.getMonth() + 1) +
+                pad(now.getDate()) +
+                "-" +
+                pad(now.getHours()) +
+                pad(now.getMinutes()) +
+                ".sql";
+            return self.downloadBackupFile(
+                self.apiClient.getDatabaseDumpExportUrl(),
+                dumpFileName
+            );
+        };
+
+        /** Downloads a dump of the external database, or shows why that failed. */
+        self.downloadDatabaseDumpAction = function () {
+            self.showExternalDatabaseErrorMessage(false);
+            self.databaseBusy(true);
+            downloadDatabaseDump()
+                .catch(function (error) {
+                    showDatabaseError(true, error.message);
+                })
+                .then(function () {
+                    self.databaseBusy(false);
+                });
+        };
+
+        /**
          * Creates the pre-import safety backup of the ACTIVE database and downloads it, then calls
          * onReady(). The MANDATORY backup (.db/.sql) must download successfully or the import is
          * aborted via onError(message). OPTIONAL backups (.csv) are best-effort: a failed optional
@@ -1265,26 +1309,7 @@ $(function () {
             }
 
             // external: download the backup dump; the migration only starts after a successful download
-            var now = new Date();
-            /**
-             * Pad a number below ten with a leading zero.
-             *
-             * @param {number} value - Number to pad.
-             * @returns {string} Two-digit number.
-             */
-            var pad = function (value) {
-                return (value < 10 ? "0" : "") + value;
-            };
-            var dumpFileName =
-                "SpoolManager-mysql-backup-" +
-                now.getFullYear() +
-                pad(now.getMonth() + 1) +
-                pad(now.getDate()) +
-                "-" +
-                pad(now.getHours()) +
-                pad(now.getMinutes()) +
-                ".sql";
-            downloadBackupFile(self.apiClient.getDatabaseDumpExportUrl(), dumpFileName)
+            downloadDatabaseDump()
                 .then(function () {
                     // backup is on disk, run the migration
                     self.apiClient.callUpgradeDatabaseScheme(
