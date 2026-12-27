@@ -1529,7 +1529,11 @@ class DatabaseManager:
             os.remove(snapshotFile.name)
 
     def reCreateDatabase(self, databaseSettings=None):
-        """Drop all tables and create them again."""
+        """Drop all tables and create them again.
+
+        Returns:
+            The number of spools that were deleted.
+        """
         # Drops and recreates all tables of the database the settings point at (default:
         # the active one), over a connection of its own - see _separateDatabase(). Raises
         # when that database cannot be reached.
@@ -1540,7 +1544,11 @@ class DatabaseManager:
         self._logger.info(databaseSettings)
 
         with self._separateDatabase(databaseSettings) as database:
+            spoolCount = 0
+            if database.table_exists(SpoolModel):
+                spoolCount = SpoolModel.select().bind(database).count()
             self._createDatabaseTables(database)
+        return spoolCount
 
     def insertSpools(self, spoolModels, databaseSettings, onProgress=None):
         """Insert spools with their ids into the given database."""
@@ -2237,7 +2245,8 @@ class DatabaseManager:
                     result["errorMessage"] = ErrorMessages.userFacingError(
                         "import the rows",
                         "The database might be partially restored."
-                        " Use 'ReCreate Database' and import again.",
+                        " Press 'Delete all spools in the external database' in the"
+                        " Storage tab and import again.",
                     )
                     return result
             else:

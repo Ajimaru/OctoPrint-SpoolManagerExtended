@@ -457,6 +457,15 @@ class TestDelete(_TwoDatabasesTestCase):
         )
         self.assertEqual(_displayNames(self.localFile), ["local-1"])
 
+    def test_deleteAnswersWithTheNumberOfDeletedSpools(self):
+        with _app.test_request_context("/", method="POST", json=EXTERNAL_SETTINGS_JSON):
+            answers = [
+                self.plugin.deleteDatabase("external").get_json()["metadata"]
+                for _ in range(2)
+            ]
+
+        self.assertEqual([answer["deletedSpoolCount"] for answer in answers], [1, 0])
+
 
 class TestDeleteInternalWithExternalActive(_TwoDatabasesTestCase):
     # The "internal" delete button follows the unsaved radio choice in the Storage tab, so
@@ -472,6 +481,14 @@ class TestDeleteInternalWithExternalActive(_TwoDatabasesTestCase):
 
         self.assertEqual(_displayNames(self.externalFile), ["external-1"])
         self.assertEqual(_displayNames(self.localFile), [])
+
+    def test_deleteInternalCountsTheSpoolsOfTheLocalFile(self):
+        _query(self.externalFile, "DELETE FROM spo_spoolmodel")
+
+        with _app.test_request_context("/", method="POST", json={}):
+            answer = self.plugin.deleteDatabase("internal").get_json()
+
+        self.assertEqual(answer["metadata"]["deletedSpoolCount"], 1)
 
 
 class TestCopy(_TwoDatabasesTestCase):
@@ -516,6 +533,41 @@ class TestEmptyExternalDatabase(_TwoDatabasesTestCase):
             str(CURRENT_DATABASE_SCHEME_VERSION),
         )
         self.assertEqual(metadata["externalSpoolItemCount"], 1)
+
+    def test_deletingFindsNoSpoolsInIt(self):
+        with _app.test_request_context("/", method="POST", json=EXTERNAL_SETTINGS_JSON):
+            answer = self.plugin.deleteDatabase("external").get_json()
+
+        self.assertEqual(answer["metadata"]["deletedSpoolCount"], 0)
+        self.assertEqual(
+            _schemeVersion(self.externalFile), str(CURRENT_DATABASE_SCHEME_VERSION)
+        )
+
+
+class TestDumpImport(_TwoDatabasesTestCase):
+    externalIsActive = True
+
+    def test_aFailedImportNamesTheButtonToStartOver(self):
+        # The second row has the id of the first one.
+        row = (
+            "INSERT INTO `spo_spoolmodel` (`databaseId`, `displayName`) VALUES (1, 'a');"
+        )
+        dump = [
+            DatabaseManager.SQL_DUMP_MARKER,
+            f"-- schemeVersion: {CURRENT_DATABASE_SCHEME_VERSION}",
+            row,
+            row,
+        ]
+
+        with self.assertLogs("test.adminDatabase", logging.ERROR):
+            result = self.databaseManager.importMySQLDatabaseDump(
+                "\n".join(dump), "replace"
+            )
+
+        self.assertIn(
+            "Press 'Delete all spools in the external database' in the Storage tab",
+            result["errorMessage"],
+        )
 
 
 class TestSavingAnotherDatabase(_TwoDatabasesTestCase):

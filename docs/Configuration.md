@@ -84,7 +84,7 @@ if the backup fails, the import is aborted.
 | Section | What it does |
 | --- | --- |
 | Local SQLite3 Database | default; shows the database file, and buttons to test, delete and download it |
-| External Database | PostgreSQL or MySQL (experimental): type, host, port, database name, user and password; buttons to test it, delete its data and copy the local spools into it. Copying needs a successful **Test Connection** first and replaces the spools there. An empty database is enough, saving or copying creates the tables |
+| External Database | PostgreSQL or MySQL / MariaDB (experimental): type, host, port, database name, user and password; buttons to test it, delete its data and copy the local spools into it. Copying needs a successful **Test Connection** first and replaces the spools there. An empty database is enough, saving or copying creates the tables |
 | Database scheme | scheme version and spool count of the local and, when selected, the external database, and the scheme version this plugin needs; offers the scheme upgrade when it is older |
 
 With an external database you are responsible for your own backups. A database with an

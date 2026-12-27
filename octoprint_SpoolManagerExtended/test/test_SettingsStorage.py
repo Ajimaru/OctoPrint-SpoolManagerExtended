@@ -60,6 +60,14 @@ def test_copying_has_an_icon_and_needs_a_tested_connection():
     assert "enable: showExternalSuccessMessage() && !databaseBusy()" in button
 
 
+def test_the_settings_name_the_database_server_like_the_type_to_choose():
+    html = TEMPLATE.read_text(encoding="utf-8")
+
+    assert '<option value="mysql">MySQL / MariaDB</option>' in html
+    texts = re.findall(r'_\("([^"]*)"\)', html)
+    assert [t for t in texts if "MySQL" in t.replace("MySQL / MariaDB", "")] == []
+
+
 def test_the_buttons_wait_for_a_running_request():
     parts = read_storage_tab().split("<button")[1:]
     deletes = [part for part in parts if "deleteDatabaseAction(" in part]
@@ -67,6 +75,32 @@ def test_the_buttons_wait_for_a_running_request():
     assert len(deletes) == 2
     for button in deletes + read_buttons("Test Connection"):
         assert "disable: databaseBusy" in button.split("</button>")[0]
+
+
+def test_the_delete_buttons_say_what_they_delete():
+    # They only show an icon.
+    parts = read_storage_tab().split("<button")[1:]
+    titles = {
+        databaseType: part.split("title=\"{{ _('")[1].split("')")[0]
+        for part in parts
+        for databaseType in ("internal", "external")
+        if f"deleteDatabaseAction('{databaseType}')" in part
+    }
+
+    assert titles == {
+        "internal": "Delete all spools in the local database",
+        "external": "Delete all spools in the external database",
+    }
+
+
+def test_a_success_names_what_was_done():
+    # A fixed text said "Database connection successful" after copying and deleting too.
+    parts = read_storage_tab().split('data-bind="visible: show')[1:]
+    boxes = [part for part in parts if part.partition('"')[0].endswith("SuccessMessage")]
+
+    assert len(boxes) == 2
+    for box in boxes:
+        assert 'data-bind="text: databaseSuccessMessage"' in box.split("<h5")[0]
 
 
 def test_the_backup_example_is_named_like_a_real_backup(tmp_path):

@@ -343,6 +343,7 @@ $(function () {
         self.showUpdateSchemeMessage = ko.observable(false);
         self.externalDatabaseErrorMessage = ko.observable("");
         self.internalDatabaseErrorMessage = ko.observable("");
+        self.databaseSuccessMessage = ko.observable("");
         self.showLocalBusyIndicator = ko.observable(false);
         self.showExternalBusyIndicator = ko.observable(false);
         self.databaseTestInProgress = ko.observable(false);
@@ -379,6 +380,7 @@ $(function () {
             self.showExternalDatabaseErrorMessage(false);
             self.externalDatabaseErrorMessage("");
             self.internalDatabaseErrorMessage("");
+            self.databaseSuccessMessage(gettext("Database connection successful"));
         };
 
         /** Clears the database status messages in the settings. */
@@ -524,13 +526,15 @@ $(function () {
         };
 
         /**
-         * Ends copying or deleting: shows the current numbers of the selected database and
-         * the reason when it failed. It may have changed the database even then.
+         * Ends copying or deleting: shows the outcome and the current numbers of the
+         * selected database. A failure may have changed the database as well.
          *
          * @param {boolean} isExternal - The external database, else the local one.
-         * @param {string} [errorMessage] - Shown unless the numbers come with a reason.
+         * @param {boolean} success - Whether it worked.
+         * @param {string} message - The outcome. After a failure the reason that comes with
+         *     the numbers is shown instead, if there is one.
          */
-        var finishDatabaseAction = function (isExternal, errorMessage) {
+        var finishDatabaseAction = function (isExternal, success, message) {
             self.spoolItemTableHelper.reloadItems();
             self.resetDatabaseMessages();
             var revision = databaseRevision;
@@ -539,8 +543,11 @@ $(function () {
                 self.buildDatabaseSettings(),
                 function (responseData) {
                     self.databaseBusy(false);
-                    showDatabaseAnswer(responseData, revision);
-                    if (!errorMessage) {
+                    var isCurrent = showDatabaseAnswer(responseData, revision);
+                    if (success) {
+                        if (isCurrent) {
+                            self.databaseSuccessMessage(message);
+                        }
                         return;
                     }
                     self.showExternalSuccessMessage(false);
@@ -549,7 +556,7 @@ $(function () {
                         !self.showExternalDatabaseErrorMessage() &&
                         !self.showInternalDatabaseErrorMessage()
                     ) {
-                        showDatabaseError(isExternal, errorMessage);
+                        showDatabaseError(isExternal, message);
                     }
                 }
             );
@@ -807,27 +814,44 @@ $(function () {
         };
 
         /**
-         * Deletes a database after asking.
+         * The external database in the dialog, to name it in a question.
          *
-         * @param {string} databaseType - `local` or `external`.
+         * @returns {string} Its name as HTML.
+         */
+        var externalDatabaseName = function () {
+            return (
+                "<b>" +
+                SPOOLMANAGER_DIALOGS.escapeHtml(self.pluginSettings.databaseName()) +
+                "</b>"
+            );
+        };
+
+        /**
+         * Deletes all spools and templates in a database after asking.
+         *
+         * @param {string} databaseType - `internal` or `external`.
          */
         self.deleteDatabaseAction = function (databaseType) {
+            var isExternal = databaseType == "external";
             SPOOLMANAGER_DIALOGS.confirmDanger({
-                title: gettext("Delete all spool data"),
-                message: _.sprintf(
-                    gettext(
-                        "All SpoolManager data in the %(database)s database will be deleted. This cannot be undone."
-                    ),
-                    {database: SPOOLMANAGER_DIALOGS.escapeHtml(databaseType)}
-                ),
-                question: gettext("Do you really want to delete all data?"),
-                cancel: gettext("Keep data"),
-                proceed: gettext("Delete everything")
+                title: gettext("Delete spools"),
+                message: isExternal
+                    ? _.sprintf(
+                          gettext(
+                              "All spools and templates in the external database %(database)s will be deleted, also for every other OctoPrint using it. This cannot be undone."
+                          ),
+                          {database: externalDatabaseName()}
+                      )
+                    : gettext(
+                          "All spools and templates in the local database will be deleted. This cannot be undone."
+                      ),
+                question: gettext("Do you really want to delete them?"),
+                cancel: gettext("Keep spools"),
+                proceed: gettext("Delete spools")
             }).then(function (confirmed) {
                 if (confirmed != true) {
                     return;
                 }
-                var isExternal = databaseType == "external";
                 var databaseSettings = self.buildDatabaseSettings();
                 databaseSettings.useExternal = isExternal;
                 self.resetDatabaseMessages();
@@ -837,10 +861,19 @@ $(function () {
                     databaseType,
                     databaseSettings,
                     function (responseData) {
+                        var metaData = responseData && responseData.metadata;
                         finishDatabaseAction(
                             isExternal,
-                            responseData
-                                ? undefined
+                            !!metaData,
+                            metaData
+                                ? _.sprintf(
+                                      ngettext(
+                                          "Deleted %(count)s spool.",
+                                          "Deleted %(count)s spools.",
+                                          metaData.deletedSpoolCount
+                                      ),
+                                      {count: metaData.deletedSpoolCount}
+                                  )
                                 : gettext(
                                       "Deleting failed. See octoprint.log for details."
                                   )
@@ -853,10 +886,12 @@ $(function () {
         /** Copies all spools from the internal into the external database after asking; replaces its data. */
         self.copySpools = function () {
             SPOOLMANAGER_DIALOGS.confirmDanger({
-                title: gettext("Copy data from internal database"),
-                message: gettext(
-                    "All SpoolManager data is copied from the internal database. " +
-                        "This replaces all existing data in the current database."
+                title: gettext("Copy spools from internal database"),
+                message: _.sprintf(
+                    gettext(
+                        "The spools and templates in the external database %(database)s are replaced by those of the local database, also for every other OctoPrint using it."
+                    ),
+                    {database: externalDatabaseName()}
                 ),
                 question: gettext("Do you really want to copy and replace?"),
                 cancel: gettext("Cancel"),
@@ -871,10 +906,19 @@ $(function () {
                     self.buildDatabaseSettings(),
                     function (responseData) {
                         var copyResult = (responseData && responseData.metadata) || {};
+                        var success = copyResult.success == true;
                         finishDatabaseAction(
                             true,
-                            copyResult.success == true
-                                ? undefined
+                            success,
+                            success
+                                ? _.sprintf(
+                                      ngettext(
+                                          "Copied %(count)s spool.",
+                                          "Copied %(count)s spools.",
+                                          copyResult.copySpoolCount
+                                      ),
+                                      {count: copyResult.copySpoolCount}
+                                  )
                                 : gettext(
                                       "Copying failed. See octoprint.log for details."
                                   )
@@ -1105,6 +1149,21 @@ $(function () {
             self.schemeUpgradeInProgress(true);
 
             /**
+             * Show the numbers that come with the result, but not the message of a
+             * connection test: nobody tested it.
+             *
+             * @param {Object} [responseData] - Server response.
+             */
+            var showNumbers = function (responseData) {
+                if (responseData == null || responseData["metadata"] == null) {
+                    return;
+                }
+                self.handleDatabaseMetaDataResponse(responseData);
+                self.showExternalSuccessMessage(false);
+                self.showInternalSuccessMessage(false);
+            };
+
+            /**
              * Show the result of the schema upgrade.
              *
              * @param {Object} responseData - Server response.
@@ -1121,9 +1180,7 @@ $(function () {
                             {version: result["toVersion"]}
                         )
                     );
-                    if (responseData["metadata"] != null) {
-                        self.handleDatabaseMetaDataResponse(responseData);
-                    }
+                    showNumbers(responseData);
                     // a full reload makes sure all cached viewmodels (sidebar, dialogs) pick up the repaired database
                     SPOOLMANAGER_DIALOGS.confirm({
                         title: gettext("Database scheme upgraded"),
@@ -1156,9 +1213,7 @@ $(function () {
                     self.showExternalDatabaseErrorMessage(true);
                     self.externalDatabaseErrorMessage(errorMessage);
                 }
-                if (responseData != null && responseData["metadata"] != null) {
-                    self.handleDatabaseMetaDataResponse(responseData);
-                }
+                showNumbers(responseData);
             };
 
             // shared helper (self.downloadBackupFile): downloads a URL, rejects on empty/failed download
