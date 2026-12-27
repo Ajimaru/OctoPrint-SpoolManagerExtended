@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OctoPrint-SpoolManagerExtended 2.0.0a4.dev396\n"
 "Report-Msgid-Bugs-To: i18n@octoprint.org\n"
-"POT-Creation-Date: 2026-12-27 10:27+0100\n"
+"POT-Creation-Date: 2026-12-27 11:54+0100\n"
 "PO-Revision-Date: 2026-12-05 08:35+0100\n"
 "Last-Translator: Ajimaru\n"
 "Language: de\n"
@@ -530,7 +530,7 @@ msgid "%(gross)s g - %(empty)s g empty = %(left)s g left (%(used)s g used)"
 msgstr "%(gross)s g - %(empty)s g leer = %(left)s g übrig (%(used)s g verbraucht)"
 
 #: octoprint_SpoolManagerExtended/static/js/SpoolManager-EditSpoolDialog.js:937
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3236
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3238
 #, python-format
 msgid "Channel %(channel)s: %(uid)s"
 msgstr "Kanal %(channel)s: %(uid)s"
@@ -552,10 +552,10 @@ msgstr "Spule jetzt speichern und dann den Tag schreiben?"
 #: octoprint_SpoolManagerExtended/static/js/SpoolManager-EditSpoolDialog.js:1627
 #: octoprint_SpoolManagerExtended/static/js/SpoolManager-EditSpoolDialog.js:1686
 #: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:897
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1174
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1526
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1721
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3275
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1176
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1528
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1723
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3277
 #: octoprint_SpoolManagerExtended/static/js/common/dialogs.js:98
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_addSpoolWizard.jinja2:955
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_editSpool.jinja2:1177
@@ -1320,15 +1320,15 @@ msgstr "Download des Backups fehlgeschlagen (HTTP %(status)s)"
 msgid "Backup download failed (empty file), operation aborted."
 msgstr "Download des Backups fehlgeschlagen (leere Datei), Vorgang abgebrochen."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1086
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1088
 msgid "Backup before import failed."
 msgstr "Backup vor dem Import fehlgeschlagen."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1103
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1105
 msgid "No backup was created, import aborted."
 msgstr "Es wurde kein Backup erstellt, Import abgebrochen."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1159
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1161
 msgid ""
 "A SQL dump backup is downloaded first. If the backup download fails, the "
 "upgrade is aborted."
@@ -1336,7 +1336,7 @@ msgstr ""
 "Zuerst wird ein SQL-Dump als Backup heruntergeladen. Schlägt der Download"
 " fehl, wird das Upgrade abgebrochen."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1163
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1165
 msgid ""
 "A copy of the database file is downloaded first. If the backup download "
 "fails, the upgrade is aborted."
@@ -1344,23 +1344,23 @@ msgstr ""
 "Zuerst wird eine Kopie der Datenbankdatei heruntergeladen. Schlägt der "
 "Download fehl, wird das Upgrade abgebrochen."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1170
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1172
 msgid "Upgrade external database scheme"
 msgstr "Schema der externen Datenbank aktualisieren"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1171
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1173
 msgid "Upgrade local database scheme"
 msgstr "Schema der lokalen Datenbank aktualisieren"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1173
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1175
 msgid "Upgrade the database scheme now?"
 msgstr "Datenbankschema jetzt aktualisieren?"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1175
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1177
 msgid "Upgrade"
 msgstr "Aktualisieren"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1221
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1223
 #, python-format
 msgid ""
 "Database scheme upgraded to version %(version)s. The backup was "
@@ -1369,58 +1369,58 @@ msgstr ""
 "Datenbankschema auf Version %(version)s aktualisiert. Das Backup wurde "
 "heruntergeladen."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1230
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1232
 msgid "Database scheme upgraded"
 msgstr "Datenbankschema aktualisiert"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1232
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1234
 #, python-format
 msgid "The database scheme was upgraded to version %(version)s."
 msgstr "Das Datenbankschema wurde auf Version %(version)s aktualisiert."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1241
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1560
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1657
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1761
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1893
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1243
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1562
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1659
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1763
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1895
 msgid "A page reload is recommended. Reload now?"
 msgstr "Es wird empfohlen, die Seite neu zu laden. Jetzt neu laden?"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1242
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1563
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1658
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1764
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1896
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1244
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1565
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1660
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1766
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1898
 msgid "Later"
 msgstr "Später"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1243
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1564
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1659
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1765
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1897
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1245
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1566
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1661
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1767
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1899
 msgid "Reload now"
 msgstr "Jetzt neu laden"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1254
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1256
 msgid "Scheme upgrade failed. See octoprint.log for details."
 msgstr "Schema-Upgrade fehlgeschlagen. Details stehen in octoprint.log."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1288
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1290
 msgid "Could not create the database backup, upgrade aborted."
 msgstr "Das Datenbank-Backup konnte nicht erstellt werden, Upgrade abgebrochen."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1450
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1452
 msgid "Could not read the previous installation. See octoprint.log for details."
 msgstr ""
 "Die frühere Installation konnte nicht gelesen werden. Details stehen in "
 "octoprint.log."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1519
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1521
 msgid "Replace existing database?"
 msgstr "Vorhandene Datenbank ersetzen?"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1520
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1522
 msgid ""
 "This installation already has its own database with spools in it. "
 "Migrating replaces it with the database from the previous SpoolManager "
@@ -1430,15 +1430,15 @@ msgstr ""
 "Migration ersetzt sie durch die Datenbank der früheren SpoolManager-"
 "Installation."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1525
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1527
 msgid "Replace the existing database?"
 msgstr "Die vorhandene Datenbank ersetzen?"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1527
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1529
 msgid "Replace"
 msgstr "Ersetzen"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1539
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1541
 #, python-format
 msgid ""
 "Migration finished: %(count)s file(s) copied. The previous installation "
@@ -1447,7 +1447,7 @@ msgstr ""
 "Migration abgeschlossen: %(count)s Datei(en) kopiert. Die frühere "
 "Installation blieb unverändert."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1547
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1549
 msgid ""
 "The migrated database uses an older scheme - please run the database "
 "scheme upgrade above."
@@ -1455,41 +1455,41 @@ msgstr ""
 "Die migrierte Datenbank nutzt ein älteres Schema — führe bitte oben das "
 "Upgrade des Datenbankschemas aus."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1558
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1560
 msgid "Migration finished"
 msgstr "Migration abgeschlossen"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1576
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1578
 msgid "Migration failed. See octoprint.log for details."
 msgstr "Migration fehlgeschlagen. Details stehen in octoprint.log."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1594
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1596
 msgid "Could not read the previous settings. See octoprint.log for details."
 msgstr ""
 "Die früheren Einstellungen konnten nicht gelesen werden. Details stehen "
 "in octoprint.log."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1647
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1649
 #, python-format
 msgid "%(count)s setting(s) migrated from SpoolManager."
 msgstr "%(count)s Einstellung(en) aus SpoolManager übernommen."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1655
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1657
 msgid "Settings migrated"
 msgstr "Einstellungen übernommen"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1671
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1673
 msgid "Could not migrate the settings. See octoprint.log for details."
 msgstr ""
 "Die Einstellungen konnten nicht übernommen werden. Details stehen in "
 "octoprint.log."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1688
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1690
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1065
 msgid "Undo database migration"
 msgstr "Datenbankmigration rückgängig machen"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1689
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1691
 msgid ""
 "Files replaced by the database migration are put back. Files copied into "
 "empty slots stay, and the previous installation is untouched either way."
@@ -1498,12 +1498,12 @@ msgstr ""
 " Plätze kopierte Dateien bleiben, und die frühere Installation bleibt in "
 "jedem Fall unberührt."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1701
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1703
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:230
 msgid "Undo settings migration"
 msgstr "Einstellungsmigration rückgängig machen"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1702
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1704
 msgid ""
 "Settings the migration overwrote are restored to their previous values. "
 "Settings that had no value of their own before are removed again."
@@ -1512,88 +1512,88 @@ msgstr ""
 "Werte zurück. Einstellungen, die vorher keinen eigenen Wert hatten, "
 "werden wieder entfernt."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1720
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1722
 msgid "Undo it now?"
 msgstr "Jetzt rückgängig machen?"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1722
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1724
 msgid "Undo"
 msgstr "Rückgängig"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1735
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1737
 #, python-format
 msgid "Undo finished: %(files)s file(s) and %(settings)s setting(s) restored."
 msgstr ""
 "Rückgängig gemacht: %(files)s Datei(en) und %(settings)s Einstellung(en) "
 "wiederhergestellt."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1759
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1761
 msgid "Undo finished"
 msgstr "Rückgängig gemacht"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1777
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1779
 msgid "Undo failed. See octoprint.log for details."
 msgstr "Rückgängigmachen fehlgeschlagen. Details stehen in octoprint.log."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1876
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1878
 #, python-format
 msgid "Database file restore successful: %(count)s spool(s) (%(mode)s)."
 msgstr ""
 "Datenbankdatei erfolgreich wiederhergestellt: %(count)s Spule(n) "
 "(%(mode)s)."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1889
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1891
 msgid "Database file restored"
 msgstr "Datenbankdatei wiederhergestellt"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1890
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1892
 msgid "The database file was restored successfully."
 msgstr "Die Datenbankdatei wurde erfolgreich wiederhergestellt."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1905
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1907
 msgid "Database file restore failed."
 msgstr "Wiederherstellen der Datenbankdatei fehlgeschlagen."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1928
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1930
 #, python-format
 msgid "Restore aborted - %(error)s"
 msgstr "Wiederherstellung abgebrochen — %(error)s"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1969
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1971
 #, python-format
 msgid "Database dump import successful: %(count)s spools imported (%(mode)s)."
 msgstr ""
 "Import des Datenbank-Dumps erfolgreich: %(count)s Spulen importiert "
 "(%(mode)s)."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1980
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:1982
 msgid "Database dump import failed."
 msgstr "Import des Datenbank-Dumps fehlgeschlagen."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2005
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2278
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2286
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2007
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2280
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2288
 #, python-format
 msgid "Import aborted - %(error)s"
 msgstr "Import abgebrochen — %(error)s"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2069
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2071
 msgid "spool of tool"
 msgstr "Spule von Tool"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2074
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2076
 msgid "online / offline, always retained"
 msgstr "online / offline, immer retained"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2155
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2157
 msgid "No response from the server."
 msgstr "Keine Antwort vom Server."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2230
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2232
 msgid "REPLACE import"
 msgstr "ERSETZENDER Import"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2232
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2234
 #, python-format
 msgid ""
 "All %(count)s spool(s) in the %(database)s database will be DELETED and "
@@ -1604,68 +1604,68 @@ msgstr ""
 " durch den Inhalt der hochgeladenen Datei ersetzt. Vorher wird ein Backup"
 " erstellt und heruntergeladen."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2241
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2243
 msgid "Do you really want to replace all spools?"
 msgstr "Willst du wirklich alle Spulen ersetzen?"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2242
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2244
 msgid "Cancel import"
 msgstr "Import abbrechen"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2243
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2245
 msgid "Replace all spools"
 msgstr "Alle Spulen ersetzen"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2331
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2333
 msgid "Tests whether this address opens OctoPrint. No spool is selected."
 msgstr "Prüft, ob diese Adresse OctoPrint öffnet. Es wird keine Spule ausgewählt."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2416
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2418
 msgid "(no spool selected)"
 msgstr "(keine Spule ausgewählt)"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2455
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2457
 msgid "Required filament unknown"
 msgstr "Filamentbedarf unbekannt"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2460
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2462
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_selectSpool.jinja2:10
 msgid "Tool"
 msgstr "Tool"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2462
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2464
 msgid "Filament usage for spool"
 msgstr "Filamentverbrauch für Spule"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2471
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2473
 msgid "Extruded tool"
 msgstr "Extrudiert Tool"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2902
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2904
 #, python-format
 msgid "'%(spool)s' will be removed from tool %(tool)s"
 msgstr "„%(spool)s“ wird aus Tool %(tool)s entfernt"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2908
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2910
 #, python-format
 msgid "The spool will be removed from tool %(tool)s"
 msgstr "Die Spule wird aus Tool %(tool)s entfernt"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2913
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2915
 #, python-format
 msgid "'%(spool)s' will be loaded into tool %(tool)s"
 msgstr "„%(spool)s“ wird in Tool %(tool)s geladen"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2918
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2920
 #, python-format
 msgid "Tool %(tool)s will be changed from '%(old)s' to '%(new)s'"
 msgstr "Tool %(tool)s wird von „%(old)s“ auf „%(new)s“ gewechselt"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2929
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2931
 msgid "Change spool while printing?"
 msgstr "Spule während des Drucks wechseln?"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2931
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2933
 #, python-format
 msgid ""
 "%(change)s while a print is running. The filament used so far still has "
@@ -1674,7 +1674,7 @@ msgstr ""
 "%(change)s, während ein Druck läuft. Das bisher verbrauchte Filament muss"
 " noch einer Spule zugebucht werden."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2936
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2938
 msgid ""
 "The spool will be changed either way - where should the usage of the "
 "print so far be booked?"
@@ -1682,42 +1682,42 @@ msgstr ""
 "Die Spule wird in jedem Fall gewechselt — wohin soll der bisherige "
 "Verbrauch des Drucks gebucht werden?"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2939
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2941
 msgid "Don't change spool"
 msgstr "Spule nicht wechseln"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2940
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2942
 msgid "Book to previous"
 msgstr "Auf die bisherige buchen"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2940
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2942
 msgid "Book to new"
 msgstr "Auf die neue buchen"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2961
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2963
 msgid "Move spool while printing?"
 msgstr "Spule während des Drucks verschieben?"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2963
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2965
 #, python-format
 msgid "'%(spool)s' is currently loaded in tool %(tool)s. A print is running."
 msgstr "„%(spool)s“ ist gerade in Tool %(tool)s geladen. Ein Druck läuft."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2969
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2971
 #, python-format
 msgid "Move it from tool %(from)s to tool %(to)s?"
 msgstr "Von Tool %(from)s nach Tool %(to)s verschieben?"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2975
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2977
 msgid "Don't move spool"
 msgstr "Spule nicht verschieben"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2976
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:2978
 #, python-format
 msgid "Move to tool %(tool)s"
 msgstr "Nach Tool %(tool)s verschieben"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3015
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3017
 msgid ""
 "The spool selection could not be saved. Please reload the page and try "
 "again."
@@ -1725,24 +1725,24 @@ msgstr ""
 "Die Spulenauswahl konnte nicht gespeichert werden. Lade die Seite neu und"
 " versuche es erneut."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3061
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3759
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3063
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3761
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_dialog_selectSpool.jinja2:30
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_sidebar.jinja2:24
 msgid "No spool selected"
 msgstr "Keine Spule ausgewählt"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3062
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3064
 msgid "There is no spool selected for this tool, so there is nothing to edit."
 msgstr ""
 "Für dieses Tool ist keine Spule ausgewählt, es gibt also nichts zu "
 "bearbeiten."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3119
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3121
 msgid "Database scheme is outdated"
 msgstr "Datenbankschema ist veraltet"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3120
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3122
 msgid ""
 "Saving would fail. Open Plugin Settings &rarr; Spool Manager Extended "
 "&rarr; Storage and press 'Upgrade database scheme' first."
@@ -1751,7 +1751,7 @@ msgstr ""
 "Spool Manager Extended &rarr; Speicher und klicke auf „Datenbankschema "
 "aktualisieren“."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3171
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3173
 #, python-format
 msgid ""
 "Channel %(channel)s reported tag <strong>%(uid)s</strong>%(description)s,"
@@ -1760,43 +1760,43 @@ msgstr ""
 "Kanal %(channel)s hat den Tag <strong>%(uid)s</strong>%(description)s "
 "gemeldet, der noch keiner Spule zugeordnet ist."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3184
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3186
 #, python-format
 msgid "Tool %(tool)s has <strong>%(spool)s</strong> selected."
 msgstr "In Tool %(tool)s ist <strong>%(spool)s</strong> ausgewählt."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3199
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3201
 #, python-format
 msgid "Assigning replaces its current tag key <strong>%(key)s</strong>."
 msgstr ""
 "Das Zuordnen ersetzt ihren aktuellen Tag-Schlüssel "
 "<strong>%(key)s</strong>."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3222
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3224
 #, python-format
 msgid "Assign to '%(spool)s' (tool %(tool)s)"
 msgstr "„%(spool)s“ zuordnen (Tool %(tool)s)"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3223
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3333
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:4291
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3225
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3335
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:4293
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:1679
 msgid "Spool"
 msgstr "Spule"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3248
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3250
 msgid "New Spool (Wizard)"
 msgstr "Neue Spule (Assistent)"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3259
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3261
 msgid "New Spool (Form)"
 msgstr "Neue Spule (Formular)"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3286
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3288
 msgid "Unknown RFID tag"
 msgstr "Unbekannter RFID-Tag"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3344
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3346
 msgid ""
 "More than one spool carries this tag key, so this may not be the right "
 "one - check before printing."
@@ -1804,22 +1804,22 @@ msgstr ""
 "Mehr als eine Spule trägt diesen Tag-Schlüssel, es ist also eventuell "
 "nicht die richtige — prüfe vor dem Drucken."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3354
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:4317
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3356
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:4319
 msgid "Spool selected"
 msgstr "Spule ausgewählt"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3356
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3358
 #, python-format
 msgid "'%(spool)s' was loaded into tool %(tool)s (U1 channel %(channel)s)."
 msgstr "„%(spool)s“ wurde in Tool %(tool)s geladen (U1-Kanal %(channel)s)."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3369
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:4296
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3371
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:4298
 msgid "Spool not selected"
 msgstr "Spule nicht ausgewählt"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3371
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3373
 #, python-format
 msgid ""
 "A print is currently running, so '%(spool)s' was not selected. The "
@@ -1828,28 +1828,28 @@ msgstr ""
 "Gerade läuft ein Druck, daher wurde „%(spool)s“ nicht ausgewählt. Die "
 "Verbrauchserfassung des laufenden Auftrags bleibt unberührt."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3383
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:4308
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3385
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:4310
 msgid "Spool not found"
 msgstr "Spule nicht gefunden"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3385
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3387
 #, python-format
 msgid "The spool assigned to tag %(uid)s no longer exists in the database."
 msgstr ""
 "Die dem Tag %(uid)s zugeordnete Spule existiert nicht mehr in der "
 "Datenbank."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3624
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3626
 #, python-format
 msgid "Select '%(file)s' instead."
 msgstr "Wähle stattdessen „%(file)s“."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3629
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3631
 msgid "Slice the file first, then select the sliced version."
 msgstr "Slice die Datei zuerst und wähle dann die geslicte Version."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3633
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3635
 msgid ""
 "<strong>ATTENTION:</strong> Needed filament could not be calculated - "
 "this file is not sliced (it is a project file, not a print job)."
@@ -1858,7 +1858,7 @@ msgstr ""
 "werden — diese Datei ist nicht geslict (es ist eine Projektdatei, kein "
 "Druckauftrag)."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3641
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3643
 msgid ""
 "<strong>ATTENTION:</strong> Needed filament could not be calculated "
 "(missing metadata - wait for the uploaded file to be processed).<br><br>"
@@ -1867,11 +1867,11 @@ msgstr ""
 "werden (Metadaten fehlen — warte, bis die hochgeladene Datei verarbeitet "
 "ist).<br><br>"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3646
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3648
 msgid "(maybe)"
 msgstr "(vielleicht)"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3649
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3651
 msgid ""
 "<strong>ATTENTION:</strong> Needed filament could not be calculated "
 "(missing spool-fields - edit your spool).<br><br>"
@@ -1879,12 +1879,12 @@ msgstr ""
 "<strong>ACHTUNG:</strong> Der Filamentbedarf konnte nicht berechnet "
 "werden (Spulenfelder fehlen — bearbeite deine Spule).<br><br>"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3697
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3699
 #, python-format
 msgid "Tool %(tool)s"
 msgstr "Tool %(tool)s"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3709
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3711
 #, python-format
 msgid ""
 "There is no spool selected for %(tool)s despite it being used%(maybe)s by"
@@ -1893,11 +1893,11 @@ msgstr ""
 "Für %(tool)s ist keine Spule ausgewählt, obwohl es%(maybe)s von diesem "
 "Druck verwendet wird."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3714
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3716
 msgid "Do you want to start the print without a selected spool?"
 msgstr "Willst du den Druck ohne ausgewählte Spule starten?"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3721
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3723
 #, python-format
 msgid ""
 "There are no spools selected for the following tools despite them being "
@@ -1906,11 +1906,11 @@ msgstr ""
 "Für folgende Tools sind keine Spulen ausgewählt, obwohl sie%(maybe)s von "
 "diesem Druck verwendet werden:"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3727
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3729
 msgid "Do you want to start the print without selected spools?"
 msgstr "Willst du den Druck ohne ausgewählte Spulen starten?"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3745
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3747
 #, python-format
 msgid ""
 "Note: %(spool)s is selected for tool %(tool)s, which this print does not "
@@ -1921,18 +1921,18 @@ msgstr ""
 "nicht verwendet. Ist diese Spule in %(usedTool)s geladen, wähle sie dort "
 "in der Sidebar aus."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3762
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3805
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3863
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3764
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3807
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3865
 msgid "Don't start print"
 msgstr "Druck nicht starten"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3763
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3806
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3765
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3808
 msgid "Start anyway"
 msgstr "Trotzdem starten"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3785
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3787
 #, python-format
 msgid ""
 "The selected spool for tool %(spool)s does not have enough remaining "
@@ -1941,65 +1941,65 @@ msgstr ""
 "Die ausgewählte Spule für Tool %(spool)s hat%(maybe)s nicht genug "
 "Restfilament."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3794
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3796
 #, python-format
 msgid ""
 "The following selected spools do not have enough remaining "
 "filament%(maybe)s:"
 msgstr "Folgende ausgewählte Spulen haben%(maybe)s nicht genug Restfilament:"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3802
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3804
 msgid "Not enough filament"
 msgstr "Nicht genug Filament"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3804
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3806
 msgid "Do you want to start the print anyway?"
 msgstr "Willst du den Druck trotzdem starten?"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3825
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3827
 #, python-format
 msgid "Tool offset: %(value)s°"
 msgstr "Düsen-Offset: %(value)s°"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3831
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3833
 #, python-format
 msgid "Bed offset: %(value)s°"
 msgstr "Bett-Offset: %(value)s°"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3840
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3842
 #, python-format
 msgid "Enclosure offset: %(value)s°"
 msgstr "Gehäuse-Offset: %(value)s°"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3856
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3858
 msgid "Confirm spool selection"
 msgstr "Spulenauswahl bestätigen"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3858
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3860
 msgid "The print will use the following spools:"
 msgstr "Der Druck verwendet folgende Spulen:"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3860
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3862
 msgid "Do you want to start the print with these spools?"
 msgstr "Willst du den Druck mit diesen Spulen starten?"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3864
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3866
 msgid "Start print"
 msgstr "Druck starten"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3930
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3932
 msgid "Do you want to start the print job now?"
 msgstr "Möchtest du den Druckauftrag jetzt starten?"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3931
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3933
 msgid "No"
 msgstr "Nein"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3932
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:3934
 msgid "Yes"
 msgstr "Ja"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:4298
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:4300
 #, python-format
 msgid ""
 "A print is currently running, so '%(spool)s' was not selected. Stop the "
@@ -2008,7 +2008,7 @@ msgstr ""
 "Gerade läuft ein Druck, daher wurde „%(spool)s“ nicht ausgewählt. Stoppe "
 "den Druck und scanne erneut."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:4309
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:4311
 msgid ""
 "The scanned spool no longer exists in the database. It may have been "
 "deleted."
@@ -2016,16 +2016,16 @@ msgstr ""
 "Die gescannte Spule existiert nicht mehr in der Datenbank. Sie wurde "
 "eventuell gelöscht."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:4318
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:4320
 #, python-format
 msgid "'%(spool)s' is now selected for printing."
 msgstr "„%(spool)s“ ist jetzt zum Drucken ausgewählt."
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:4349
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:4351
 msgid "QR code link works"
 msgstr "QR-Code-Link funktioniert"
 
-#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:4350
+#: octoprint_SpoolManagerExtended/static/js/SpoolManager.js:4352
 msgid "The address opens this OctoPrint. The selected spool was not changed."
 msgstr ""
 "Die Adresse öffnet dieses OctoPrint. Die ausgewählte Spule wurde nicht "

@@ -10,6 +10,7 @@ from octoprint_SpoolManagerExtended.DatabaseManager import DatabaseManager
 
 PACKAGE_DIR = Path(plugin_module.__file__).parent
 TEMPLATE = PACKAGE_DIR / "templates" / "SpoolManager_settings.jinja2"
+SCRIPT = PACKAGE_DIR / "static" / "js" / "SpoolManager.js"
 
 
 def read_storage_tab():
@@ -73,6 +74,18 @@ def test_the_row_ends_with_a_dump_of_the_external_database_in_use():
     assert "disable: databaseBusy" in button
 
 
+def test_a_dump_drops_the_last_success_but_copying_stays_possible():
+    script = SCRIPT.read_text(encoding="utf-8")
+    action = script.split("self.downloadDatabaseDumpAction = ")[1].split("};")[0]
+
+    # Whether the connection was tested also decides on copying, so only the text goes.
+    assert 'self.databaseSuccessMessage("");' in action
+    assert "showExternalSuccessMessage" not in action
+    assert "visible: showExternalSuccessMessage() && databaseSuccessMessage()" in (
+        read_storage_tab()
+    )
+
+
 def test_the_settings_name_the_database_server_like_the_type_to_choose():
     html = TEMPLATE.read_text(encoding="utf-8")
 
@@ -109,7 +122,7 @@ def test_the_delete_buttons_say_what_they_delete():
 def test_a_success_names_what_was_done():
     # A fixed text said "Database connection successful" after copying and deleting too.
     parts = read_storage_tab().split('data-bind="visible: show')[1:]
-    boxes = [part for part in parts if part.partition('"')[0].endswith("SuccessMessage")]
+    boxes = [part for part in parts if "SuccessMessage" in part.partition('"')[0]]
 
     assert len(boxes) == 2
     for box in boxes:

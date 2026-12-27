@@ -963,7 +963,7 @@ FPE;	2.16
                 </div>
 
                 <div class="control-group"
-                     data-bind="visible: showExternalSuccessMessage">
+                     data-bind="visible: showExternalSuccessMessage() && databaseSuccessMessage()">
                     <div class="controls">
                         <div class="help-block">
                             <div class="alert">

@@ -1063,6 +1063,8 @@ $(function () {
         /** Downloads a dump of the external database, or shows why that failed. */
         self.downloadDatabaseDumpAction = function () {
             self.showExternalDatabaseErrorMessage(false);
+            // The test still counts for copying, only its message goes.
+            self.databaseSuccessMessage("");
             self.databaseBusy(true);
             downloadDatabaseDump()
                 .catch(function (error) {
