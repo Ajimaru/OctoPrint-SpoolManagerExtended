@@ -165,6 +165,7 @@ class _FakePlugin:
     downloadDatabase = SpoolManagerAPI.downloadDatabase.__wrapped__
     upgradeDatabaseScheme = SpoolManagerAPI.upgradeDatabaseScheme.__wrapped__
     _processCSVUploadAsync = SpoolManagerAPI._processCSVUploadAsync
+    _importParsedSpools = SpoolManagerAPI._importParsedSpools
     _buildDatabaseSettingsFromJson = SpoolManagerAPI._buildDatabaseSettingsFromJson
     _getValueFromJSONOrNone = SpoolManagerAPI._getValueFromJSONOrNone
     _resetSelectedSpools = SpoolManagerAPI._resetSelectedSpools
@@ -272,7 +273,9 @@ class _TwoDatabasesTestCase(unittest.TestCase):
     def _importCsv(self, displayNames, importMode, importUseExternal, onStatus=None):
         statuses = []
 
-        def sendStatus(importStatus, lineNumber, backupFilePath, message, errors):
+        def sendStatus(
+            importStatus, lineNumber, backupFilePath, message, errors, **result
+        ):
             statuses.append((importStatus, message, list(errors)))
             if onStatus is not None:
                 onStatus(importStatus)
@@ -576,32 +579,6 @@ class TestEmptyExternalDatabase(_TwoDatabasesTestCase):
         self.assertEqual(answer["metadata"]["deletedSpoolCount"], 0)
         self.assertEqual(
             _schemeVersion(self.externalFile), str(CURRENT_DATABASE_SCHEME_VERSION)
-        )
-
-
-class TestDumpImport(_TwoDatabasesTestCase):
-    externalIsActive = True
-
-    def test_aFailedImportNamesTheButtonToStartOver(self):
-        # The second row has the id of the first one.
-        row = (
-            "INSERT INTO `spo_spoolmodel` (`databaseId`, `displayName`) VALUES (1, 'a');"
-        )
-        dump = [
-            DatabaseManager.SQL_DUMP_MARKER,
-            f"-- schemeVersion: {CURRENT_DATABASE_SCHEME_VERSION}",
-            row,
-            row,
-        ]
-
-        with self.assertLogs("test.adminDatabase", logging.ERROR):
-            result = self.databaseManager.importMySQLDatabaseDump(
-                "\n".join(dump), "replace"
-            )
-
-        self.assertIn(
-            "Press 'Delete all spools in the external database' in the Storage tab",
-            result["errorMessage"],
         )
 
 

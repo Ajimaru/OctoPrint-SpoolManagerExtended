@@ -4,6 +4,81 @@
                 tabindex="0"
                 role="note">?<span class="spoolmanager_help_text">{{ text }}</span></span>
 {%- endmacro %}
+{# export_row(name, label, text): a download in the tab Export / Import; name is one of
+   transferUrls. #}
+{% macro export_row(name, label, text) %}
+    <div class="control-group">
+        <label class="control-label">{{ label }}</label>
+        <div class="controls">
+            <button type="button"
+                    class="btn btn-small"
+                    data-bind="click: function() {transfer.download(transferUrls.{{ name }}());}, enable: transfer.running() === ''">
+                <i class="icon-download"></i> {{ _("Download") }}
+            </button>
+            <span class="help-block">{{ text }}</span>
+        </div>
+    </div>
+{% endmacro %}
+{# import_row(name, accept, text): choose a file and import it; name is one of transfer's imports. #}
+{% macro import_row(name, accept, text) %}
+    <div data-bind="with: transfer.{{ name }}">
+        <p>{{ text }}</p>
+        <label class="radio">
+            <input type="radio"
+                   name="spmx-transfer-{{ name }}"
+                   value="append"
+                   data-bind="checked: mode">
+            {{ _("Append: keep all spools and add those of the file") }}
+        </label>
+        <label class="radio">
+            <input type="radio"
+                   name="spmx-transfer-{{ name }}"
+                   value="replace"
+                   data-bind="checked: mode">
+            {{ _("Replace: delete all spools, then add those of the file") }}
+        </label>
+        <div class="spoolmanager_transfer_file">
+            <span class="btn fileinput-button">
+                <span>{{ _("Browse...") }}</span>
+                <input type="file"
+                       id="spmx-transfer-{{ name }}-file"
+                       accept="{{ accept }}"
+                       data-bind="event: {change: chooseFile}">
+            </span>
+            <span data-bind="visible: fileName() === ''">{{ _("No file selected") }}</span>
+            <span data-bind="visible: fileName, text: fileName"></span>
+            <button type="button"
+                    class="btn btn-primary"
+                    data-bind="click: run, enable: canRun">
+                <i class="fa fa-spinner fa-spin"
+                   data-bind="visible: isRunning"></i> {{ _("Upload & import") }}
+            </button>
+        </div>
+        <div class="alert alert-success"
+             data-bind="visible: resultText, text: resultText"></div>
+        <div class="alert alert-error" data-bind="visible: errors().length > 0">
+            <!-- ko foreach: errors -->
+            <div data-bind="text: $data"></div>
+            <!-- /ko -->
+        </div>
+    </div>
+{% endmacro %}
+{# csv_columns(columns): all columns of a CSV file, from the code that reads it. #}
+{% macro csv_columns(columns) %}
+    <p>
+        {{ _("Mandatory columns:") }}
+        {% for column in columns if column.mandatory %}<code>{{ column.label }}</code>{% if not loop.last %}, {% endif %}{% endfor %}
+    </p>
+    <p>{{ _("Other columns:") }}</p>
+    <ul class="spoolmanager_csv_columns">
+        {% for column in columns if not column.mandatory %}
+            <li>
+                <code>{{ column.label }}</code>
+                {% if column.description %}{{ _(column.description) }}{% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+{% endmacro %}
 <h2 style="font-size: 26px">
     <img src="{{ url_for('plugin.SpoolManagerExtended.static', filename='img/spoolmanagerextended.svg') }}"
          alt=""
@@ -489,280 +564,71 @@ FPE;	2.16
 
             </div>
 
-            <!-- EXPORT / IMPORT - TAB -->
+            <!-- EXPORT / IMPORT - TAB: view model in static/js/SpoolManager-transfer.js -->
             <div class="tab-pane" id="spmx-tab-spool-Export-Import">
-
-                <div class="control-group">
-                    <div class="alert alert-info" style="margin-bottom: 0px !important">
-                        <div style="font-weight: bold">{{ _("Database in Use:") }} <span data-bind="text: databaseInUse"></span></div>
-                        <div>{{ _("Importing and exporting of SpoolManager data will be done against this database instance.") }}</div>
-                    </div>
+                <div class="alert alert-info">
+                    <strong>{{ _("Database in Use:") }}</strong>
+                    <span data-bind="text: transfer.databaseText"></span>
+                    <br>
+                    {{ _("Export and import always work on this database. Another one selected in the Storage tab counts once it is saved.") }}
                 </div>
 
                 <h5 class="spoolmanager_section">{{ _("Export") }}</h5>
-                <div class="control-group">
-                    <div class="controls">
-                        <span>{{ _("<b>SpoolManager Database</b>: Export all data as") }}
-                            <a target="_newTab"
-                               href="#"
-                               data-bind="visible: pluginSettings.useExternal, attr: {href: $root.apiClient.getExportUrl('CSV', 'external')}">{{ _("CSV file") }}</a>
-                            <a target="_newTab"
-                               href="#"
-                               data-bind="hidden: pluginSettings.useExternal, attr: {href: $root.apiClient.getExportUrl('CSV', 'internal')}">{{ _("CSV file") }}</a>
-                        </span>
-                    </div>
+                {{ export_row("csv", _("CSV file"), _("All spools and templates, for a spreadsheet or for the import below.")) }}
+                <div data-bind="visible: transfer.hasDatabaseFile">
+                    {{ export_row("database", _("Database file (.db)"), _("A complete copy of the local database.")) }}
                 </div>
-                <!-- Internal SQLite: full .db file export -->
-                <div class="control-group" data-bind="hidden: pluginSettings.useExternal">
-                    <div class="controls">
-                        <span>{{ _("<b>Local SQLite Database</b>: Export the full database as") }}
-                            <a class="btn btn-info btn-mini"
-                               href="#"
-                               data-bind="attr: {href: downloadDatabaseUrl}"
-                               target="_blank"><i class="icon-download"></i> {{ _("Database file (.db)") }}</a>
-                        </span>
-                    </div>
+                <div data-bind="visible: transfer.hasDump">
+                    {{ export_row("dump", _("SQL dump (.sql)"), _("A complete copy of the plugin's tables in the external database.")) }}
                 </div>
-                <!-- External MySQL: full .sql dump export (moved here from the Storage tab) -->
-                <div class="control-group" data-bind="visible: isExternalMySQL">
-                    <div class="controls">
-                        <span>{{ _("<b>External MySQL / MariaDB Database</b>: Export the full database as") }}
-                            <a class="btn btn-info btn-mini"
-                               href="#"
-                               data-bind="attr: {href: getDatabaseDumpExportUrl()}"><i class="icon-download"></i> {{ _("SQL dump (.sql)") }}</a>
-                        </span>
-                        <div class="help-block" style="margin-top: 5px;">
-                            {{ _("The .sql dump works on the <b>saved</b> connection settings (MySQL / MariaDB only). Save the storage settings first.") }}
-                        </div>
-                    </div>
+                <div data-bind="visible: isFilamentManagerPluginAvailable">
+                    {{ export_row("legacy", _("Legacy: Filament Manager"), _("The spools of the Filament Manager plugin as a CSV file for the import below.")) }}
                 </div>
-                <div class="control-group"
-                     data-bind="visible: isFilamentManagerPluginAvailable">
-                    <div class="controls">
-                        <span>{{ _("<b>Legacy: Filament Manager Database</b>: Export all data as") }} <a target="_newTab"
-                                                                                                         href="#"
-                                                                                                         data-bind="attr: {href: $root.apiClient.getExportUrl('legacyFilamentManager', 'internal'), css: {disabled: !$root.apiClient.getExportUrl('legacyFilamentManager', 'internal')}}">{{ _("CSV file") }}</a></span>
-                    </div>
+                <div class="alert alert-error"
+                     data-bind="visible: transfer.exportError, text: transfer.exportError">
                 </div>
 
                 <h5 class="spoolmanager_section">{{ _("Import") }}</h5>
-
-                <div class="alert alert-info" style="margin-bottom: 10px;">
-                    {{ _("A safety backup of the current database is automatically created and downloaded <b>before</b> every import (append and replace). If the backup fails, the import is aborted.") }}
+                <div class="alert" data-bind="visible: transfer.isPostgres">
+                    {{ _("Import is not available with PostgreSQL, because no backup can be made before it.") }}
                 </div>
-                <div class="alert"
-                     data-bind="visible: printerStateViewModel.isBusy()"
-                     style="">
-                    {{ _("Take note that import functionality is disabled while your printer is printing or paused.") }}
+                <div class="alert alert-info" data-bind="visible: transfer.canImport">
+                    {{ _("Before every import, a backup of the database in use is made and downloaded. If that fails, nothing is imported.") }}
                 </div>
-
-                <h5 class="spoolmanager_section">{{ _("CSV Import") }}</h5>
-                <div class="control-group"
-                     data-bind="visible: !printerStateViewModel.isBusy()">
-                    <div class="controls">
-                        <div class="row">
-                            {{ _("Import a CSV-File to the SpoolManager database.") }}
-                        </div>
-                        <br />
-                        <div class="row">
-                            <div class="span6">
-                                <label class="radio">
-                                    <input type="radio"
-                                           name="importCSVMode"
-                                           value="replace"
-                                           data-bind="checked: pluginSettings.importCSVMode">
-                                    {{ _('Replace <span data-bind="text: databaseInUse().toLowerCase()"></span> database') }}
-                                </label>
-                                <label class="radio">
-                                    <input type="radio"
-                                           name="importCSVMode"
-                                           value="append"
-                                           data-bind="checked: pluginSettings.importCSVMode">
-                                    {{ _('Append to <span data-bind="text: databaseInUse().toLowerCase()"></span> database') }}
-                                </label>
-                            </div>
-
-                            <div class="span6">
-                                <div class="input-prepend">
-                                    <span class="btn fileinput-button">
-                                        <span>{{ _("Browse...") }}</span>
-                                        <input id="spmx-settings-spool-importcsv-upload"
-                                               type="file"
-                                               name="file"
-                                               {#                                               data-url="/plugin/SpoolManager/importCSV"#}
-                                               data-url="{{ url_for('plugin.SpoolManagerExtended.importSpoolData') }}"
-                                               accept=".csv">
-                                    </span>
-                                    <span class="add-on"
-                                          data-bind="text: csvFileUploadName"></span>
-                                </div>
-                                <button class="btn btn-primary"
-                                        data-bind="disable: (csvImportInProgress() || csvFileUploadName() == undefined), click: performCSVImportFromUpload">
-                                    <i class="fa fa-spinner fa-spin"
-                                       data-bind="visible: csvImportInProgress"></i> {{ _("Upload & import") }}
-                                </button>
-                            </div>
-                        </div>
-                    </div>
+                <div class="alert" data-bind="visible: printerStateViewModel.isBusy()">
+                    {{ _("Import is not possible while the printer is printing or paused.") }}
                 </div>
 
-                <!-- Internal SQLite: .db file restore (replace = whole-file swap, append = insert spools) -->
-                <div data-bind="hidden: pluginSettings.useExternal">
+                <div class="spoolmanager_transfer"
+                     data-bind="visible: transfer.canImport">
+                    <h5 class="spoolmanager_section">{{ _("CSV Import") }}</h5>
+                    {{ import_row("csv", ".csv", _("Takes the spools from a CSV file. They always get new numbers, so printed QR codes and written tags no longer match.")) }}
+                </div>
+                <div class="spoolmanager_transfer"
+                     data-bind="visible: transfer.hasDatabaseFile">
                     <h5 class="spoolmanager_section">{{ _("Database File Restore (.db)") }}</h5>
-                    <div class="control-group"
-                         data-bind="visible: !printerStateViewModel.isBusy()">
-                        <div class="controls">
-                            <div class="row">
-                                {{ _("Restore the local SQLite database from a <b>.db</b> file. Replace swaps the whole database file; append inserts the spools from the file.") }}
-                            </div>
-                            <br />
-                            <div class="row">
-                                <div class="span6">
-                                    <label class="radio">
-                                        <input type="radio"
-                                               name="dbRestoreMode"
-                                               value="replace"
-                                               data-bind="checked: dbRestoreMode">
-                                        {{ _("Replace local database") }}
-                                    </label>
-                                    <label class="radio">
-                                        <input type="radio"
-                                               name="dbRestoreMode"
-                                               value="append"
-                                               data-bind="checked: dbRestoreMode">
-                                        {{ _("Append spools to local database") }}
-                                    </label>
-                                </div>
-                                <div class="span6">
-                                    <div class="input-prepend">
-                                        <span class="btn fileinput-button">
-                                            <span>{{ _("Browse...") }}</span>
-                                            <input id="settings-spool-importdb-upload"
-                                                   type="file"
-                                                   name="file"
-                                                   accept=".db"
-                                                   data-bind="event: {change: dbRestoreFileChanged}">
-                                        </span>
-                                        <span class="add-on"
-                                              data-bind="text: dbRestoreFileName"></span>
-                                    </div>
-                                    <button class="btn btn-primary"
-                                            data-bind="disable: (dbRestoreInProgress() || dbRestoreFileName() == undefined), click: performDBRestoreFromUpload">
-                                        <i class="fa fa-spinner fa-spin"
-                                           data-bind="visible: dbRestoreInProgress"></i> {{ _("Upload & restore") }}
-                                    </button>
-                                    <div class="help-block"
-                                         data-bind="visible: dbRestoreResultText">
-                                        <div class="alert alert-success">
-                                            <font color="green"><b><span data-bind="text: dbRestoreResultText"></span></b></font>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    {{ import_row("database", ".db", _("Takes the spools from a copy of the local database, also from one of an older version. With Replace they keep their numbers.")) }}
+                </div>
+                <div class="spoolmanager_transfer" data-bind="visible: transfer.hasDump">
+                    <h5 class="spoolmanager_section">{{ _("SQL Dump Import (.sql)") }}</h5>
+                    {{ import_row("dump", ".sql", _("Takes the spools from an SQL dump of this plugin with the same database scheme version. With Replace they keep their numbers.")) }}
                 </div>
 
-                <!-- External MySQL: .sql dump import (moved here from the Storage tab) -->
-                <div data-bind="visible: isExternalMySQL">
-                    <h5 class="spoolmanager_section">{{ _("SQL-Dump Import") }}</h5>
-                    <div class="control-group"
-                         data-bind="visible: !printerStateViewModel.isBusy()">
-                        <div class="controls">
-                            <div class="row">
-                                {{ _("Import a full <b>.sql</b> dump into the external MySQL / MariaDB database. Works on the <b>saved</b> connection settings.") }}
-                            </div>
-                            <br />
-                            <div class="row">
-                                <div class="span6">
-                                    <label class="radio">
-                                        <input type="radio"
-                                               name="sqlImportMode"
-                                               value="replace"
-                                               data-bind="checked: sqlImportMode">
-                                        {{ _("Replace external database") }}
-                                    </label>
-                                    <label class="radio">
-                                        <input type="radio"
-                                               name="sqlImportMode"
-                                               value="append"
-                                               data-bind="checked: sqlImportMode">
-                                        {{ _("Append spools to external database") }}
-                                    </label>
-                                </div>
-                                <div class="span6">
-                                    <div class="input-prepend">
-                                        <span class="btn fileinput-button">
-                                            <span>{{ _("Browse...") }}</span>
-                                            <input id="settings-spool-importsql-upload"
-                                                   type="file"
-                                                   name="file"
-                                                   accept=".sql"
-                                                   data-bind="event: {change: sqlDumpFileChanged}">
-                                        </span>
-                                        <span class="add-on"
-                                              data-bind="text: sqlDumpFileName"></span>
-                                    </div>
-                                    <button class="btn btn-primary"
-                                            data-bind="disable: (sqlImportInProgress() || sqlDumpFileName() == undefined), click: performSQLImportFromUpload">
-                                        <i class="fa fa-spinner fa-spin"
-                                           data-bind="visible: sqlImportInProgress"></i> {{ _("Upload & import") }}
-                                    </button>
-                                    <div class="help-block"
-                                         data-bind="visible: sqlImportResultText">
-                                        <div class="alert alert-success">
-                                            <font color="green"><b><span data-bind="text: sqlImportResultText"></span></b></font>
-                                        </div>
-                                    </div>
-                                    <div class="help-block"
-                                         data-bind="visible: showExternalDatabaseErrorMessage">
-                                        <div class="alert alert-error">
-                                            <span style="color: red;"><b><span data-bind="text: externalDatabaseErrorMessage"></span></b></span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="control-group">
-                    <div class="controls">
-                        <div>
-                            {{ _("The CSV data will be added into or totally replace the current database.") }}
-                        </div>
-                        <div data-bind="hidden: pluginSettings.useExternal">
-                            {{ _("HINT: Before importing, a backup file of the database will be automatically created. See Storage tab for more details.") }}<!-- <a href="#tab-pjh-Storage" data-toggle="tab">storage folder</a>. -->
-                        </div>
-                        <br>
-                        <div>
-                            {{ _("Format:") }}
-                            <ul>
-                                <li>{{ _("CSV-Delimiter is a comma") }}</li>
-                                <li>{{ _("You need a header row and value rows") }}</li>
-                                <li>{{ _("The order of the columns doesn't matter") }}</li>
-                                <li>{{ _("Use allowed header names for importing values (see below). Other column names will be skipped") }}</li>
-                            </ul>
-                            {{ _("Mandatory column names:") }}
-                            <ul>
-                                <li><code>Spool Name</code></li>
-                            </ul>
-                            <br>
-                            {{ _("Other column names:") }}
-                            <ul>
-                                <li><code>Color Name</code></li>
-                                <li><code>Color Code [hex]</code></li>
-                                <li><code>Vendor</code></li>
-                                <li><code>Material</code></li>
-                                <li><code>...</code></li>
-                            </ul>
-                        </div>
-                        <div>
-                            {{ _('Download a <a target="_newTab" href="#" data-bind="attr: {href: $root.apiClient.getSampleCSVUrl()}">sample CSV</a> for a full list of all columns') }}
-                        </div>
-                    </div>
-                </div>
-
+                <h5 class="spoolmanager_section">{{ _("CSV format") }}</h5>
+                <ul>
+                    <li>{{ _("One header row, then one row per spool. Separator: comma. Encoding: UTF-8.") }}</li>
+                    <li>{{ _("The columns may be in any order. Unknown columns are skipped.") }}</li>
+                    <li>{{ _("Numbers with a decimal point: 12.5. Dates: 2026-01-31 or 2026-01-31 14:30:00.") }}</li>
+                    <li>{{ _("An empty cell or a - stands for no value.") }}</li>
+                    <li>{{ _("If one row has an error, nothing is imported and all errors are listed.") }}</li>
+                    <li>{{ _("Spool numbers and RFID keys are not in a CSV file. The database file and the SQL dump hold everything.") }}</li>
+                </ul>
+                {{ csv_columns(plugin_SpoolManagerExtended_csvColumns) }}
+                <button type="button"
+                        class="btn btn-small"
+                        data-bind="click: function() {transfer.download(transferUrls.example());}, enable: transfer.running() === ''">
+                    <i class="icon-download"></i> {{ _("Download example CSV") }}
+                </button>
             </div>
 
             <!-- STORAGE - TAB -->

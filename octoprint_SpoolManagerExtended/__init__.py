@@ -35,6 +35,7 @@ from octoprint.util.version import (
 from octoprint_SpoolManagerExtended.api import Transformer
 from octoprint_SpoolManagerExtended.api.SpoolManagerAPI import SpoolManagerAPI
 from octoprint_SpoolManagerExtended.common import (
+    CSVExportImporter,
     ErrorMessages,
     FilamentTagConstants,
     StringUtils,
@@ -3548,11 +3549,6 @@ class SpoolmanagerPlugin(
         settings[SettingsKeys.SETTINGS_KEY_QR_CODE_LABEL_WIDTH_MM] = "89"
         settings[SettingsKeys.SETTINGS_KEY_QR_CODE_LABEL_HEIGHT_MM] = "36"
 
-        ## Export / Import
-        settings[SettingsKeys.SETTINGS_KEY_IMPORT_CSV_MODE] = (
-            SettingsKeys.KEY_IMPORTCSV_MODE_APPEND
-        )
-
         ## Temperature
         settings[SettingsKeys.SETTINGS_KEY_TOOL_OFFSET_ENABLED] = False
         settings[SettingsKeys.SETTINGS_KEY_BED_OFFSET_ENABLED] = False
@@ -3669,8 +3665,18 @@ class SpoolmanagerPlugin(
         ]
 
     def get_template_vars(self):
-        """Expose the plugin version to the settings header."""
-        return {"version": self._plugin_version}
+        """Expose the plugin version and the columns of the CSV file to the settings."""
+        return {
+            "version": self._plugin_version,
+            "csvColumns": CSVExportImporter.columnList(),
+        }
+
+    def bodysize_hook(self, current_max_body_sizes, *args, **kwargs):
+        """Allow imports of up to 100 MB; OctoPrint's limit is 100 KB."""
+        return [
+            ("POST", route, 100 * 1024 * 1024)
+            for route in ("/importCSV", "/importDatabaseDump", "/importDatabaseFile")
+        ]
 
     def is_template_autoescaped(self):
         """Enable autoescaping for the plugin's templates."""
@@ -3704,6 +3710,8 @@ class SpoolmanagerPlugin(
                 "js/SpoolManager-SpoolItem.js",
                 # Shared MQTT settings tab, used by SpoolManager.js
                 "js/SpoolManager-mqtt.js",
+                # Shared Export / Import tab
+                "js/SpoolManager-transfer.js",
                 "js/SpoolManager.js",
                 "js/SpoolManager-APIClient.js",
                 "js/SpoolManager-SpoolSelectionTableComp.js",
@@ -3819,6 +3827,7 @@ def __plugin_load__():
         "octoprint.filemanager.preprocessor": (
             __plugin_implementation__.on_filePreprocessor
         ),
+        "octoprint.server.http.bodysize": __plugin_implementation__.bodysize_hook,
         # "octoprint.comm.protocol.scripts": __plugin_implementation__.message_on_connect
         "octoprint.events.register_custom_events": (
             __plugin_implementation__.register_custom_events

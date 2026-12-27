@@ -388,7 +388,6 @@ $(function () {
         // and those in use, which are in the dialog when it opens.
         var externalNumbersOf = ko.observable("");
         var savedDatabaseSettings = "";
-        self.databaseInUse = ko.observable("Internal");
 
         // Migration from a previous "SpoolManager" install (before the rename). Set from
         // the backend's initialData push; drives the hint in the settings and the banners.
@@ -1060,75 +1059,13 @@ $(function () {
         self.schemeUpgradeResultText = ko.observable("");
 
         /**
-         * Downloads a URL and resolves only when the browser received a non-empty file.
-         * Rejects (so callers can abort) on HTTP error or an empty response body.
-         * Shared by the scheme-upgrade flow and the pre-import backup flow.
-         */
-        self.downloadBackupFile = function (url, downloadFileName) {
-            return fetch(url)
-                .then(function (response) {
-                    if (response.ok == false) {
-                        return response.text().then(function (text) {
-                            throw new Error(
-                                text ||
-                                    _.sprintf(
-                                        gettext(
-                                            "Backup download failed (HTTP %(status)s)"
-                                        ),
-                                        {status: response.status}
-                                    )
-                            );
-                        });
-                    }
-                    return response.blob();
-                })
-                .then(function (blob) {
-                    if (blob == null || blob.size == 0) {
-                        throw new Error(
-                            gettext(
-                                "Backup download failed (empty file), operation aborted."
-                            )
-                        );
-                    }
-                    var link = document.createElement("a");
-                    link.href = URL.createObjectURL(blob);
-                    link.download = downloadFileName;
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
-                    URL.revokeObjectURL(link.href);
-                });
-        };
-
-        /**
-         * Downloads a dump of the external MySQL / MariaDB database in use.
+         * Downloads a file under the name the server gives it; rejects without a file.
          *
-         * @returns {Promise} Settled like that of downloadBackupFile.
+         * @param {string} url - URL of the file.
+         * @returns {Promise} Settled when the browser has the file.
          */
-        var downloadDatabaseDump = function () {
-            var now = new Date();
-            /**
-             * Pad a number below ten with a leading zero.
-             *
-             * @param {number} value - Number to pad.
-             * @returns {string} Two-digit number.
-             */
-            var pad = function (value) {
-                return (value < 10 ? "0" : "") + value;
-            };
-            var dumpFileName =
-                "SpoolManager-mysql-backup-" +
-                now.getFullYear() +
-                pad(now.getMonth() + 1) +
-                pad(now.getDate()) +
-                "-" +
-                pad(now.getHours()) +
-                pad(now.getMinutes()) +
-                ".sql";
-            return self.downloadBackupFile(
-                self.apiClient.getDatabaseDumpExportUrl(),
-                dumpFileName
-            );
+        var downloadFile = function (url) {
+            return SpoolManagerExtendedTransfer.download(url, {gettext: gettext});
         };
 
         /** Downloads a dump of the external database, or shows why that failed. */
@@ -1137,92 +1074,13 @@ $(function () {
             // The test still counts for copying, only its message goes.
             self.databaseSuccessMessage("");
             self.databaseBusy(true);
-            downloadDatabaseDump()
+            downloadFile(self.apiClient.getDatabaseDumpExportUrl())
                 .catch(function (error) {
                     showDatabaseError(true, error.message);
                 })
                 .then(function () {
                     self.databaseBusy(false);
                 });
-        };
-
-        /**
-         * Creates the pre-import safety backup of the ACTIVE database and downloads it, then calls
-         * onReady(). The MANDATORY backup (.db/.sql) must download successfully or the import is
-         * aborted via onError(message). OPTIONAL backups (.csv) are best-effort: a failed optional
-         * download is logged but does NOT block the import (browsers can throttle multiple
-         * auto-downloads). See the createImportBackup route.
-         */
-        self.runPreImportBackupThenImport = function (onReady, onError) {
-            self.apiClient.callCreateImportBackup(function (success, data) {
-                if (success != true) {
-                    var msg = gettext("Backup before import failed.");
-                    if (
-                        data != null &&
-                        data.responseText != null &&
-                        data.responseText != ""
-                    ) {
-                        msg = data.responseText;
-                    }
-                    onError(msg);
-                    return;
-                }
-                var mandatoryFile = data != null ? data["mandatoryBackupFile"] : null;
-                var optionalFiles =
-                    data != null && data["optionalBackupFiles"]
-                        ? data["optionalBackupFiles"]
-                        : [];
-                if (mandatoryFile == null || mandatoryFile == "") {
-                    onError(gettext("No backup was created, import aborted."));
-                    return;
-                }
-
-                // 1) download the mandatory backup - failure aborts the import
-                self.downloadBackupFile(
-                    self.apiClient.getDatabaseBackupDownloadUrl(mandatoryFile),
-                    mandatoryFile
-                )
-                    .then(function () {
-                        // 2) best-effort: download optional backups, ignoring their failures.
-                        // Chained sequentially with a small gap so browsers don't drop the second download.
-                        var chain = Promise.resolve();
-                        optionalFiles.forEach(function (fileName) {
-                            chain = chain
-                                .then(function () {
-                                    return new Promise(function (resolve) {
-                                        setTimeout(resolve, 300);
-                                    });
-                                })
-                                .then(function () {
-                                    return self.downloadBackupFile(
-                                        self.apiClient.getDatabaseBackupDownloadUrl(
-                                            fileName
-                                        ),
-                                        fileName
-                                    );
-                                })
-                                .catch(function (optError) {
-                                    if (window.console) {
-                                        console.warn(
-                                            "Optional backup download failed (import continues):",
-                                            fileName,
-                                            optError
-                                        );
-                                    }
-                                });
-                        });
-                        return chain;
-                    })
-                    .then(function () {
-                        onReady();
-                    })
-                    .catch(function (error) {
-                        // only the mandatory download reaches here (optional errors are swallowed above)
-                        onError(
-                            "" + (error != null && error.message ? error.message : error)
-                        );
-                    });
-            });
         };
 
         /** Upgrades the database scheme after a backup. */
@@ -1333,9 +1191,6 @@ $(function () {
                 showNumbers(responseData);
             };
 
-            // shared helper (self.downloadBackupFile): downloads a URL, rejects on empty/failed download
-            var downloadBackupFile = self.downloadBackupFile;
-
             /**
              * Stop the upgrade because the backup download failed.
              *
@@ -1365,9 +1220,11 @@ $(function () {
                         );
                         return;
                     }
-                    downloadBackupFile(
-                        self.apiClient.getDatabaseBackupDownloadUrl(backupFileName),
-                        backupFileName
+                    downloadFile(
+                        self.apiClient.getDatabaseBackupDownloadUrl(
+                            backupFileName,
+                            "upgrade"
+                        )
                     )
                         .then(function () {
                             // backup is on disk and downloaded, run the migration (no second backup)
@@ -1382,7 +1239,7 @@ $(function () {
             }
 
             // external: download the backup dump; the migration only starts after a successful download
-            downloadDatabaseDump()
+            downloadFile(self.apiClient.getDatabaseDumpExportUrl("upgrade"))
                 .then(function () {
                     // backup is on disk, run the migration
                     self.apiClient.callUpgradeDatabaseScheme(
@@ -1854,247 +1711,186 @@ $(function () {
             });
         };
 
-        // - MySQL dump export/import (Storage tab, external database only)
         self.isExternalMySQL = ko.pureComputed(function () {
             return (
                 self.pluginSettings.useExternal() == true &&
                 self.pluginSettings.databaseType() == "mysql"
             );
         });
-        self.sqlImportMode = ko.observable("append");
-        self.sqlDumpFileName = ko.observable();
-        self.sqlImportInProgress = ko.observable(false);
-        self.sqlImportResultText = ko.observable();
-        self.sqlDumpFile = undefined;
 
-        /** URL to export an SQL dump of the database. */
-        self.getDatabaseDumpExportUrl = function () {
-            return self.apiClient.getDatabaseDumpExportUrl();
+        // - Export / Import tab. It works on the database in use, whatever the Storage tab
+        //   shows, so it asks the server which one that is.
+        self.transferDatabase = ko.observable("");
+        // What the tab offers to download.
+        self.transferUrls = {
+            csv: function () {
+                return self.apiClient.getExportUrl("CSV");
+            },
+            example: function () {
+                return self.apiClient.getSampleCSVUrl();
+            },
+            database: function () {
+                return self.apiClient.getDownloadDatabaseUrl();
+            },
+            dump: function () {
+                return self.apiClient.getDatabaseDumpExportUrl();
+            },
+            legacy: function () {
+                return self.apiClient.getExportUrl("legacyFilamentManager");
+            }
+        };
+        self.transferSpoolCount = ko.observable("?");
+        self.csvImportDialog = new SpoolManagerExtendedImportDialog();
+
+        /** Asks for the database in use and the number of its spools. */
+        self.reloadTransferDatabase = function () {
+            self.apiClient.loadDatabaseMetaData(function (responseData) {
+                var metadata = (responseData && responseData.metadata) || {};
+                var isExternal = metadata.activeDatabase == "external";
+                self.transferDatabase(
+                    isExternal
+                        ? metadata.activeDatabaseType
+                        : metadata.activeDatabase && "local"
+                );
+                self.transferSpoolCount(
+                    isExternal
+                        ? metadata.externalSpoolItemCount
+                        : metadata.localSpoolItemCount
+                );
+            });
         };
 
         /**
-         * Takes the SQL dump file chosen for import.
+         * Asks before all spools are replaced.
          *
-         * @param {*} data - Binding data.
-         * @param {Event} event - Change event of the file input.
+         * @param {File} file - The file to import.
+         * @returns {Promise<boolean>} Whether to go on.
          */
-        self.sqlDumpFileChanged = function (data, event) {
-            var files = event.target.files;
-            if (files == null || files.length == 0) {
-                self.sqlDumpFileName(undefined);
-                self.sqlDumpFile = undefined;
-                return;
+        var confirmReplaceSpools = function (file) {
+            var message = _.sprintf(
+                gettext(
+                    "All %(count)s spool(s) and templates are deleted and replaced by those in %(file)s. A backup is downloaded first."
+                ),
+                {
+                    count: self.transferSpoolCount(),
+                    file: SPOOLMANAGER_DIALOGS.escapeHtml(file.name)
+                }
+            );
+            if (self.transferDatabase() != "local") {
+                message +=
+                    " " +
+                    gettext("This affects every OctoPrint that uses the same database.");
             }
-            self.sqlDumpFileName(files[0].name);
-            self.sqlDumpFile = files[0];
+            return SPOOLMANAGER_DIALOGS.confirmDanger({
+                title: gettext("Replace all spools"),
+                message: message,
+                question: gettext("Do you really want to replace all spools?"),
+                cancel: gettext("Cancel"),
+                proceed: gettext("Replace all spools")
+            });
         };
-
-        // - local SQLite .db restore (internal database only)
-        self.dbRestoreMode = ko.observable("append");
-        self.dbRestoreFileName = ko.observable();
-        self.dbRestoreInProgress = ko.observable(false);
-        self.dbRestoreResultText = ko.observable();
-        self.dbRestoreFile = undefined;
 
         /**
-         * Takes the `.db` file chosen for restore.
+         * Tells how many spools came from a `.db` file or a dump.
          *
-         * @param {*} data - Binding data.
-         * @param {Event} event - Change event of the file input.
+         * @param {Object} answer - Answer of the import route.
+         * @param {string} mode - `append` or `replace`.
+         * @returns {string} The result.
          */
-        self.dbRestoreFileChanged = function (data, event) {
-            var files = event.target.files;
-            if (files == null || files.length == 0) {
-                self.dbRestoreFileName(undefined);
-                self.dbRestoreFile = undefined;
-                return;
+        var importedSpools = function (answer, mode) {
+            if (answer.success != true) {
+                throw new Error(answer.errorMessage || gettext("The import failed."));
             }
-            self.dbRestoreFileName(files[0].name);
-            self.dbRestoreFile = files[0];
+            self.spoolItemTableHelper.reloadItems();
+            self.reloadTransferDatabase();
+            return _.sprintf(
+                mode == "replace"
+                    ? gettext(
+                          "The spools were replaced by %(count)s spool(s) of the file."
+                      )
+                    : gettext("%(count)s spool(s) were added."),
+                {count: answer.importedSpoolCount}
+            );
         };
 
-        /** Restores the local database from the chosen file after a safety backup. */
-        self.performDBRestoreFromUpload = function () {
-            if (self.dbRestoreFile === undefined) return;
-
-            self.confirmReplaceIfNeeded(self.dbRestoreMode()).then(function (confirmed) {
-                if (confirmed != true) {
-                    return;
-                }
-                self._runDBRestoreFromUpload();
-            });
-        };
-
-        /** Restore the local database from the uploaded file, after a backup. */
-        self._runDBRestoreFromUpload = function () {
-            self.resetDatabaseMessages();
-            self.dbRestoreResultText(undefined);
-            self.dbRestoreInProgress(true);
-            self.showLocalBusyIndicator(true);
-
-            /** Send the uploaded database file to the server. */
-            var runDbRestore = function () {
-                self.apiClient.callImportDatabaseFile(
-                    self.dbRestoreFile,
-                    self.dbRestoreMode(),
-                    function (success, data) {
-                        self.dbRestoreInProgress(false);
-                        self.showLocalBusyIndicator(false);
-
-                        if (success == true && data != null && data.success == true) {
-                            self.handleDatabaseMetaDataResponse(data);
-                            self.showInternalSuccessMessage(false);
-                            self.dbRestoreResultText(
-                                _.sprintf(
-                                    gettext(
-                                        "Database file restore successful: %(count)s spool(s) (%(mode)s)."
-                                    ),
-                                    {
-                                        count: data.importedSpoolCount,
-                                        mode: self.dbRestoreMode()
-                                    }
-                                )
+        self.transfer = SpoolManagerExtendedTransfer.create(ko, {
+            gettext: gettext,
+            database: self.transferDatabase,
+            printing: function () {
+                return self.printerStateViewModel.isBusy();
+            },
+            backup: function () {
+                return self.apiClient.callCreateImportBackup().then(function (answer) {
+                    return [{url: answer.mandatoryBackupFile, optional: false}]
+                        .concat(
+                            answer.optionalBackupFiles.map(function (fileName) {
+                                return {url: fileName, optional: true};
+                            })
+                        )
+                        .map(function (file) {
+                            file.url = self.apiClient.getDatabaseBackupDownloadUrl(
+                                file.url,
+                                "import"
                             );
-                            self.spoolItemTableHelper.reloadItems();
-                            // a replace swaps the whole db file - a reload makes cached viewmodels pick it up
-                            if (self.dbRestoreMode() == "replace") {
-                                SPOOLMANAGER_DIALOGS.confirm({
-                                    title: gettext("Database file restored"),
-                                    message: gettext(
-                                        "The database file was restored successfully."
-                                    ),
-                                    question: gettext(
-                                        "A page reload is recommended. Reload now?"
-                                    ),
-                                    cancel: gettext("Later"),
-                                    proceed: gettext("Reload now")
-                                }).then(function (reloadConfirmed) {
-                                    if (reloadConfirmed == true) {
-                                        location.reload();
-                                    }
-                                });
+                            return file;
+                        });
+                });
+            },
+            imports: {
+                csv: {
+                    confirm: confirmReplaceSpools,
+                    send: function (file, mode) {
+                        // The dialog follows the import, the answer only says it started.
+                        self.csvImportDialog.showDialog(function (shouldTableReload) {
+                            if (shouldTableReload == true) {
+                                self.spoolItemTableHelper.reloadItems();
+                                self.reloadTransferDatabase();
                             }
-                        } else {
-                            var errorMessage = gettext("Database file restore failed.");
-                            if (data != null && data.errorMessage != null) {
-                                errorMessage = data.errorMessage;
-                            } else if (
-                                data != null &&
-                                data.responseText != null &&
-                                data.responseText != ""
-                            ) {
-                                errorMessage = data.responseText;
+                        });
+                        return self.apiClient.callImportCSV(file, mode).then(
+                            function () {
+                                return "";
+                            },
+                            function (error) {
+                                self.csvImportDialog.closeDialog();
+                                throw error;
                             }
-                            self.showInternalDatabaseErrorMessage(true);
-                            self.internalDatabaseErrorMessage(errorMessage);
-                        }
+                        );
                     }
-                );
-            };
-
-            // create + download the pre-import backup first; only restore after it succeeded
-            self.runPreImportBackupThenImport(runDbRestore, function (errorMessage) {
-                self.dbRestoreInProgress(false);
-                self.showLocalBusyIndicator(false);
-                self.showInternalDatabaseErrorMessage(true);
-                self.internalDatabaseErrorMessage(
-                    _.sprintf(gettext("Restore aborted - %(error)s"), {
-                        error: errorMessage
-                    })
-                );
-            });
-        };
-
-        /** Imports the chosen SQL dump after a safety backup. */
-        self.performSQLImportFromUpload = function () {
-            if (self.sqlDumpFile === undefined) return;
-
-            self.confirmReplaceIfNeeded(self.sqlImportMode()).then(function (confirmed) {
-                if (confirmed != true) {
-                    return;
+                },
+                database: {
+                    confirm: confirmReplaceSpools,
+                    send: function (file, mode) {
+                        return self.apiClient
+                            .callImportDatabaseFile(file, mode)
+                            .then(function (answer) {
+                                return importedSpools(answer, mode);
+                            });
+                    }
+                },
+                dump: {
+                    confirm: confirmReplaceSpools,
+                    send: function (file, mode) {
+                        return self.apiClient
+                            .callImportDatabaseDump(file, mode)
+                            .then(function (answer) {
+                                return importedSpools(answer, mode);
+                            });
+                    }
                 }
-                self._runSQLImportFromUpload();
-            });
-        };
-
-        /** Import the uploaded SQL dump into the external database, after a backup. */
-        self._runSQLImportFromUpload = function () {
-            self.resetDatabaseMessages();
-            self.sqlImportResultText(undefined);
-            self.sqlImportInProgress(true);
-            self.showExternalBusyIndicator(true);
-
-            /** Send the uploaded SQL dump to the server. */
-            var runSqlImport = function () {
-                self.apiClient.callImportDatabaseDump(
-                    self.sqlDumpFile,
-                    self.sqlImportMode(),
-                    function (responseData) {
-                        self.sqlImportInProgress(false);
-                        self.showExternalBusyIndicator(false);
-
-                        if (responseData != null && responseData.success == true) {
-                            self.handleDatabaseMetaDataResponse(responseData);
-                            // show a dedicated import result instead of the generic connection message
-                            self.showExternalSuccessMessage(false);
-                            self.sqlImportResultText(
-                                _.sprintf(
-                                    gettext(
-                                        "Database dump import successful: %(count)s spools imported (%(mode)s)."
-                                    ),
-                                    {
-                                        count: responseData.importedSpoolCount,
-                                        mode: self.sqlImportMode()
-                                    }
-                                )
-                            );
-                            self.spoolItemTableHelper.reloadItems();
-                        } else {
-                            var errorMessage = gettext("Database dump import failed.");
-                            if (
-                                responseData != null &&
-                                responseData.errorMessage != null
-                            ) {
-                                errorMessage = responseData.errorMessage;
-                            } else if (
-                                responseData != null &&
-                                responseData.responseText != null
-                            ) {
-                                errorMessage = responseData.responseText;
-                            }
-                            self.showExternalDatabaseErrorMessage(true);
-                            self.externalDatabaseErrorMessage(errorMessage);
-                        }
-                    }
-                );
-            };
-
-            // create + download the pre-import backup first; only import after it succeeded
-            self.runPreImportBackupThenImport(runSqlImport, function (errorMessage) {
-                self.sqlImportInProgress(false);
-                self.showExternalBusyIndicator(false);
-                self.showExternalDatabaseErrorMessage(true);
-                self.externalDatabaseErrorMessage(
-                    _.sprintf(gettext("Import aborted - %(error)s"), {
-                        error: errorMessage
-                    })
-                );
-            });
-        };
+            }
+        });
 
         $("#spmx-spoolmanger-settings-tab")
             .find('a[data-toggle="tab"]')
             .on("shown", function (e) {
                 var activatedTab = e.target.hash; // activated tab
 
-                if (self.pluginSettings.useExternal() == true) {
-                    self.databaseInUse("External");
-                } else {
-                    self.databaseInUse("Internal");
-                }
-
                 if ("#spmx-tab-spool-Storage" == activatedTab) {
                     self.reloadStorageMetaData();
+                }
+                if ("#spmx-tab-spool-Export-Import" == activatedTab) {
+                    self.reloadTransferDatabase();
                 }
             });
 
@@ -2243,125 +2039,6 @@ $(function () {
                 });
                 self.u1RfidChannels(channels);
             });
-        };
-
-        // - Import CSV
-        self.csvFileUploadName = ko.observable();
-        self.csvImportInProgress = ko.observable(false);
-
-        self.csvImportDialog = new SpoolManagerExtendedImportDialog();
-        self.csvImportUploadButton = $("#spmx-settings-spool-importcsv-upload");
-        self.csvImportUploadData = undefined;
-        self.csvImportUploadButton.fileupload({
-            dataType: "json",
-            maxNumberOfFiles: 1,
-            autoUpload: false,
-            headers: OctoPrint.getRequestHeaders(),
-            add: function (e, data) {
-                if (data.files.length === 0) {
-                    // no files? ignore
-                    return false;
-                }
-                self.csvFileUploadName(data.files[0].name);
-                self.csvImportUploadData = data;
-            },
-            done: function () {
-                self.csvImportInProgress(false);
-                self.csvFileUploadName(undefined);
-                self.csvImportUploadData = undefined;
-            },
-            error: function (response) {
-                self.csvImportInProgress(false);
-                // e.g. 400 / BAD REQUEST / Invalid request
-                console.error(
-                    "CSV import upload failed:",
-                    response.status,
-                    response.statusText,
-                    response.responseText
-                );
-            }
-        });
-        /** Spool count of the CURRENTLY ACTIVE database (for the replace-confirm dialog). */
-        self.activeDatabaseSpoolCount = function () {
-            var count =
-                self.pluginSettings.useExternal() == true
-                    ? self.databaseMetaData.externalSpoolItemCount()
-                    : self.databaseMetaData.localSpoolItemCount();
-            return count == null || count == "" ? "?" : count;
-        };
-
-        /**
-         * Confirms a replace import (shows how many spools will be deleted).
-         * Resolves with true when the import may proceed - non-replace modes resolve immediately.
-         */
-        self.confirmReplaceIfNeeded = function (importMode) {
-            if (importMode != "replace") {
-                return Promise.resolve(true);
-            }
-            var dbName = self.databaseInUse().toLowerCase();
-            return SPOOLMANAGER_DIALOGS.confirmDanger({
-                title: gettext("REPLACE import"),
-                message: _.sprintf(
-                    gettext(
-                        "All %(count)s spool(s) in the %(database)s database will be DELETED and replaced " +
-                            "with the contents of the uploaded file. A backup is created and downloaded first."
-                    ),
-                    {
-                        count: self.activeDatabaseSpoolCount(),
-                        database: SPOOLMANAGER_DIALOGS.escapeHtml(dbName)
-                    }
-                ),
-                question: gettext("Do you really want to replace all spools?"),
-                cancel: gettext("Cancel import"),
-                proceed: gettext("Replace all spools")
-            });
-        };
-
-        /** Imports the chosen CSV file after a safety backup. */
-        self.performCSVImportFromUpload = function () {
-            if (self.csvImportUploadData === undefined) return;
-
-            var importMode = self.pluginSettings.importCSVMode();
-            self.confirmReplaceIfNeeded(importMode).then(function (confirmed) {
-                if (confirmed != true) {
-                    return;
-                }
-                self._runCSVImportFromUpload();
-            });
-        };
-
-        /** Import the uploaded CSV file, after a backup. */
-        self._runCSVImportFromUpload = function () {
-            self.csvImportInProgress(true);
-
-            // create + download the pre-import backup first; only import after it succeeded
-            self.runPreImportBackupThenImport(
-                function () {
-                    self.csvImportDialog.showDialog(function (shouldTableReload) {
-                        if (shouldTableReload == true) {
-                            self.spoolItemTableHelper.reloadItems();
-                        }
-                    });
-                    self.csvImportUploadData.submit();
-                },
-                function (errorMessage) {
-                    self.csvImportInProgress(false);
-                    self.showExternalDatabaseErrorMessage(true);
-                    self.externalDatabaseErrorMessage(
-                        _.sprintf(gettext("Import aborted - %(error)s"), {
-                            error: errorMessage
-                        })
-                    );
-                    self.showInternalDatabaseErrorMessage(
-                        self.pluginSettings.useExternal() != true
-                    );
-                    self.internalDatabaseErrorMessage(
-                        _.sprintf(gettext("Import aborted - %(error)s"), {
-                            error: errorMessage
-                        })
-                    );
-                }
-            );
         };
 
         /** template stuff */
@@ -3468,10 +3145,8 @@ $(function () {
         /** Downloads an inventory report (pdf/csv/xlsx) honoring the current tab filter/sort state. */
         self.generateInventoryReport = function (reportFormat) {
             var tableQuery = self.spoolItemTableHelper.buildTableQuery();
-            var instance = self.databaseInUse().toLowerCase();
             var reportUrl = self.apiClient.getInventoryReportUrl(
                 tableQuery,
-                instance,
                 reportFormat || "pdf"
             );
             window.open(reportUrl, "_newTab");
@@ -4171,6 +3846,10 @@ $(function () {
             // the database in use from before the save.
             if ($("#spmx-tab-spool-Storage").hasClass("active")) {
                 self.reloadStorageMetaData();
+            }
+            self.transfer.reset();
+            if ($("#spmx-tab-spool-Export-Import").hasClass("active")) {
+                self.reloadTransferDatabase();
             }
             // re-evaluates the detection chain server-side, so the tab always shows the
             // current state (e.g. after the printer connection changed)

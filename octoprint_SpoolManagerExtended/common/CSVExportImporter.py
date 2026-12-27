@@ -2,21 +2,35 @@
 
 import csv
 import datetime
-import html
+import io
+import json
+import math
 import os
-import re
 
-from octoprint_SpoolManagerExtended.common import StringUtils
 from octoprint_SpoolManagerExtended.models.SpoolModel import SpoolModel
 
-FORMAT_DATETIME = "%d.%m.%Y %H:%M"
-FORMAT_DATE = "%d.%m.%Y"
+FORMAT_DATETIME = "%Y-%m-%d %H:%M:%S"
+FORMAT_DATE = "%Y-%m-%d"
+# Also read: shorter ISO forms, and what this plugin wrote before 2.0.
+READABLE_DATE_FORMATS = (
+    FORMAT_DATETIME,
+    "%Y-%m-%dT%H:%M:%S",
+    "%Y-%m-%d %H:%M",
+    "%Y-%m-%dT%H:%M",
+    FORMAT_DATE,
+    "%d.%m.%Y %H:%M:%S",
+    "%d.%m.%Y %H:%M",
+    "%d.%m.%Y",
+)
 
 COLUMN_DISPLAY_NAME = "Spool Name"
 COLUMN_COLOR_NAME = "Color Name"
 COLUMN_COLOR_CODE = "Color Code [hex]"
+COLUMN_FINISH = "Finish"
 COLUMN_VENDOR = "Vendor"
 COLUMN_MATERIAL = "Material"
+COLUMN_MATERIAL_CHARACTERISTIC = "Material Characteristic"
+COLUMN_LABELS = "Labels"
 COLUMN_SERIALNUMBER = "Serialnumber"
 COLUMN_BATCHNUMBER = "Batchnumber"
 COLUMN_DENSITY = "Density [g/cm3]"
@@ -24,7 +38,11 @@ COLUMN_DIAMETER = "Diameter [mm]"
 COLUMN_DIAMETER_TOLERANCE = "Diameter Tolerance[mm]"
 COLUMN_FLOWRATECOMPENSATION = "Flow rate compensation [%]"
 COLUMN_TEMPERATURE = "Temperature [C]"
+COLUMN_TEMPERATURE_MIN = "Min Temperature [C]"
+COLUMN_TEMPERATURE_MAX = "Max Temperature [C]"
 COLUMN_TEMPERATURE_BED = "Bed Temperature [C]"
+COLUMN_TEMPERATURE_BED_MIN = "Min Bed Temperature [C]"
+COLUMN_TEMPERATURE_BED_MAX = "Max Bed Temperature [C]"
 COLUMN_TEMPERATURE_ENCLOSURE = "Enclosure Temperature [C]"
 COLUMN_TEMPERATURE_DRYING = "Drying Temperature [C]"
 COLUMN_TIME_DRYING = "Drying Time [h]"
@@ -37,13 +55,30 @@ COLUMN_SPOOL_WEIGHT = "Spool weight [g]"
 COLUMN_USED_WEIGHT = "Used weight [g]"
 COLUMN_TOTAL_LENGTH = "Total length [mm]"
 COLUMN_USED_LENGTH = "Used length [mm]"
-COLUMN_FIST_USE_DATETIME = "First use [dd.mm.yyyy hh:mm]"
-COLUMN_LAST_USE_DATETIME = "Last use [dd.mm.yyyy hh:mm]"
+COLUMN_FIST_USE_DATETIME = "First use [yyyy-mm-dd hh:mm:ss]"
+COLUMN_LAST_USE_DATETIME = "Last use [yyyy-mm-dd hh:mm:ss]"
 COLUMN_PURCHASED_FROM = "Purchased from"
-COLUMN_PURCHASED_DATE = "Purchased on [dd.mm.yyyy]"
+COLUMN_PURCHASED_DATE = "Purchased on [yyyy-mm-dd]"
 COLUMN_COST = "Cost"
 COLUMN_COST_UNIT = "Cost unit"
+COLUMN_ACTIVE = "Active"
+COLUMN_TEMPLATE = "Template"
 COLUMN_NOTE = "Note"
+
+# Headers older versions wrote -> the column they belong to now
+LEGACY_COLUMN_NAMES = {
+    "First use [dd.mm.yyyy hh:mm]": COLUMN_FIST_USE_DATETIME,
+    "Last use [dd.mm.yyyy hh:mm]": COLUMN_LAST_USE_DATETIME,
+    "Purchased on [dd.mm.yyyy]": COLUMN_PURCHASED_DATE,
+}
+
+MAX_REPORTED_ERRORS = 50
+MAX_TEXT_LENGTH = 65535
+
+
+def N_(text):
+    """Mark a text for the translation catalog; the template translates it."""
+    return text
 
 
 ##########################################################################################
@@ -63,11 +98,7 @@ class CSVColumn:
 
     def getCSV(self, spoolModel):
         """Return the column value of a spool as CSV text."""
-        columnValue = self.formattorParser.formatValue(spoolModel, self.fieldName)
-
-        columnValue = StringUtils.to_native_str(columnValue)
-
-        return columnValue
+        return str(self.formattorParser.formatValue(spoolModel, self.fieldName))
 
     def parseAndAssignFieldValue(
         self, fieldValue, printJobModel, errorCollection, lineNumber
@@ -82,28 +113,19 @@ class CSVColumn:
                 errorCollection,
                 lineNumber,
             )
-        except Exception as e:
-            errorMessage = str(e)
-            errorMessage = re.sub(
-                r"[^a-zA-Z0-9()]", " ", errorMessage
-            )  # fix for: #32 'invalid literal for float(): 0.00 <k> '
-            # Shown as HTML in the import dialog; the value comes from the CSV.
-            errorCollection.append(
-                html.escape(
-                    "["
-                    + str(lineNumber)
-                    + "]"
-                    + "Error parsing value '"
-                    + fieldValue
-                    + "' for field '"
-                    + self.columnLabel
-                    + "': "
-                    + errorMessage
-                )
-            )
+        except ValueError as e:
+            _addRowError(errorCollection, lineNumber, self.columnLabel + ": " + str(e))
+
+
+def _addRowError(errorCollection, lineNumber, message):
+    errorCollection.append("[{}] {}".format(lineNumber, message))
 
 
 ################################################################ ALL FORMATTOR AND PARSERS
+
+
+def _isPlaceholder(fieldValue):
+    return fieldValue is None or fieldValue in ("", "-")
 
 
 class DefaultCSVFormattorParser:
@@ -111,22 +133,13 @@ class DefaultCSVFormattorParser:
 
     def formatValue(self, printJob, fieldName):
         """Return the field of a spool as CSV text, or "-" if it is missing."""
-        if not hasattr(printJob, fieldName):
+        value = getattr(printJob, fieldName, None)
+        if value is None:
             return "-"
-        valueToFormat = getattr(printJob, fieldName)
-
-        adjustedValue = valueToFormat if valueToFormat is not None else "-"
-        if (
-            type(adjustedValue) is int
-            or type(adjustedValue) is float
-            or type(adjustedValue) is str
-        ):
-            adjustedValue = StringUtils.to_native_str(adjustedValue)
-            adjustedValue = adjustedValue.replace("\n", " ").replace("\r", "")
-        else:
-            # print("BOOOOOOMMMMM!!!!!  "+str(type(adjustedValue)))
-            adjustedValue = "#"  # workaround to identify not correct mapped values
-        return adjustedValue
+        if not isinstance(value, (int, float, str)):
+            return "#"  # workaround to identify not correct mapped values
+        # The note editor ends every text with a line break.
+        return str(value).replace("\r", "").rstrip("\n") or "-"
 
     def parseAndAssignFieldValue(
         self,
@@ -139,33 +152,112 @@ class DefaultCSVFormattorParser:
     ):
         """Parse a CSV value and set the field of the spool.
 
-        Parse errors are added to ``errorCollection`` with the line number.
+        Raises:
+            ValueError: The value does not fit the field.
         """
-        if "" == fieldValue or "-" == fieldValue or fieldValue is None:
-            # check if mandatory
+        if _isPlaceholder(fieldValue):
             return
 
         # TODO custom color-code parser: rules all lowercase and #fff == #ffffff
         if "color" == fieldName:
             fieldValue = fieldValue.lower()
 
+        field = SpoolModel._meta.fields.get(fieldName)
+        maxLength = getattr(field, "max_length", None) or MAX_TEXT_LENGTH
+        if len(fieldValue) > maxLength:
+            raise ValueError("longer than {} characters".format(maxLength))
+
         setattr(printJobModel, fieldName, fieldValue)
+
+
+class LabelsCSVFormattorParser:
+    """Formatter/parser for the labels, which are stored as a JSON list."""
+
+    def formatValue(self, printJob, fieldName):
+        """Return the labels separated by "; ", as JSON if a label holds a semicolon."""
+        try:
+            labels = json.loads(getattr(printJob, fieldName, None) or "[]")
+        except ValueError:
+            labels = []
+        if not isinstance(labels, list) or not labels:
+            return "-"
+        labels = [str(label) for label in labels]
+        text = "; ".join(labels)
+        return text if self._split(text) == labels else json.dumps(labels)
+
+    @staticmethod
+    def _split(text):
+        if text.startswith("["):
+            try:
+                labels = json.loads(text)
+            except ValueError:
+                labels = None
+            if isinstance(labels, list):
+                return [str(label) for label in labels]
+        return [label.strip() for label in text.split(";") if label.strip()]
+
+    def parseAndAssignFieldValue(
+        self,
+        fieldLabel,
+        fieldName,
+        fieldValue,
+        printJobModel,
+        errorCollection,
+        lineNumber,
+    ):
+        """Parse the labels of a CSV cell and set the field of the spool."""
+        if _isPlaceholder(fieldValue):
+            return
+        labels = json.dumps(self._split(fieldValue))
+        if len(labels) > MAX_TEXT_LENGTH:
+            raise ValueError("longer than {} characters".format(MAX_TEXT_LENGTH))
+        setattr(printJobModel, fieldName, labels)
+
+
+class YesNoCSVFormattorParser:
+    """Formatter/parser for yes/no fields."""
+
+    def formatValue(self, printJob, fieldName):
+        """Return "yes" or "no"; a missing value is a no."""
+        return "yes" if getattr(printJob, fieldName, None) else "no"
+
+    def parseAndAssignFieldValue(
+        self,
+        fieldLabel,
+        fieldName,
+        fieldValue,
+        printJobModel,
+        errorCollection,
+        lineNumber,
+    ):
+        """Parse yes/no, true/false or 1/0 and set the field of the spool.
+
+        Raises:
+            ValueError: It is something else.
+        """
+        if _isPlaceholder(fieldValue):
+            return
+        text = fieldValue.lower()
+        if text in ("yes", "true", "1"):
+            setattr(printJobModel, fieldName, True)
+        elif text in ("no", "false", "0"):
+            setattr(printJobModel, fieldName, False)
+        else:
+            raise ValueError("'{}' is neither yes nor no".format(fieldValue))
 
 
 class DateTimeCSVFormattorParser:
     """Formatter/parser for date and time fields."""
 
+    def __init__(self, dateOnly=False):
+        self.dateOnly = dateOnly
+
     def formatValue(self, printJob, fieldName):
         """Return the field of a spool as CSV text, or "-" if it is missing."""
-        if not hasattr(printJob, fieldName):
+        value = getattr(printJob, fieldName, None)
+        if value is None or "" == value:
             return "-"
-        valueToFormat = getattr(printJob, fieldName)
-
-        if valueToFormat is None or "" == valueToFormat:
-            return "-"
-        adjustedValue = valueToFormat.strftime(FORMAT_DATETIME)
-        valueToFormat = adjustedValue
-        return valueToFormat
+        return value.strftime(FORMAT_DATE if self.dateOnly else FORMAT_DATETIME)
 
     def parseAndAssignFieldValue(
         self,
@@ -178,285 +270,268 @@ class DateTimeCSVFormattorParser:
     ):
         """Parse a CSV value and set the field of the spool.
 
-        Parse errors are added to ``errorCollection`` with the line number.
+        Raises:
+            ValueError: It is no date in a known format.
         """
-        if "" == fieldValue or "-" == fieldValue or fieldValue is None:
-            # check if mandatory
+        if _isPlaceholder(fieldValue):
             return
-        if ":" in fieldValue:
-            # looks like timestamp in format 19.12.2019 10:07
-            fieldDateTime = datetime.datetime.strptime(fieldValue, FORMAT_DATETIME)
-            setattr(printJobModel, fieldName, fieldDateTime)
-            pass
-        else:
-            fieldDateTime = datetime.datetime.strptime(fieldValue, FORMAT_DATE)
-            setattr(printJobModel, fieldName, fieldDateTime)
-            pass
-        pass
+        for dateFormat in READABLE_DATE_FORMATS:
+            try:
+                value = datetime.datetime.strptime(fieldValue, dateFormat)
+            except ValueError:
+                continue
+            setattr(printJobModel, fieldName, value.date() if self.dateOnly else value)
+            return
+        raise ValueError(
+            "'{}' is not a date like {}".format(
+                fieldValue, "2026-01-31" if self.dateOnly else "2026-01-31 14:30:00"
+            )
+        )
 
 
 class NumberCSVFormattorParser:
     """Formatter/parser for number fields."""
 
+    def __init__(self, wholeNumber=False):
+        self.wholeNumber = wholeNumber
+
     def formatValue(self, printJob, fieldName):
         """Return the field of a spool as CSV text, or "-" if it is missing."""
-        if not hasattr(printJob, fieldName):
-            return "-"
-        valueToFormat = getattr(printJob, fieldName)
-
-        adjustedValue = valueToFormat if valueToFormat is not None else "-"
-        if (
-            type(adjustedValue) is int
-            or type(adjustedValue) is float
-            or type(adjustedValue) is str
-        ):
-            adjustedValue = StringUtils.to_native_str(adjustedValue)
-            adjustedValue = adjustedValue.replace("\n", " ").replace("\r", "")
-        else:
-            adjustedValue = "#"  # workaround to identify not correct mapped values
-        return adjustedValue
+        return DefaultCSVFormattorParser().formatValue(printJob, fieldName)
 
     def parseAndAssignFieldValue(
         self, fieldLabel, fieldName, fieldValue, spoolModel, errorCollection, lineNumber
     ):
         """Parse a CSV value and set the field of the spool.
 
-        Parse errors are added to ``errorCollection`` with the line number.
+        Raises:
+            ValueError: It is no number, or not a whole one where that is needed.
         """
-        if "" == fieldValue or "-" == fieldValue or fieldValue is None:
-            # check if mandatory
+        if _isPlaceholder(fieldValue):
             return
+        try:
+            number = float(fieldValue)
+        except ValueError:
+            number = math.nan
+        if not math.isfinite(number):
+            message = "'{}' is not a number".format(fieldValue)
+            if "," in fieldValue:
+                message += " (use a point as decimal separator)"
+            raise ValueError(message)
+        if self.wholeNumber:
+            if number != int(number):
+                raise ValueError("'{}' is not a whole number".format(fieldValue))
+            number = int(number)
+        setattr(spoolModel, fieldName, number)
 
-        if "density" == fieldName:
-            fieldValue = float(fieldValue)
-        if "diameter" == fieldName:
-            fieldValue = float(fieldValue)
-        if "diameterTolerance" == fieldName:
-            fieldValue = float(fieldValue)
-        if "flowRateCompensation" == fieldName:
-            fieldValue = int(fieldValue)
-        if "temperature" == fieldName:
-            fieldValue = int(fieldValue)
-        if "bedTemperature" == fieldName:
-            fieldValue = int(fieldValue)
-        if "enclosureTemperature" == fieldName:
-            fieldValue = int(fieldValue)
-        if "dryingTemperature" == fieldName:
-            fieldValue = int(fieldValue)
-        if "dryingTime" == fieldName:
-            fieldValue = int(fieldValue)
-        if "td" == fieldName:
-            # float, unlike the drying values: a measured optical property, not a setpoint
-            fieldValue = float(fieldValue)
-        if "offsetTemperature" == fieldName:
-            fieldValue = int(fieldValue)
-        if "offsetBedTemperature" == fieldName:
-            fieldValue = int(fieldValue)
-        if "offsetEnclosureTemperature" == fieldName:
-            fieldValue = int(fieldValue)
-        if "totalWeight" == fieldName:
-            fieldValue = float(fieldValue)
-        if "spoolWeight" == fieldName:
-            fieldValue = float(fieldValue)
-        if "usedWeight" == fieldName:
-            fieldValue = float(fieldValue)
-        if "totalLength" == fieldName:
-            fieldValue = int(fieldValue)
-        if "usedLength" == fieldName:
-            fieldValue = int(fieldValue)
-        if "cost" == fieldName:
-            fieldValue = float(fieldValue)
 
-        setattr(spoolModel, fieldName, fieldValue)
+class LengthCSVFormattorParser(NumberCSVFormattorParser):
+    """Formatter/parser for lengths: whole millimeters, a fraction is rounded."""
+
+    def parseAndAssignFieldValue(
+        self, fieldLabel, fieldName, fieldValue, spoolModel, errorCollection, lineNumber
+    ):
+        """Parse a CSV value and set the field of the spool, rounded."""
+        super().parseAndAssignFieldValue(
+            fieldLabel, fieldName, fieldValue, spoolModel, errorCollection, lineNumber
+        )
+        value = getattr(spoolModel, fieldName)
+        if value is not None:
+            setattr(spoolModel, fieldName, round(value))
 
 
 ##########################################################################################
-## CSV HEADER-ORDER
-ALL_COLUMNS_SORTED = [
-    COLUMN_DISPLAY_NAME,
-    COLUMN_COLOR_NAME,
-    COLUMN_COLOR_CODE,
-    COLUMN_VENDOR,
-    COLUMN_MATERIAL,
-    COLUMN_SERIALNUMBER,
-    COLUMN_BATCHNUMBER,
-    COLUMN_DENSITY,
-    COLUMN_DIAMETER,
-    COLUMN_DIAMETER_TOLERANCE,
-    COLUMN_FLOWRATECOMPENSATION,
-    COLUMN_TEMPERATURE,
-    COLUMN_TEMPERATURE_BED,
-    COLUMN_TEMPERATURE_ENCLOSURE,
-    COLUMN_TEMPERATURE_DRYING,
-    COLUMN_TIME_DRYING,
-    COLUMN_TD,
-    COLUMN_OFFSET_TEMPERATURE,
-    COLUMN_OFFSET_TEMPERATURE_BED,
-    COLUMN_OFFSET_TEMPERATURE_ENCLOSURE,
-    COLUMN_TOTAL_WEIGHT,
-    COLUMN_SPOOL_WEIGHT,
-    COLUMN_USED_WEIGHT,
-    COLUMN_TOTAL_LENGTH,
-    COLUMN_USED_LENGTH,
-    COLUMN_FIST_USE_DATETIME,
-    COLUMN_LAST_USE_DATETIME,
-    COLUMN_PURCHASED_FROM,
-    COLUMN_PURCHASED_DATE,
-    COLUMN_COST,
-    COLUMN_COST_UNIT,
-    COLUMN_NOTE,
-]
+_TEXT = DefaultCSVFormattorParser()
+_NUMBER = NumberCSVFormattorParser()
+_WHOLE_NUMBER = NumberCSVFormattorParser(wholeNumber=True)
+_LENGTH = LengthCSVFormattorParser()
+_DATE_TIME = DateTimeCSVFormattorParser()
+_YES_NO = YesNoCSVFormattorParser()
 
-## ALL COLUMNS WITH THERE PARSER/EXPORTER
+## ALL COLUMNS WITH THEIR PARSER/EXPORTER, in the order of the file
 ALL_COLUMNS = {
-    COLUMN_DISPLAY_NAME: CSVColumn(
-        "displayName", COLUMN_DISPLAY_NAME, "", DefaultCSVFormattorParser()
-    ),
-    COLUMN_COLOR_NAME: CSVColumn(
-        "colorName", COLUMN_COLOR_NAME, "", DefaultCSVFormattorParser()
-    ),
-    COLUMN_COLOR_CODE: CSVColumn(
-        "color", COLUMN_COLOR_CODE, "", DefaultCSVFormattorParser()
-    ),
-    COLUMN_VENDOR: CSVColumn("vendor", COLUMN_VENDOR, "", DefaultCSVFormattorParser()),
-    COLUMN_MATERIAL: CSVColumn(
-        "material", COLUMN_MATERIAL, "", DefaultCSVFormattorParser()
-    ),
-    COLUMN_SERIALNUMBER: CSVColumn(
-        "code", COLUMN_SERIALNUMBER, "", DefaultCSVFormattorParser()
-    ),
-    COLUMN_BATCHNUMBER: CSVColumn(
-        "batchNumber", COLUMN_BATCHNUMBER, "", DefaultCSVFormattorParser()
-    ),
-    COLUMN_DENSITY: CSVColumn("density", COLUMN_DENSITY, "", NumberCSVFormattorParser()),
-    COLUMN_DIAMETER: CSVColumn(
-        "diameter", COLUMN_DIAMETER, "", NumberCSVFormattorParser()
-    ),
-    COLUMN_DIAMETER_TOLERANCE: CSVColumn(
-        "diameterTolerance", COLUMN_DIAMETER_TOLERANCE, "", NumberCSVFormattorParser()
-    ),
-    COLUMN_FLOWRATECOMPENSATION: CSVColumn(
-        "flowRateCompensation",
-        COLUMN_FLOWRATECOMPENSATION,
-        "",
-        NumberCSVFormattorParser(),
-    ),
-    COLUMN_TEMPERATURE: CSVColumn(
-        "temperature", COLUMN_TEMPERATURE, "", NumberCSVFormattorParser()
-    ),
-    COLUMN_TEMPERATURE_BED: CSVColumn(
-        "bedTemperature", COLUMN_TEMPERATURE_BED, "", NumberCSVFormattorParser()
-    ),
-    COLUMN_TEMPERATURE_ENCLOSURE: CSVColumn(
-        "enclosureTemperature",
-        COLUMN_TEMPERATURE_ENCLOSURE,
-        "",
-        NumberCSVFormattorParser(),
-    ),
-    COLUMN_TEMPERATURE_DRYING: CSVColumn(
-        "dryingTemperature",
-        COLUMN_TEMPERATURE_DRYING,
-        "",
-        NumberCSVFormattorParser(),
-    ),
-    COLUMN_TIME_DRYING: CSVColumn(
-        "dryingTime", COLUMN_TIME_DRYING, "", NumberCSVFormattorParser()
-    ),
-    COLUMN_TD: CSVColumn("td", COLUMN_TD, "", NumberCSVFormattorParser()),
-    COLUMN_OFFSET_TEMPERATURE: CSVColumn(
-        "offsetTemperature", COLUMN_OFFSET_TEMPERATURE, "", NumberCSVFormattorParser()
-    ),
-    COLUMN_OFFSET_TEMPERATURE_BED: CSVColumn(
-        "offsetBedTemperature",
-        COLUMN_OFFSET_TEMPERATURE_BED,
-        "",
-        NumberCSVFormattorParser(),
-    ),
-    COLUMN_OFFSET_TEMPERATURE_ENCLOSURE: CSVColumn(
-        "offsetEnclosureTemperature",
-        COLUMN_OFFSET_TEMPERATURE_ENCLOSURE,
-        "",
-        NumberCSVFormattorParser(),
-    ),
-    COLUMN_TOTAL_WEIGHT: CSVColumn(
-        "totalWeight", COLUMN_TOTAL_WEIGHT, "", NumberCSVFormattorParser()
-    ),
-    COLUMN_SPOOL_WEIGHT: CSVColumn(
-        "spoolWeight", COLUMN_SPOOL_WEIGHT, "", NumberCSVFormattorParser()
-    ),
-    COLUMN_USED_WEIGHT: CSVColumn(
-        "usedWeight", COLUMN_USED_WEIGHT, "", NumberCSVFormattorParser()
-    ),
-    COLUMN_TOTAL_LENGTH: CSVColumn(
-        "totalLength", COLUMN_TOTAL_LENGTH, "", NumberCSVFormattorParser()
-    ),
-    COLUMN_USED_LENGTH: CSVColumn(
-        "usedLength", COLUMN_USED_LENGTH, "", NumberCSVFormattorParser()
-    ),
-    COLUMN_FIST_USE_DATETIME: CSVColumn(
-        "firstUse", COLUMN_FIST_USE_DATETIME, "", DateTimeCSVFormattorParser()
-    ),
-    COLUMN_LAST_USE_DATETIME: CSVColumn(
-        "lastUse", COLUMN_LAST_USE_DATETIME, "", DateTimeCSVFormattorParser()
-    ),
-    COLUMN_PURCHASED_FROM: CSVColumn(
-        "purchasedFrom", COLUMN_PURCHASED_FROM, "", DefaultCSVFormattorParser()
-    ),
-    COLUMN_PURCHASED_DATE: CSVColumn(
-        "purchasedOn", COLUMN_PURCHASED_DATE, "", DateTimeCSVFormattorParser()
-    ),
-    COLUMN_COST: CSVColumn("cost", COLUMN_COST, "", NumberCSVFormattorParser()),
-    COLUMN_COST_UNIT: CSVColumn(
-        "costUnit", COLUMN_COST_UNIT, "", DefaultCSVFormattorParser()
-    ),
-    COLUMN_NOTE: CSVColumn("noteText", COLUMN_NOTE, "", DefaultCSVFormattorParser()),
+    label: CSVColumn(fieldName, label, description, formattorParser)
+    for label, fieldName, formattorParser, description in (
+        (COLUMN_DISPLAY_NAME, "displayName", _TEXT, ""),
+        (COLUMN_COLOR_NAME, "colorName", _TEXT, ""),
+        (COLUMN_COLOR_CODE, "color", _TEXT, N_("like #ff0000")),
+        (COLUMN_FINISH, "finish", _TEXT, N_("silk, matt, marble, metal, glow or text")),
+        (COLUMN_VENDOR, "vendor", _TEXT, ""),
+        (COLUMN_MATERIAL, "material", _TEXT, ""),
+        (COLUMN_MATERIAL_CHARACTERISTIC, "materialCharacteristic", _TEXT, ""),
+        (
+            COLUMN_LABELS,
+            "labels",
+            LabelsCSVFormattorParser(),
+            N_("separated by semicolons"),
+        ),
+        (COLUMN_SERIALNUMBER, "code", _TEXT, ""),
+        (COLUMN_BATCHNUMBER, "batchNumber", _TEXT, ""),
+        (COLUMN_DENSITY, "density", _NUMBER, ""),
+        (COLUMN_DIAMETER, "diameter", _NUMBER, ""),
+        (COLUMN_DIAMETER_TOLERANCE, "diameterTolerance", _NUMBER, ""),
+        (
+            COLUMN_FLOWRATECOMPENSATION,
+            "flowRateCompensation",
+            _WHOLE_NUMBER,
+            N_("whole number"),
+        ),
+        (COLUMN_TEMPERATURE, "temperature", _WHOLE_NUMBER, N_("whole number")),
+        (COLUMN_TEMPERATURE_MIN, "minTemperature", _WHOLE_NUMBER, N_("whole number")),
+        (COLUMN_TEMPERATURE_MAX, "maxTemperature", _WHOLE_NUMBER, N_("whole number")),
+        (COLUMN_TEMPERATURE_BED, "bedTemperature", _WHOLE_NUMBER, N_("whole number")),
+        (
+            COLUMN_TEMPERATURE_BED_MIN,
+            "minBedTemperature",
+            _WHOLE_NUMBER,
+            N_("whole number"),
+        ),
+        (
+            COLUMN_TEMPERATURE_BED_MAX,
+            "maxBedTemperature",
+            _WHOLE_NUMBER,
+            N_("whole number"),
+        ),
+        (
+            COLUMN_TEMPERATURE_ENCLOSURE,
+            "enclosureTemperature",
+            _WHOLE_NUMBER,
+            N_("whole number"),
+        ),
+        (
+            COLUMN_TEMPERATURE_DRYING,
+            "dryingTemperature",
+            _WHOLE_NUMBER,
+            N_("whole number"),
+        ),
+        (COLUMN_TIME_DRYING, "dryingTime", _WHOLE_NUMBER, N_("whole number")),
+        (COLUMN_TD, "td", _NUMBER, N_("transmission distance, 0.1 to 100")),
+        (
+            COLUMN_OFFSET_TEMPERATURE,
+            "offsetTemperature",
+            _WHOLE_NUMBER,
+            N_("whole number, may be negative"),
+        ),
+        (
+            COLUMN_OFFSET_TEMPERATURE_BED,
+            "offsetBedTemperature",
+            _WHOLE_NUMBER,
+            N_("whole number, may be negative"),
+        ),
+        (
+            COLUMN_OFFSET_TEMPERATURE_ENCLOSURE,
+            "offsetEnclosureTemperature",
+            _WHOLE_NUMBER,
+            N_("whole number, may be negative"),
+        ),
+        (COLUMN_TOTAL_WEIGHT, "totalWeight", _NUMBER, N_("filament of the full spool")),
+        (COLUMN_SPOOL_WEIGHT, "spoolWeight", _NUMBER, N_("empty spool")),
+        (COLUMN_USED_WEIGHT, "usedWeight", _NUMBER, ""),
+        (COLUMN_TOTAL_LENGTH, "totalLength", _LENGTH, N_("filament of the full spool")),
+        (COLUMN_USED_LENGTH, "usedLength", _LENGTH, ""),
+        (COLUMN_FIST_USE_DATETIME, "firstUse", _DATE_TIME, ""),
+        (COLUMN_LAST_USE_DATETIME, "lastUse", _DATE_TIME, ""),
+        (COLUMN_PURCHASED_FROM, "purchasedFrom", _TEXT, ""),
+        (
+            COLUMN_PURCHASED_DATE,
+            "purchasedOn",
+            DateTimeCSVFormattorParser(dateOnly=True),
+            "",
+        ),
+        (COLUMN_COST, "cost", _NUMBER, ""),
+        (COLUMN_COST_UNIT, "costUnit", _TEXT, ""),
+        (COLUMN_ACTIVE, "isActive", _YES_NO, N_("yes or no, yes if left out")),
+        (COLUMN_TEMPLATE, "isTemplate", _YES_NO, N_("yes or no, no if left out")),
+        (COLUMN_NOTE, "noteText", _TEXT, N_("plain text")),
+    )
 }
+
+mandatoryFieldNames = [COLUMN_DISPLAY_NAME]
+
+
+def columnList():
+    """Return the columns for the settings: label, mandatory, description."""
+    return [
+        {
+            "label": label,
+            "mandatory": label in mandatoryFieldNames,
+            "description": column.description,
+        }
+        for label, column in ALL_COLUMNS.items()
+    ]
 
 
 ######################################################################### -> EXPORT TO CSV
 
 
+def _toCSVLine(values):
+    line = io.StringIO()
+    csv.writer(line, quoting=csv.QUOTE_ALL, lineterminator="\n").writerow(values)
+    return line.getvalue()
+
+
 def transform2CSV(allJobs):
     """Return the given spools as CSV text, header line first."""
-    #  Write HEADER
-    headerList = list()
-    csvLine = ""
-    for columnKey in ALL_COLUMNS_SORTED:
-        csvColumn = ALL_COLUMNS[columnKey]
-        label = '"' + csvColumn.columnLabel + '"'
-        headerList.append(label)
+    yield _toCSVLine(ALL_COLUMNS)
 
-    csvLine = ",".join(headerList) + "\n"
-    # writer.writerow(headerList)
-    # print(csvLine)
-    yield csvLine
-
-    # Write CSV-Content
-    if allJobs is not None:
-        for job in allJobs:
-            csvRow = list()
-            for columnKey in ALL_COLUMNS_SORTED:
-                # print(columnKey)
-                csvColumn = ALL_COLUMNS[columnKey]
-                csvColumnValue = '"' + csvColumn.getCSV(job) + '"'
-                csvRow.append(csvColumnValue)
-            csvLine = ",".join(csvRow) + "\n"
-            # print(csvLine)
-            yield csvLine
-            # writer.writerow(csvRow)
-    # result = si.getvalue()
-    # return result
+    for job in allJobs or []:
+        yield _toCSVLine([column.getCSV(job) for column in ALL_COLUMNS.values()])
 
 
 ############################################################################ -> IMPORT CSV
-mandatoryFieldNames = [
-    ALL_COLUMNS[COLUMN_DISPLAY_NAME].columnLabel,
-    # ALL_COLUMNS[COLUMN_FILE_NAME].columnLabel,
-    # ALL_COLUMNS[COLUMN_START_DATETIME].columnLabel,
-    # ALL_COLUMNS[COLUMN_DURATION].columnLabel,
-]
 
-# mandatoryFieldAvaiable = list()
+
+def _readHeader(row, errorCollection):
+    # The columns by their position in the file. Unknown ones are left out.
+    columnOrderInFile = {}
+    for columnIndex, label in enumerate(row):
+        label = label.strip()
+        column = ALL_COLUMNS.get(LEGACY_COLUMN_NAMES.get(label, label))
+        if column is None:
+            continue
+        if column in columnOrderInFile.values():
+            errorCollection.append(
+                "The column '{}' appears more than once.".format(column.columnLabel)
+            )
+        columnOrderInFile[columnIndex] = column
+
+    # e.g. the inventory report: without this check, an almost empty column mapping would
+    # import near-empty spools
+    if not columnOrderInFile:
+        errorCollection.append(
+            "This CSV does not look like a SpoolManager export - no known columns found. "
+            "Please use a file exported via SpoolManager (Settings -> Export / Import)."
+        )
+        return columnOrderInFile
+
+    foundLabels = [column.columnLabel for column in columnOrderInFile.values()]
+    for label in mandatoryFieldNames:
+        if label not in foundLabels:
+            errorCollection.append(
+                "The mandatory column '{}' is missing.".format(label),
+            )
+    return columnOrderInFile
+
+
+def _readSpool(row, headerLength, columnOrderInFile, errorCollection, lineNumber):
+    if any(cell.strip() for cell in row[headerLength:]):
+        _addRowError(
+            errorCollection, lineNumber, "more cells than the header has columns"
+        )
+        return None
+    spoolModel = SpoolModel()
+    for columnIndex, column in columnOrderInFile.items():
+        value = row[columnIndex].strip() if columnIndex < len(row) else ""
+        if value == "":
+            if column.columnLabel in mandatoryFieldNames:
+                _addRowError(
+                    errorCollection,
+                    lineNumber,
+                    column.columnLabel + ": a value is needed",
+                )
+            continue
+        column.parseAndAssignFieldValue(value, spoolModel, errorCollection, lineNumber)
+    return spoolModel
 
 
 def parseCSV(
@@ -476,119 +551,43 @@ def parseCSV(
 
     result = list()  # List with printJobModels
     lineNumber = 0
-    # Column order is derived per-import from the header row and MUST be local: a
-    # module-level dict leaked recognized columns between imports, so a second,
-    # incompatible file (e.g. the inventory report CSV, which has no "Spool Name") could
-    # be accepted using the previous import's column mapping. See CSV import validation
-    # fix.
-    columnOrderInFile = dict()
     try:
-        with open(csvFile4Import) as csv_file:
-            csv_reader = csv.reader(csv_file, delimiter=",")
-            lineNumber = 0
+        with open(csvFile4Import, encoding="utf-8-sig", newline="") as csv_file:
+            csv_reader = csv.reader(csv_file, delimiter=",", strict=True)
+            header = None
+            columnOrderInFile = {}
+            nextLineNumber = 1
             for row in csv_reader:
-                lineNumber += 1
-
-                # import time
-                # time.sleep(1)
+                # A cell may span several lines: name the one the row starts on.
+                lineNumber = nextLineNumber
+                nextLineNumber = csv_reader.line_num + 1
+                if not any(cell.strip() for cell in row):
+                    continue
                 updateParsingStatus(str(lineNumber))
 
-                if lineNumber == 1:
-                    # createColumnOrderFromHeader(row)
-                    # mandatoryFieldCount = 0
-                    mandatoryFieldAvaiable = list()
-                    recognizedColumns = list()
-                    columnIndex = 0
-                    for column in row:
-                        column = column.strip()
-                        if column in ALL_COLUMNS:
-                            columnOrderInFile[columnIndex] = ALL_COLUMNS[column]
-                            recognizedColumns.append(column)
-                            if column in mandatoryFieldNames:
-                                mandatoryFieldAvaiable.append(column)
-                                # mandatoryFieldCount += 1
-                        columnIndex += 1
-
-                    # Reject files whose header does not look like a SpoolManager export
-                    # at all: no recognized column means this is not a valid import file
-                    # (e.g. the inventory report CSV). Without this, an almost-empty
-                    # column mapping would silently import garbage / near-empty spools.
-                    if len(recognizedColumns) == 0:
-                        errorCollection.append(
-                            "This CSV does not look like a SpoolManager export - no "
-                            "known columns found. Please use a file exported via "
-                            "SpoolManager (Settings -> Export/Import)."
-                        )
-                        break
-
-                    if len(mandatoryFieldAvaiable) != len(mandatoryFieldNames):
-                        # if mandatoryFieldCount != len(mandatoryFieldNames):
-                        # identify missing files
-                        # mandatoryFieldMissing = mandatoryFieldNames -
-                        #     mandatoryFieldAvaiable
-                        mandatoryFieldMissing = list(
-                            set(mandatoryFieldNames) - set(mandatoryFieldAvaiable)
-                        )
-                        errorCollection.append(
-                            "Mandatory column is missing! <br/><b>'"
-                            + "".join(mandatoryFieldMissing)
-                            + "'</b><br/>"
-                        )
+                if header is None:
+                    header = row
+                    columnOrderInFile = _readHeader(row, errorCollection)
+                    if errorCollection:
                         break
                 else:
-                    spoolModel = SpoolModel()
-                    # parse line with header defined order
-                    columnIndex = 0
-                    for columnValue in row:
-                        if columnIndex in columnOrderInFile:
-                            csvColumn = columnOrderInFile[columnIndex]
-                            if csvColumn is not None:
-                                columnValue = columnValue.strip()
-                                # check if mandatory value is missing
-                                if len(columnValue) == 0:
-                                    columnName = csvColumn.columnLabel
-                                    if columnName in mandatoryFieldNames:
-                                        errorCollection.append(
-                                            "["
-                                            + str(lineNumber)
-                                            + "] Mandatory value for column '"
-                                            + columnName
-                                            + "' is missing!"
-                                        )
-                                        pass
-                                else:
-                                    csvColumn.parseAndAssignFieldValue(
-                                        columnValue,
-                                        spoolModel,
-                                        errorCollection,
-                                        lineNumber,
-                                    )
-                                pass
-                        columnIndex += 1
-                    if len(errorCollection) != 0:
-                        logger.error(
-                            "Reading error line '"
-                            + str(lineNumber)
-                            + "' in Column '"
-                            + column
-                            + "' "
-                        )
-                    else:
+                    spoolModel = _readSpool(
+                        row, len(header), columnOrderInFile, errorCollection, lineNumber
+                    )
+                    if spoolModel is not None:
                         result.append(spoolModel)
-            pass
-    except Exception as e:
-        errorMessage = (
-            "CSV Parsing error. Line:'"
-            + str(lineNumber)
-            + "' Error:'"
-            + str(e)
-            + "' File:'"
-            + csvFile4Import
-            + "'"
+    except UnicodeDecodeError:
+        errorCollection.append(
+            "The file is not UTF-8 encoded. Save it as CSV UTF-8 and try again."
         )
-        # Shown as HTML in the import dialog; exception text and file name are no markup.
-        errorCollection.append(html.escape(errorMessage))
-        logger.error(errorMessage)
+    except csv.Error as e:
+        _addRowError(errorCollection, lineNumber + 1, "no valid CSV (" + str(e) + ")")
+    except Exception:
+        # the exception names the path of the uploaded temp file
+        logger.exception("CSV parsing error in line " + str(lineNumber))
+        errorCollection.append(
+            "The CSV file could not be read. See the server log for details."
+        )
     finally:
         if deleteAfterParsing:
             logger.info("Removing uploaded csv temp-file")
@@ -596,42 +595,59 @@ def parseCSV(
                 os.remove(csvFile4Import)
             except Exception:
                 pass
+
+    if errorCollection:
+        logger.error("CSV file not imported, %s error(s) found", len(errorCollection))
+        surplus = len(errorCollection) - MAX_REPORTED_ERRORS
+        if surplus > 0:
+            errorCollection[MAX_REPORTED_ERRORS:] = ["... and {} more".format(surplus)]
+        return []
     return result
 
 
 ########################################################################## -> SAMPLE SPOOL
 def createSampleSpoolModel():
-    """Return a sample spool for the sample CSV file."""
-    # DisplayName, Vendor, Material, Color[# code], Diameter [mm], Density [g/cm³],
-    # Temperature [°C], TotalWeight [g], UsedWeight [g], UsedLength [mm], FirstUse
-    # [dd.mm.yyyy hh:mm], LastUse [dd.mm.yyyy hh:mm], PurchasedFrom, PurchasedOn
-    # [dd.mm.yyyy hh:mm], Cost, CostUnit, Labels, NoteText
-
+    """Return a sample spool for the example CSV file, with a value in every column."""
     s1 = SpoolModel()
-    s1.displayName = "Sample Spool #1"
-    s1.colorName = "raw-red"
-    s1.color = "#FF0000"
+    s1.displayName = "Example Spool #1"
+    s1.colorName = "signal red"
+    s1.color = "#ff0000"
+    s1.finish = "silk"
     s1.vendor = "The Spool Company"
     s1.material = "PETG"
+    s1.materialCharacteristic = "High Speed"
+    s1.labels = json.dumps(["outdoor", "opened"])
     s1.code = "X000SKGR05"
-    s1.diameter = 1.75
-    s1.diameterTolerance = 0.2
+    s1.batchNumber = "2025-11-A7"
     s1.density = 1.27
-    s1.flowRateCompensation = 110
-    s1.temperature = 182
-    s1.bedtemperature = 52
-    s1.enclosureTemperature = 23
+    s1.diameter = 1.75
+    s1.diameterTolerance = 0.02
+    s1.flowRateCompensation = 98
+    s1.temperature = 240
+    s1.minTemperature = 230
+    s1.maxTemperature = 250
+    s1.bedTemperature = 80
+    s1.minBedTemperature = 70
+    s1.maxBedTemperature = 90
+    s1.enclosureTemperature = 35
+    s1.dryingTemperature = 65
+    s1.dryingTime = 8
+    s1.td = 4.2
+    s1.offsetTemperature = 5
+    s1.offsetBedTemperature = -5
+    s1.offsetEnclosureTemperature = 2
     s1.totalWeight = 1000.0
-    s1.spoolWeight = 12.3
+    s1.spoolWeight = 212.5
     s1.usedWeight = 123.4
-    s1.totalLength = 1321
-    s1.usedLength = 234
-    s1.lastUse = datetime.datetime.now()
-
-    s1.firstUse = datetime.datetime.strptime("2020-03-02 10:33", "%Y-%m-%d %H:%M")
-    s1.purchasedOn = datetime.datetime.strptime("2020-02-01", "%Y-%m-%d")
-    s1.purchasedFrom = "Unknown Seller"
-    s1.cost = "12.30"
+    s1.totalLength = 327364
+    s1.usedLength = 40397
+    s1.firstUse = datetime.datetime(2026, 1, 15, 10, 33)
+    s1.lastUse = datetime.datetime(2026, 2, 3, 18, 5, 27)
+    s1.purchasedFrom = "Filament Shop"
+    s1.purchasedOn = datetime.date(2026, 1, 10)
+    s1.cost = 24.9
     s1.costUnit = "€"
-    s1.noteText = "Very cheap spool!"
+    s1.isActive = True
+    s1.isTemplate = False
+    s1.noteText = 'Dry before printing, sticks well to the "textured" plate.'
     return s1

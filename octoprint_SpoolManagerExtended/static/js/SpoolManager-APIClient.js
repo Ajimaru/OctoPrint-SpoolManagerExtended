@@ -53,7 +53,8 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
      */
     var _addApiKeyIfNecessary = function (urlContext) {
         if (UI_API_KEY) {
-            urlContext = urlContext + "?apikey=" + UI_API_KEY;
+            urlContext +=
+                (urlContext.indexOf("?") < 0 ? "?" : "&") + "apikey=" + UI_API_KEY;
         }
         return urlContext;
     };
@@ -176,20 +177,14 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     };
 
     /**
-     * URL to export all spools.
+     * URL to export all spools of the database in use.
      *
      * @param {string} exportType - Export format.
-     * @param {string} databaseInUse - Database to export from.
      * @returns {string} URL.
      */
-    this.getExportUrl = function (exportType, databaseInUse) {
+    this.getExportUrl = function (exportType) {
         return _addApiKeyIfNecessary(
-            "./plugin/" +
-                this.pluginId +
-                "/exportSpools/" +
-                exportType +
-                "?instance=" +
-                databaseInUse
+            "./plugin/" + this.pluginId + "/exportSpools/" + exportType
         );
     };
 
@@ -197,13 +192,11 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
      * URL of the inventory report for the table's filter.
      *
      * @param {Object} tableQuery - Filter of the table.
-     * @param {string} databaseInUse - Database to report on.
      * @param {string} reportFormat - `pdf`, `xlsx` or `csv`.
      * @returns {string} URL.
      */
-    this.getInventoryReportUrl = function (tableQuery, databaseInUse, reportFormat) {
-        var params = ["instance=" + encodeURIComponent(databaseInUse)];
-        params.push("format=" + encodeURIComponent(reportFormat || "pdf"));
+    this.getInventoryReportUrl = function (tableQuery, reportFormat) {
+        var params = ["format=" + encodeURIComponent(reportFormat || "pdf")];
         if (tableQuery) {
             var passThrough = ["sortColumn", "sortOrder", "filterName", "textFilter"];
             passThrough.forEach(function (key) {
@@ -235,23 +228,35 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         return _addApiKeyIfNecessary("./plugin/" + this.pluginId + "/sampleCSV");
     };
 
-    /** URL to export an SQL dump of the database. */
-    this.getDatabaseDumpExportUrl = function () {
-        return _addApiKeyIfNecessary("./plugin/" + this.pluginId + "/exportDatabaseDump");
+    /**
+     * URL to export an SQL dump of the database.
+     *
+     * @param {string} [purpose] - `upgrade` to name it as the backup before one.
+     * @returns {string} URL.
+     */
+    this.getDatabaseDumpExportUrl = function (purpose) {
+        return _addApiKeyIfNecessary(
+            "./plugin/" +
+                this.pluginId +
+                "/exportDatabaseDump" +
+                (purpose ? "?purpose=" + purpose : "")
+        );
     };
 
     /**
      * URL to download a database backup.
      *
      * @param {string} backupFileName - Backup file name.
+     * @param {string} [purpose] - `import` or `upgrade`: what it was made for.
      * @returns {string} URL.
      */
-    this.getDatabaseBackupDownloadUrl = function (backupFileName) {
+    this.getDatabaseBackupDownloadUrl = function (backupFileName, purpose) {
         return _addApiKeyIfNecessary(
             "./plugin/" +
                 this.pluginId +
                 "/downloadDatabaseBackup?fileName=" +
-                encodeURIComponent(backupFileName)
+                encodeURIComponent(backupFileName) +
+                (purpose ? "&purpose=" + purpose : "")
         );
     };
 
@@ -267,70 +272,64 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     };
 
     /**
-     * Creates a safety backup of the active database before an import (.db/.sql + best-effort .csv),
-     * stored in the plugin data folder. Response: { mandatoryBackupFile, optionalBackupFiles: [...] }.
-     * Download each via getDatabaseBackupDownloadUrl(name).
+     * Backs up the database in use before an import, into the plugin data folder.
+     *
+     * @returns {Promise<Object>} `mandatoryBackupFile` and `optionalBackupFiles`.
      */
-    this.callCreateImportBackup = function (responseHandler) {
-        _callApi(
+    this.callCreateImportBackup = function () {
+        return SpoolManagerExtendedTransfer.request(
             _buildPluginUrl("createImportBackup"),
-            {method: "PUT"},
-            function (data) {
-                responseHandler(true, data);
-            },
-            function (body, rawText) {
-                // consumers read .responseText (formerly jqXHR) for the error message
-                responseHandler(false, body || {responseText: rawText});
-            }
+            _buildFetchOptions({method: "PUT"}),
+            {gettext: gettext}
         );
     };
 
-    //////////////////////////////////////////////////////////////////////////////// IMPORT MYSQL DATABASE DUMP
     /**
-     * Imports an SQL dump.
+     * Send a file to an import route.
+     *
+     * @param {string} route - Route.
+     * @param {File} file - The file.
+     * @param {Object} fields - Further form fields.
+     * @returns {Promise<Object>} The answer.
+     */
+    var _importFile = function (route, file, fields) {
+        return SpoolManagerExtendedTransfer.upload(_buildPluginUrl(route), file, fields, {
+            gettext: gettext,
+            headers: OctoPrint.getRequestHeaders("POST")
+        });
+    };
+
+    /**
+     * Starts the import of a CSV file; its progress comes as `csvImportStatus` messages.
+     *
+     * @param {File} file - CSV file.
+     * @param {string} importMode - `append` or `replace`.
+     * @returns {Promise<Object>} The answer.
+     */
+    this.callImportCSV = function (file, importMode) {
+        return _importFile("importCSV", file, {importCSVMode: importMode});
+    };
+
+    /**
+     * Imports an SQL dump into the external database.
      *
      * @param {File} file - Dump file.
      * @param {string} importMode - `append` or `replace`.
-     * @param {function(Object)} responseHandler - Gets the answer.
+     * @returns {Promise<Object>} The answer.
      */
-    this.callImportDatabaseDump = function (file, importMode, responseHandler) {
-        var formData = new FormData();
-        formData.append("file", file);
-        formData.append("importMode", importMode);
-
-        _callApi(
-            _buildPluginUrl("importDatabaseDump"),
-            {method: "POST", body: formData},
-            function (data) {
-                responseHandler(data);
-            }
-        );
+    this.callImportDatabaseDump = function (file, importMode) {
+        return _importFile("importDatabaseDump", file, {importMode: importMode});
     };
 
-    //////////////////////////////////////////////////////////////////////////////// RESTORE LOCAL .db FILE
     /**
      * Restores the local database from a `.db` file.
      *
      * @param {File} file - Database file.
      * @param {string} importMode - `append` or `replace`.
-     * @param {function(Object)} responseHandler - Gets the answer.
+     * @returns {Promise<Object>} The answer.
      */
-    this.callImportDatabaseFile = function (file, importMode, responseHandler) {
-        var formData = new FormData();
-        formData.append("file", file);
-        formData.append("importMode", importMode);
-
-        _callApi(
-            _buildPluginUrl("importDatabaseFile"),
-            {method: "POST", body: formData},
-            function (data) {
-                responseHandler(true, data);
-            },
-            function (body, rawText) {
-                // consumers read .errorMessage (JSON) or .responseText (formerly jqXHR)
-                responseHandler(false, body || {responseText: rawText});
-            }
-        );
+    this.callImportDatabaseFile = function (file, importMode) {
+        return _importFile("importDatabaseFile", file, {importMode: importMode});
     };
 
     //////////////////////////////////////////////////////////////////////////////// LOAD AdditionalSettingsValues

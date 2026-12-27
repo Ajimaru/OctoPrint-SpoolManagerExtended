@@ -27,6 +27,7 @@ from playhouse.shortcuts import ReconnectMixin, model_to_dict
 from octoprint_SpoolManagerExtended.api import Transformer
 from octoprint_SpoolManagerExtended.common import (
     ErrorMessages,
+    FileNames,
     RfidKeyCollision,
     StringUtils,
 )
@@ -115,6 +116,7 @@ class DatabaseManager:
         self._database = None
         self._databaseSignature = None
         self._databaseBuildLock = threading.Lock()
+        self._importLock = threading.Lock()
         self._databaseSettings = None
         self._sendDataToClient = None
         self._isConnected = False
@@ -1483,13 +1485,25 @@ class DatabaseManager:
                     + currentDate
                     + ".db"
                 )
-                # backupDatabaseFileName = "spoolmanager-backup-"+currentDate+".db"
-                # backupDatabaseFilePath = os.path.join(backupFolder,
-                #     backupDatabaseFileName)
-                if not os.path.exists(backupDatabaseFilePath):
-                    self._copySQLiteFile(
-                        databaseSettings.fileLocation, backupDatabaseFilePath
+                # Changed since the backup of this minute: that one stays as well.
+                if os.path.exists(backupDatabaseFilePath) and (
+                    os.path.getmtime(databaseSettings.fileLocation)
+                    > os.path.getmtime(backupDatabaseFilePath)
+                ):
+                    folder, fileName = os.path.split(backupDatabaseFilePath)
+                    backupDatabaseFilePath = os.path.join(
+                        folder, FileNames.unusedFileName(folder, fileName)
                     )
+                if not os.path.exists(backupDatabaseFilePath):
+                    try:
+                        self._copySQLiteFile(
+                            databaseSettings.fileLocation, backupDatabaseFilePath
+                        )
+                    except Exception:
+                        # Half a copy must not pass for the backup of this minute.
+                        if os.path.exists(backupDatabaseFilePath):
+                            os.remove(backupDatabaseFilePath)
+                        raise
                     self._logger.info(
                         "Backup of spoolmanager database created '"
                         + backupDatabaseFilePath
@@ -1528,6 +1542,16 @@ class DatabaseManager:
         finally:
             os.remove(snapshotFile.name)
 
+    def _writeLocalDatabase(self, snapshot):
+        # Puts back what readLocalDatabaseSnapshot() returned.
+        snapshotFile = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        try:
+            with snapshotFile:
+                snapshotFile.write(snapshot)
+            self._copySQLiteFile(snapshotFile.name, self._databaseSettings.fileLocation)
+        finally:
+            os.remove(snapshotFile.name)
+
     def reCreateDatabase(self, databaseSettings=None):
         """Drop all tables and create them again.
 
@@ -1555,8 +1579,15 @@ class DatabaseManager:
             return 0
         return SpoolModel.select().bind(database).count()
 
-    def insertSpools(self, spoolModels, databaseSettings, onProgress=None):
-        """Insert spools with their ids into the given database."""
+    @staticmethod
+    def _insertSpool(database, fieldData):
+        SpoolModel.insert(**fieldData).bind(database).execute()
+
+    def insertSpools(self, spoolModels, databaseSettings, onProgress=None, replace=False):
+        """Insert spools under new ids into the given database.
+
+        With ``replace`` all spools that are there go first.
+        """
         # Stores new spools in the database the settings point at, over a connection of
         # its own and in one transaction - all of them or, on an error, none. Raises on
         # failure. Each insert is what save() does for a new spool; save() itself would go
@@ -1564,10 +1595,12 @@ class DatabaseManager:
         primaryKeyName = SpoolModel._meta.primary_key.name
         with self._separateDatabase(databaseSettings) as database:
             with database.atomic():
+                if replace:
+                    SpoolModel.delete().bind(database).execute()
                 for index, spoolModel in enumerate(spoolModels):
                     fieldData = dict(spoolModel.__data__)
                     fieldData.pop(primaryKeyName, None)
-                    SpoolModel.insert(**fieldData).bind(database).execute()
+                    self._insertSpool(database, fieldData)
                     if onProgress is not None:
                         onProgress(index + 1)
         return len(spoolModels)
@@ -1626,6 +1659,19 @@ class DatabaseManager:
 
         return {"success": loadResult, "copySpoolCount": copySpoolCount}
 
+    ##################################################################### ALL IMPORTS
+    @contextlib.contextmanager
+    def exclusiveImport(self):
+        """Hold off other imports; yields whether this one may run."""
+        # A restore that fails puts the previous database back, and with it would undo
+        # another import that ran meanwhile.
+        isFree = self._importLock.acquire(blocking=False)
+        try:
+            yield isFree
+        finally:
+            if isFree:
+                self._importLock.release()
+
     ########################################################## SQLITE .db RESTORE / IMPORT
     def _validateUploadedSQLiteFile(self, uploadedDbPath):
         # Returns (isValid, errorMessage). A valid file is a readable SQLite database that
@@ -1635,6 +1681,8 @@ class DatabaseManager:
             connection = sqlite3.connect(uploadedDbPath)
             try:
                 cursor = connection.cursor()
+                if cursor.execute("PRAGMA quick_check").fetchone()[0] != "ok":
+                    raise sqlite3.DatabaseError("quick_check failed")
                 cursor.execute(
                     "SELECT name FROM sqlite_master WHERE type='table' AND "
                     "name='spo_spoolmodel';"
@@ -1644,6 +1692,41 @@ class DatabaseManager:
                         False,
                         "The uploaded .db file is not a SpoolManager database (table "
                         "'spo_spoolmodel' is missing).",
+                    )
+                # Without a version all tables would be made new, i.e. empty.
+                row = None
+                if self._hasMetaDataTable(cursor):
+                    row = cursor.execute(
+                        "SELECT value FROM spo_pluginmetadatamodel WHERE key = ?",
+                        (PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION,),
+                    ).fetchone()
+                if row is None or re.match(r"^\d+$", str(row[0]).strip()) is None:
+                    return (
+                        False,
+                        "The uploaded .db file has no database scheme version.",
+                    )
+                if int(row[0]) > CURRENT_DATABASE_SCHEME_VERSION:
+                    return (
+                        False,
+                        "The uploaded .db file has database scheme version "
+                        + str(int(row[0]))
+                        + ", which is newer than this plugin supports ("
+                        + str(CURRENT_DATABASE_SCHEME_VERSION)
+                        + "). Please update the plugin first.",
+                    )
+                columns = {
+                    name
+                    for (name,) in cursor.execute(
+                        "SELECT name FROM pragma_table_info('spo_spoolmodel')"
+                    )
+                }
+                if int(row[0]) == CURRENT_DATABASE_SCHEME_VERSION and not (
+                    set(SpoolModel._meta.columns) <= columns
+                ):
+                    return (
+                        False,
+                        "The uploaded .db file is not a SpoolManager database (columns "
+                        "are missing).",
                     )
             finally:
                 connection.close()
@@ -1655,6 +1738,16 @@ class DatabaseManager:
                 "The uploaded file is not a valid SQLite database.",
             )
         return (True, None)
+
+    @staticmethod
+    def _hasMetaDataTable(cursor):
+        return (
+            cursor.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND "
+                "name='spo_pluginmetadatamodel';"
+            ).fetchone()
+            is not None
+        )
 
     def _readSpoolDictsFromSQLiteFile(self, uploadedDbPath):
         # Reads all spool rows from an uploaded SpoolManager .db as a list of dicts
@@ -1684,6 +1777,16 @@ class DatabaseManager:
         Returns:
             A dict with ``success``, ``importedSpoolCount`` and ``errorMessage``.
         """
+        with self.exclusiveImport() as isFree:
+            if not isFree:
+                return {
+                    "success": False,
+                    "importedSpoolCount": 0,
+                    "errorMessage": ErrorMessages.IMPORT_RUNNING,
+                }
+            return self._restoreFromSQLiteFile(uploadedDbPath, mode)
+
+    def _restoreFromSQLiteFile(self, uploadedDbPath, mode):
         result = {"success": False, "importedSpoolCount": 0, "errorMessage": None}
 
         if self._databaseSettings is None or self._databaseSettings.useExternal:
@@ -1707,17 +1810,35 @@ class DatabaseManager:
                 # it waits for other connections' transactions instead of copying
                 # underneath them
                 self.closeDatabase()
-                self._copySQLiteFile(uploadedDbPath, targetFileLocation)
-                # reconnect and ACTUALLY run the local auto-upgrade: an older uploaded .db
-                # (e.g. scheme 7) must be migrated to the current scheme now, otherwise
-                # the UI shows the "outdated scheme" hint with no upgrade button available
-                # for the internal database. _createOrUpgradeSchemeIfNecessary performs
-                # the real migration for local SQLite (recheckSchemeUpgradeNeeded only
-                # sets a flag, it does NOT migrate).
-                self.connectoToDatabase(sendErrorPopUp=False)
-                self._createOrUpgradeSchemeIfNecessary()
-                self._schemeUpgradeNeeded = self.recheckSchemeUpgradeNeeded()
-                self.closeDatabase()
+                previousDatabase = self.readLocalDatabaseSnapshot()
+                try:
+                    self._copySQLiteFile(uploadedDbPath, targetFileLocation)
+                    # reconnect and ACTUALLY run the local auto-upgrade: an older uploaded
+                    # .db (e.g. scheme 7) must be migrated to the current scheme now,
+                    # otherwise the UI shows the "outdated scheme" hint with no upgrade
+                    # button available for the internal database.
+                    # _createOrUpgradeSchemeIfNecessary performs the real migration for
+                    # local SQLite (recheckSchemeUpgradeNeeded only sets a flag, it does
+                    # NOT migrate).
+                    self.connectoToDatabase(sendErrorPopUp=False)
+                    self._createOrUpgradeSchemeIfNecessary()
+                    self.closeDatabase()
+                    # a failed migration is only logged there
+                    schemeVersion = self.readSchemeVersion(
+                        self.getLocalDatabaseSettings()
+                    )
+                    if schemeVersion != CURRENT_DATABASE_SCHEME_VERSION:
+                        raise RuntimeError(
+                            "The scheme upgrade of the uploaded file failed"
+                        )
+                except Exception:
+                    self.closeDatabase()
+                    if previousDatabase is not None:
+                        self._writeLocalDatabase(previousDatabase)
+                    raise
+                finally:
+                    self._schemeUpgradeNeeded = self.recheckSchemeUpgradeNeeded()
+                    self.closeDatabase()
                 result["importedSpoolCount"] = len(importedSpools)
                 result["success"] = True
             elif mode == "append":
@@ -1753,6 +1874,7 @@ class DatabaseManager:
     ########################################################### MYSQL DUMP EXPORT / IMPORT
     # The dump format is self-generated and fully parsed on import:
     # - first line is SQL_DUMP_MARKER
+    # - SQL_DUMP_SPOOL_COUNT in the header tells whether the end is missing
     # - one INSERT per row on a single line (pymysql escaping produces no literal
     #   newlines)
     # - databaseId is always the first column (append-import relies on it)
@@ -1760,6 +1882,7 @@ class DatabaseManager:
     # skipped (peewee drops/creates the tables), INSERT rows are parsed into plain values
     # and re-inserted with parameterized queries.
     SQL_DUMP_MARKER = "-- SpoolManager MySQL dump"
+    SQL_DUMP_SPOOL_COUNT = "-- spoolCount: "
 
     def _isExternalMySQL(self):
         return (
@@ -1817,6 +1940,9 @@ class DatabaseManager:
             "-- schemeVersion: " + schemeVersion,
             "-- database: " + str(self._databaseSettings.name),
             "-- exportDate: " + now.strftime("%Y-%m-%d %H:%M:%S"),
+        ]
+        spoolCountIndex = len(dumpLines)
+        dumpLines += [
             "",
             "SET NAMES utf8mb4;",
             "",
@@ -1845,7 +1971,12 @@ class DatabaseManager:
             cursor = self._database.execute_sql(
                 "SELECT " + columnList + " FROM `" + tableName + "`"
             )
-            for row in cursor.fetchall():
+            rows = cursor.fetchall()
+            if model == SpoolModel:
+                dumpLines.insert(
+                    spoolCountIndex, self.SQL_DUMP_SPOOL_COUNT + str(len(rows))
+                )
+            for row in rows:
                 valueList = ", ".join([rawConnection.escape(value) for value in row])
                 dumpLines.append(
                     "INSERT INTO `"
@@ -2132,14 +2263,28 @@ class DatabaseManager:
         return result
 
     def importMySQLDatabaseDump(self, dumpText, importMode):
-        """Run the statements of a dump against the external MySQL database."""
+        """Take the rows of a dump into the external MySQL database, all or none.
 
+        Returns:
+            A dict with ``success``, ``executedStatementCount``, ``importedSpoolCount``
+            and ``errorMessage``.
+        """
         result = {
             "success": False,
             "executedStatementCount": 0,
             "importedSpoolCount": 0,
             "errorMessage": None,
         }
+        with self.exclusiveImport() as isFree:
+            if not isFree:
+                result["errorMessage"] = ErrorMessages.IMPORT_RUNNING
+                return result
+            # A text within the dump has no line break of its own, they are escaped.
+            return self._importMySQLDatabaseDump(
+                dumpText.replace("\r\n", "\n"), importMode, result
+            )
+
+    def _importMySQLDatabaseDump(self, dumpText, importMode, result):
 
         if not self._isExternalMySQL():
             result["errorMessage"] = (
@@ -2183,6 +2328,9 @@ class DatabaseManager:
         if len(statements) == 0:
             result["errorMessage"] = "Dump file contains no SQL statements."
             return result
+        if not statements[-1].endswith(";"):
+            result["errorMessage"] = "The dump file is incomplete. Export it again."
+            return result
 
         # - parse and validate ALL statements before touching the database. DDL statements
         #   (DROP/CREATE) and SET NAMES are only recognized and skipped, INSERTs must
@@ -2204,6 +2352,21 @@ class DatabaseManager:
                 return result
             parsedInsertRows.append(parsedInsert)
 
+        # - dumps of older plugin versions do not tell how many spools they hold
+        spoolCount = sum(model == SpoolModel for model, _, _ in parsedInsertRows)
+        expectedSpoolCount = re.search(
+            "^" + re.escape(self.SQL_DUMP_SPOOL_COUNT) + r"(\d+)$", dumpText, re.MULTILINE
+        )
+        if (
+            expectedSpoolCount is not None
+            and int(expectedSpoolCount.group(1)) != spoolCount
+        ):
+            result["errorMessage"] = "The dump file is incomplete. Export it again."
+            return result
+        if spoolCount == 0:
+            result["errorMessage"] = "The dump file holds no spools."
+            return result
+
         try:
             connected = self.connectoToDatabase(sendErrorPopUp=False)
             if not connected:
@@ -2218,13 +2381,21 @@ class DatabaseManager:
                 result["errorMessage"] = errorMessage
                 return result
 
+            # Other OctoPrints may use this database with their version of the plugin.
+            schemeError = self._schemeErrorForImport()
+            if schemeError is not None:
+                result["errorMessage"] = schemeError
+                return result
+
             if "replace" == importMode:
-                # DROP/CREATE force implicit commits in MySQL, but they are
-                # peewee-generated now; all row inserts afterwards run in one transaction
-                self._database.drop_tables(MODELS)
+                # Only the missing ones. MySQL commits a DROP or CREATE at once, so the
+                # spools are deleted within the transaction of the inserts instead: if
+                # one of them fails, they are still there.
                 self._database.create_tables(MODELS)
                 try:
                     with self._database.atomic():
+                        for model in MODELS:
+                            model.delete().execute()
                         # group the rows per model + column signature for insert_many
                         groupedRows = {}
                         for model, columnNames, values in parsedInsertRows:
@@ -2260,10 +2431,7 @@ class DatabaseManager:
                     # only counts are logged, row contents could include user data
                     self._logger.exception("importMySQLDatabaseDump: row import failed")
                     result["errorMessage"] = ErrorMessages.userFacingError(
-                        "import the rows",
-                        "The database might be partially restored."
-                        " Press 'Delete all spools in the external database' in the"
-                        " Storage tab and import again.",
+                        "import the rows", "The spools are as before."
                     )
                     return result
             else:
@@ -2274,10 +2442,6 @@ class DatabaseManager:
                     for model, columnNames, values in parsedInsertRows
                     if model == SpoolModel
                 ]
-                if len(spoolRows) == 0:
-                    result["errorMessage"] = "Dump file contains no spools to append."
-                    return result
-
                 with self._database.atomic():
                     for columnNames, values in spoolRows:
                         fields = [
@@ -2299,12 +2463,39 @@ class DatabaseManager:
         finally:
             self.closeDatabase()
 
+    def _schemeErrorForImport(self):
+        # Why the connected external database cannot take a dump, None if it can.
+        if not PluginMetaDataModel.table_exists():
+            return None
+        row = PluginMetaDataModel.get_or_none(
+            PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
+        )
+        if row is None or str(row.value) == str(CURRENT_DATABASE_SCHEME_VERSION):
+            return None
+        if str(row.value).isdigit() and int(row.value) > CURRENT_DATABASE_SCHEME_VERSION:
+            return (
+                "The external database has scheme version "
+                + str(row.value)
+                + ", newer than version "
+                + str(CURRENT_DATABASE_SCHEME_VERSION)
+                + " of this plugin. Update the plugin first."
+            )
+        return ErrorMessages.outdatedSchemeError(
+            "import the spools",
+            "external",
+            row.value,
+            CURRENT_DATABASE_SCHEME_VERSION,
+            True,
+        )
+
     def _splitSQLDumpStatements(self, dumpText):
-        # line-based splitting is safe, because the self-generated dump never
-        # contains literal newlines inside value literals (pymysql escaping)
+        # line-based splitting is safe, because the self-generated dump never contains
+        # a literal newline inside value literals (pymysql escaping). Other line
+        # separators like U+2028 are not escaped, so splitlines() would cut a text.
+        # A last statement without its semicolon is returned too: the file was cut off.
         statements = []
         currentLines = []
-        for line in dumpText.splitlines():
+        for line in dumpText.split("\n"):
             strippedLine = line.strip()
             if len(currentLines) == 0 and (
                 strippedLine == "" or strippedLine.startswith("--")
@@ -2314,6 +2505,8 @@ class DatabaseManager:
             if strippedLine.endswith(";"):
                 statements.append("\n".join(currentLines).strip())
                 currentLines = []
+        if currentLines:
+            statements.append("\n".join(currentLines).strip())
         return statements
 
     def _isIgnoredDumpStatement(self, statement, allowedModelsByTableName):
@@ -2603,6 +2796,9 @@ class DatabaseManager:
             "success": loadResult,
             "errorMessage": errorMessage,
             "activeDatabase": activeDatabase,
+            "activeDatabaseType": self._databaseSettings.type
+            if activeDatabase == "external"
+            else None,
             "schemeVersionFromPlugin": schemeVersionFromPlugin,
             "localSchemeVersionFromDatabaseModel": localSchemeVersionFromDatabaseModel,
             "localSpoolItemCount": localSpoolItemCount,
