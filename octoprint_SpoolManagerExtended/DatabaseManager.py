@@ -51,6 +51,10 @@ DATABASE_FILE_NAME = "spoolmanager.db"
 # List all Models
 MODELS = [PluginMetaDataModel, SpoolModel]
 
+# Seconds to wait for a database that is only looked at, e.g. by the connection test.
+LOOK_CONNECT_TIMEOUT = 5
+LOOK_READ_TIMEOUT = 15
+
 # Why the calling thread's last DatabaseManager.saveSpool() returned what it did - see
 # getLastSaveOutcome(). saveSpool() itself keeps answering "databaseId or None" for all of
 # its callers; these tell a caller that has to explain a None which None it got.
@@ -231,8 +235,20 @@ class DatabaseManager:
                         pass  # ignore close exception
             return self._database
 
+    @staticmethod
+    def _limitWaiting(database):
+        # Gives up on a server that accepts the connection but never answers, which would
+        # otherwise keep the request waiting for ever.
+        if isinstance(database, MySQLDatabase):
+            database.connect_params.update(
+                connect_timeout=LOOK_CONNECT_TIMEOUT, read_timeout=LOOK_READ_TIMEOUT
+            )
+        elif isinstance(database, PostgresqlDatabase):
+            # Includes the login; the driver has no limit for a single answer.
+            database.connect_params.update(connect_timeout=LOOK_CONNECT_TIMEOUT)
+
     @contextlib.contextmanager
-    def _separateDatabase(self, databaseSettings):
+    def _separateDatabase(self, databaseSettings, limitWaiting=False):
         # A connection of its own to the database the settings point at, for work on a
         # database other than - or besides - the active one: the Storage tab's metadata
         # and its admin actions. Queries inside are bound to it explicitly
@@ -241,6 +257,8 @@ class DatabaseManager:
         # request running meanwhile - the sidebar, the spool dialog, the usage a finishing
         # print books - to that database.
         database = self._buildDatabaseConnection(databaseSettings)
+        if limitWaiting:
+            self._limitWaiting(database)
         database.connect()
         try:
             yield database
@@ -1123,6 +1141,11 @@ class DatabaseManager:
             ):
                 continue
             SchemaManager(model, database=database).drop_all(safe=True)
+        DatabaseManager._createTables(database)
+
+    @staticmethod
+    def _createTables(database):
+        # see _recreateTables() for the SchemaManager and the guard
         for model in sort_models(MODELS):
             tableName = model._meta.table.__name__
             if not database.safe_create_index and database.table_exists(
@@ -1203,6 +1226,21 @@ class DatabaseManager:
             self.closeDatabase()
 
         return self._currentErrorMessageDict
+
+    def createMissingTables(self, databaseSettings):
+        """Create the plugin's tables in a database that has none of them yet."""
+        # For a database that gets selected in the settings: without its tables nothing
+        # could be stored in it until the next start. Never drops or changes a table that
+        # is there, another OctoPrint may be using it. An error is only logged: the
+        # settings are saved, whether or not the database can be reached right now.
+        try:
+            with self._separateDatabase(databaseSettings, limitWaiting=True) as database:
+                if not any(database.table_exists(model) for model in MODELS):
+                    self._logger.info("Creating the tables of the selected database")
+                    self._createTables(database)
+        except Exception as e:
+            self._logger.error("Could not check the tables of the selected database")
+            self._logger.exception(e)
 
     def assignNewDatabaseSettings(self, databaseSettings):
         """Use new database settings; they apply on the next connect."""
@@ -2464,8 +2502,16 @@ class DatabaseManager:
 
     def _readMetaInformations(self, databaseSettings):
         # Scheme version and spool count of the database the settings point at, read over
-        # a connection of its own - see _separateDatabase().
-        with self._separateDatabase(databaseSettings) as database:
+        # a connection of its own - see _separateDatabase(). A database without the
+        # plugin's tables has neither; copySpoolData() or saving the settings makes them.
+        # Connecting to a local file that does not exist would make an empty one.
+        if not databaseSettings.useExternal and not os.path.exists(
+            databaseSettings.fileLocation
+        ):
+            return "-", "-"
+        with self._separateDatabase(databaseSettings, limitWaiting=True) as database:
+            if not database.table_exists(PluginMetaDataModel):
+                return "-", "-"
             schemeVersion = self._readSchemeVersion(database)
             spoolItemCount = SpoolModel.select().bind(database).count()
         return schemeVersion, spoolItemCount

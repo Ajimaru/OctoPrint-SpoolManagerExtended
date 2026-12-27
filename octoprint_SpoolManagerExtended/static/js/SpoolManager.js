@@ -345,6 +345,13 @@ $(function () {
         self.internalDatabaseErrorMessage = ko.observable("");
         self.showLocalBusyIndicator = ko.observable(false);
         self.showExternalBusyIndicator = ko.observable(false);
+        self.databaseTestInProgress = ko.observable(false);
+        // the database selected in the dialog is tested, emptied or copied to
+        self.databaseBusy = ko.observable(false);
+        self.databaseLoading = ko.observable(false);
+        // Counts up whenever the outcome of the last action on a database is cleared: an
+        // answer to a request sent before that is not about what the dialog shows now.
+        var databaseRevision = 0;
         self.databaseInUse = ko.observable("Internal");
 
         // Migration from a previous "SpoolManager" install (before the rename). Set from
@@ -363,38 +370,70 @@ $(function () {
         self.legacyMigrationInProgress = ko.observable(false);
         self.legacyMigrationResultText = ko.observable("");
 
-        /** Clears the database status messages in the settings. */
-        self.resetDatabaseMessages = function () {
+        /** Clears the outcome of the last action on a database, e.g. of a connection test. */
+        var forgetDatabaseResult = function () {
+            databaseRevision += 1;
             self.showInternalSuccessMessage(false);
             self.showInternalDatabaseErrorMessage(false);
             self.showExternalSuccessMessage(false);
             self.showExternalDatabaseErrorMessage(false);
-            self.showUpdateSchemeMessage(false);
             self.externalDatabaseErrorMessage("");
             self.internalDatabaseErrorMessage("");
+        };
+
+        /** Clears the database status messages in the settings. */
+        self.resetDatabaseMessages = function () {
+            forgetDatabaseResult();
+            self.showUpdateSchemeMessage(false);
             self.schemeUpgradeResultText("");
             self.legacyMigrationResultText("");
+        };
+
+        /**
+         * Shows what went wrong with a database.
+         *
+         * @param {boolean} isExternal - The external database, else the local one.
+         * @param {string} errorMessage - Text.
+         */
+        var showDatabaseError = function (isExternal, errorMessage) {
+            if (isExternal) {
+                self.showExternalDatabaseErrorMessage(true);
+                self.externalDatabaseErrorMessage(errorMessage);
+            } else {
+                self.showInternalDatabaseErrorMessage(true);
+                self.internalDatabaseErrorMessage(errorMessage);
+            }
         };
 
         /**
          * Shows spool counts, scheme versions and problems of the databases.
          *
          * @param {Object} metaDataResponse - Answer of the database routes.
+         * @param {boolean} [isOutdated] - The dialog describes another external database by
+         *     now: only what does not depend on it is shown.
          */
-        self.handleDatabaseMetaDataResponse = function (metaDataResponse) {
+        self.handleDatabaseMetaDataResponse = function (metaDataResponse, isOutdated) {
             var metadata = metaDataResponse["metadata"];
             console.log(metadata);
 
             if (metadata != null) {
+                self.databaseMetaData.localSchemeVersionFromDatabaseModel(
+                    metadata["localSchemeVersionFromDatabaseModel"]
+                );
+                self.databaseMetaData.localSpoolItemCount(
+                    metadata["localSpoolItemCount"]
+                );
+                self.databaseMetaData.schemeVersionFromPlugin(
+                    metadata["schemeVersionFromPlugin"]
+                );
+                self.databaseMetaData.activeDatabase(metadata["activeDatabase"]);
+                if (isOutdated == true) {
+                    return;
+                }
+
                 var errorMessage = metadata["errorMessage"];
                 if (errorMessage != null && errorMessage.length != 0) {
-                    if (self.pluginSettings.useExternal()) {
-                        self.showExternalDatabaseErrorMessage(true);
-                        self.externalDatabaseErrorMessage(errorMessage);
-                    } else {
-                        self.showInternalDatabaseErrorMessage(true);
-                        self.internalDatabaseErrorMessage(errorMessage);
-                    }
+                    showDatabaseError(self.pluginSettings.useExternal(), errorMessage);
                 }
                 var success = metadata["success"];
                 if (success != null && success == true) {
@@ -413,25 +452,12 @@ $(function () {
                     );
                 }
 
-                self.databaseMetaData.localSchemeVersionFromDatabaseModel(
-                    metadata["localSchemeVersionFromDatabaseModel"]
-                );
-                self.databaseMetaData.localSchemeVersionFromDatabaseModel(
-                    metadata["localSchemeVersionFromDatabaseModel"]
-                );
-                self.databaseMetaData.localSpoolItemCount(
-                    metadata["localSpoolItemCount"]
-                );
                 self.databaseMetaData.externalSchemeVersionFromDatabaseModel(
                     metadata["externalSchemeVersionFromDatabaseModel"]
                 );
                 self.databaseMetaData.externalSpoolItemCount(
                     metadata["externalSpoolItemCount"]
                 );
-                self.databaseMetaData.schemeVersionFromPlugin(
-                    metadata["schemeVersionFromPlugin"]
-                );
-                self.databaseMetaData.activeDatabase(metadata["activeDatabase"]);
 
                 if (
                     self.databaseMetaData.schemeVersionFromPlugin() !=
@@ -460,22 +486,71 @@ $(function () {
             return databaseSettings;
         };
 
-        /** Tests the external database settings from the dialog. */
+        /**
+         * Shows the answer to a request about the database selected in the dialog.
+         *
+         * @param {Object} [responseData] - Answer; none when the request failed.
+         * @param {number} revision - `databaseRevision` when the request was sent.
+         * @returns {boolean} Whether it still is about the database in the dialog.
+         */
+        var showDatabaseAnswer = function (responseData, revision) {
+            var isCurrent = revision == databaseRevision;
+            if (responseData && responseData.metadata) {
+                self.handleDatabaseMetaDataResponse(responseData, !isCurrent);
+            } else if (isCurrent) {
+                showDatabaseError(
+                    self.pluginSettings.useExternal(),
+                    gettext("The request failed. See octoprint.log for details.")
+                );
+            }
+            return isCurrent;
+        };
+
+        /** Tests the connection to the database selected in the dialog. */
         self.testDatabaseConnection = function () {
             self.resetDatabaseMessages();
-            self.showLocalBusyIndicator(self.pluginSettings.useExternal() == false);
-            self.showExternalBusyIndicator(
-                self.pluginSettings.databasePassword() == true
-            );
-
-            var databaseSettings = self.buildDatabaseSettings();
+            self.databaseBusy(true);
+            self.databaseTestInProgress(true);
+            var revision = databaseRevision;
 
             self.apiClient.testDatabaseConnection(
-                databaseSettings,
+                self.buildDatabaseSettings(),
                 function (responseData) {
-                    self.handleDatabaseMetaDataResponse(responseData);
-                    self.showLocalBusyIndicator(false);
-                    self.showExternalBusyIndicator(false);
+                    self.databaseBusy(false);
+                    self.databaseTestInProgress(false);
+                    showDatabaseAnswer(responseData, revision);
+                }
+            );
+        };
+
+        /**
+         * Ends copying or deleting: shows the current numbers of the selected database and
+         * the reason when it failed. It may have changed the database even then.
+         *
+         * @param {boolean} isExternal - The external database, else the local one.
+         * @param {string} [errorMessage] - Shown unless the numbers come with a reason.
+         */
+        var finishDatabaseAction = function (isExternal, errorMessage) {
+            self.spoolItemTableHelper.reloadItems();
+            self.resetDatabaseMessages();
+            var revision = databaseRevision;
+
+            self.apiClient.testDatabaseConnection(
+                self.buildDatabaseSettings(),
+                function (responseData) {
+                    self.databaseBusy(false);
+                    showDatabaseAnswer(responseData, revision);
+                    if (!errorMessage) {
+                        return;
+                    }
+                    self.showExternalSuccessMessage(false);
+                    self.showInternalSuccessMessage(false);
+                    if (
+                        !self.showExternalDatabaseErrorMessage() &&
+                        !self.showInternalDatabaseErrorMessage()
+                    ) {
+                        showDatabaseError(isExternal, errorMessage);
+                    }
                 }
             );
         };
@@ -752,15 +827,24 @@ $(function () {
                 if (confirmed != true) {
                     return;
                 }
+                var isExternal = databaseType == "external";
                 var databaseSettings = self.buildDatabaseSettings();
-                databaseSettings.useExternal = databaseType == "external";
+                databaseSettings.useExternal = isExternal;
+                self.resetDatabaseMessages();
+                self.databaseBusy(true);
 
                 self.apiClient.callDeleteDatabase(
                     databaseType,
                     databaseSettings,
                     function (responseData) {
-                        self.handleDatabaseMetaDataResponse(responseData);
-                        self.spoolItemTableHelper.reloadItems();
+                        finishDatabaseAction(
+                            isExternal,
+                            responseData
+                                ? undefined
+                                : gettext(
+                                      "Deleting failed. See octoprint.log for details."
+                                  )
+                        );
                     }
                 );
             });
@@ -781,13 +865,22 @@ $(function () {
                 if (confirmed != true) {
                     return;
                 }
-                var databaseSettings = self.buildDatabaseSettings();
-                self.apiClient.callCopyDatabase(databaseSettings, function () {
-                    self.spoolItemTableHelper.reloadItems();
-                    self.apiClient.loadDatabaseMetaData(function (responseData) {
-                        self.handleDatabaseMetaDataResponse(responseData);
-                    });
-                });
+                self.resetDatabaseMessages();
+                self.databaseBusy(true);
+                self.apiClient.callCopyDatabase(
+                    self.buildDatabaseSettings(),
+                    function (responseData) {
+                        var copyResult = (responseData && responseData.metadata) || {};
+                        finishDatabaseAction(
+                            true,
+                            copyResult.success == true
+                                ? undefined
+                                : gettext(
+                                      "Copying failed. See octoprint.log for details."
+                                  )
+                        );
+                    }
+                );
             });
         };
 
@@ -1855,18 +1948,16 @@ $(function () {
         /** Reloads the database status of the Storage tab. */
         self.reloadStorageMetaData = function () {
             self.resetDatabaseMessages();
-
-            self.showLocalBusyIndicator(self.pluginSettings.useExternal() == false);
-            self.showExternalBusyIndicator(
-                self.pluginSettings.databasePassword() == true
-            );
+            self.databaseLoading(true);
+            var revision = databaseRevision;
 
             self.apiClient.loadDatabaseMetaData(function (responseData) {
-                self.handleDatabaseMetaDataResponse(responseData);
-                self.showExternalSuccessMessage(false);
-                self.showInternalSuccessMessage(false);
-                self.showLocalBusyIndicator(false);
-                self.showExternalBusyIndicator(false);
+                self.databaseLoading(false);
+                if (showDatabaseAnswer(responseData, revision)) {
+                    // nobody asked for a connection test
+                    self.showExternalSuccessMessage(false);
+                    self.showInternalSuccessMessage(false);
+                }
             });
         };
 
@@ -3828,6 +3919,11 @@ $(function () {
 
             // assign current pluginSettings
             self.pluginSettings = self.settingsViewModel.settings.plugins[PLUGIN_ID];
+
+            // a connection test only counts for the settings it was made with
+            ko.computed(function () {
+                return ko.toJSON(self.buildDatabaseSettings());
+            }).subscribe(forgetDatabaseResult);
 
             // Lazy table loading (issue mdziekon#5): defer the first table fetch until the
             // SpoolManager tab is shown. Must be set before loadSettingsFromBrowserStore(),

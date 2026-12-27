@@ -57,6 +57,9 @@ _UNKNOWN_HOST = (
     'not known)")'
 )
 _TIMEOUT = "(2013, 'Lost connection to MySQL server during query (timed out)')"
+_POSTGRES_TIMEOUT = (
+    'connection to server at "192.0.2.50", port 5432 failed: timeout expired'
+)
 
 _SECRET_MARKERS = (
     "spooluser",
@@ -96,10 +99,11 @@ class TestClassifyConnectionError(unittest.TestCase):
     def test_timeout_is_reported_separately(self):
         # a reachable but slow/hanging server is a different thing to tell the user than a
         # wrong host name - it must not collapse into the generic message
-        self.assertEqual(
-            "The database server did not answer in time.",
-            ErrorMessages.classifyConnectionError(Exception(_TIMEOUT)),
-        )
+        for text in (_TIMEOUT, _POSTGRES_TIMEOUT):
+            self.assertEqual(
+                "The database server did not answer in time.",
+                ErrorMessages.classifyConnectionError(Exception(text)),
+            )
 
     def test_unrecognized_error_falls_back_to_generic_message(self):
         self.assertEqual(
@@ -116,6 +120,7 @@ class TestClassifyConnectionError(unittest.TestCase):
             _CANT_CONNECT,
             _UNKNOWN_HOST,
             _TIMEOUT,
+            _POSTGRES_TIMEOUT,
         ):
             result = ErrorMessages.classifyConnectionError(Exception(text))
             for marker in _SECRET_MARKERS:
