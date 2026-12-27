@@ -150,7 +150,12 @@ SPOOLMANAGER_DIALOGS = {
      * Dedupes identical toasts by tagging them with a slug built from title+message - otherwise
      * repeated validation errors stack up. Logic moved here from SpoolManager.showPopUp().
      *
-     * @param {Object} options - {title, message, type: "info"|"success"|"error", autoclose}
+     * Title and message are shown as plain text: they can hold spool names, and everyone who
+     * may edit a spool can change those. With `messageIsHtml` the message is HTML instead; the
+     * caller then has to escape every value in it.
+     *
+     * @param {Object} options - {title, message, messageIsHtml, type:
+     *     "info"|"success"|"error", autoclose}
      */
     notify: function (options) {
         var type = options.type != null ? options.type : "info";
@@ -164,7 +169,9 @@ SPOOLMANAGER_DIALOGS = {
         if ($("." + popupId).length < 1) {
             new PNotify({
                 title: "SPM:" + title,
+                title_escape: true,
                 text: message,
+                text_escape: options.messageIsHtml !== true,
                 type: type,
                 hide: autoclose,
                 addclass: popupId
@@ -180,7 +187,7 @@ SPOOLMANAGER_DIALOGS = {
      *
      * buttons: [{text, addClass, onClick}]. Returns the PNotify instance, or null when a
      * notification with the same identity is already on screen (prevents stacking when
-     * several channels report in quick succession).
+     * several channels report in quick succession). `messageIsHtml` works as in notify().
      */
     notifyWithActions: function (options) {
         var type = options.type != null ? options.type : "info";
@@ -196,7 +203,9 @@ SPOOLMANAGER_DIALOGS = {
         var buttonDefinitions = options.buttons || [];
         var notice = new PNotify({
             title: "SPM: " + title,
+            title_escape: true,
             text: message,
+            text_escape: options.messageIsHtml !== true,
             type: type,
             hide: false,
             addclass: popupId,

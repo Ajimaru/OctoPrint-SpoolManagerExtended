@@ -2631,6 +2631,16 @@ $(function () {
             var toolAlreadyHoldingSpool = self._findToolHoldingSpool(newDatabaseId);
             var isSameSpool = toolAlreadyHoldingSpool !== -1;
 
+            /**
+             * The name of a spool for the dialogs below, which show HTML.
+             *
+             * @param {Object} item - SpoolItem.
+             * @returns {string} Escaped name.
+             */
+            var escapedName = function (item) {
+                return SPOOLMANAGER_DIALOGS.escapeHtml(item.displayName());
+            };
+
             if (self.printerStateViewModel.isPrinting() == false) {
                 self._doSelectSpoolForSidebar(toolIndex, spoolItem, undefined);
                 return;
@@ -2652,7 +2662,7 @@ $(function () {
                                   gettext(
                                       "'%(spool)s' will be removed from tool %(tool)s"
                                   ),
-                                  {spool: currentSpoolItem.displayName(), tool: toolIndex}
+                                  {spool: escapedName(currentSpoolItem), tool: toolIndex}
                               )
                             : _.sprintf(
                                   gettext("The spool will be removed from tool %(tool)s"),
@@ -2661,7 +2671,7 @@ $(function () {
                 } else if (currentSpoolItem == null) {
                     changeDescription = _.sprintf(
                         gettext("'%(spool)s' will be loaded into tool %(tool)s"),
-                        {spool: spoolItem.displayName(), tool: toolIndex}
+                        {spool: escapedName(spoolItem), tool: toolIndex}
                     );
                 } else {
                     changeDescription = _.sprintf(
@@ -2670,8 +2680,8 @@ $(function () {
                         ),
                         {
                             tool: toolIndex,
-                            old: currentSpoolItem.displayName(),
-                            new: spoolItem.displayName()
+                            old: escapedName(currentSpoolItem),
+                            new: escapedName(spoolItem)
                         }
                     );
                 }
@@ -2713,7 +2723,7 @@ $(function () {
                         gettext(
                             "'%(spool)s' is currently loaded in tool %(tool)s. A print is running."
                         ),
-                        {spool: spoolItem.displayName(), tool: toolAlreadyHoldingSpool}
+                        {spool: escapedName(spoolItem), tool: toolAlreadyHoldingSpool}
                     ),
                     question: _.sprintf(
                         gettext("Move it from tool %(from)s to tool %(to)s?"),
@@ -2871,6 +2881,7 @@ $(function () {
                     "Saving would fail. Open Plugin Settings &rarr; Spool Manager Extended &rarr; Storage " +
                         "and press 'Upgrade database scheme' first."
                 ),
+                messageIsHtml: true,
                 type: "error"
             });
         };
@@ -2922,9 +2933,11 @@ $(function () {
                     "Channel %(channel)s reported tag <strong>%(uid)s</strong>%(description)s, which is not assigned to any spool yet."
                 ),
                 {
-                    channel: data.channel,
-                    uid: data.uid,
-                    description: tagDescription ? " (" + tagDescription + ")" : ""
+                    channel: SPOOLMANAGER_DIALOGS.escapeHtml(data.channel),
+                    uid: SPOOLMANAGER_DIALOGS.escapeHtml(data.uid),
+                    description: tagDescription
+                        ? " (" + SPOOLMANAGER_DIALOGS.escapeHtml(tagDescription) + ")"
+                        : ""
                 }
             );
             if (canAssign) {
@@ -3035,6 +3048,7 @@ $(function () {
                 type: "notice",
                 title: gettext("Unknown RFID tag"),
                 message: message,
+                messageIsHtml: true,
                 // one popup per UID: several channels reporting in quick succession must
                 // not stack notifications
                 identity: "u1rfid-unknown-" + data.uid,
