@@ -31,6 +31,7 @@ from octoprint_SpoolManagerExtended.common import (
     RfidKeyCollision,
     StringUtils,
 )
+from octoprint_SpoolManagerExtended.common.StringUtils import N_
 from octoprint_SpoolManagerExtended.models.PluginMetaDataModel import (
     PluginMetaDataModel,
 )
@@ -1295,7 +1296,7 @@ class DatabaseManager:
                 self._logger.exception("testDatabaseConnection")
                 self._storeErrorMessage(
                     "error",
-                    "connection problem",
+                    N_("connection problem"),
                     ErrorMessages.classifyConnectionError(e),
                     True,
                 )
@@ -1384,7 +1385,7 @@ class DatabaseManager:
             self.closeDatabase()
             # type, title, message
             self._storeErrorMessage(
-                "error", "connection problem", errorMessage, sendErrorPopUp
+                "error", N_("connection problem"), errorMessage, sendErrorPopUp
             )
             return False
         return self._isConnected

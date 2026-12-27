@@ -70,6 +70,18 @@ window.spmSpoolColorCss = function (color) {
 };
 
 /**
+ * A text from the server in the language of the browser. The server sends English; the
+ * catalog has those texts it marks with `N_()`, all others are shown as they are.
+ *
+ * @param {string} text - Text from the server.
+ * @returns {string} The text to show, empty without one.
+ */
+function spoolManagerExtendedServerText(text) {
+    // gettext("") is the metadata of the catalog
+    return text ? gettext(text) : "";
+}
+
+/**
  * Why the local spools cannot be copied into an external database. What is wrong with the
  * local database comes first: nobody should delete the external spools for a copy that is
  * not possible anyway.
@@ -469,7 +481,10 @@ $(function () {
                 );
                 self.databaseMetaData.activeDatabase(metadata["activeDatabase"]);
                 if (metadata["localErrorMessage"]) {
-                    showDatabaseError(false, metadata["localErrorMessage"]);
+                    showDatabaseError(
+                        false,
+                        spoolManagerExtendedServerText(metadata["localErrorMessage"])
+                    );
                 }
                 if (isOutdated == true) {
                     return;
@@ -478,7 +493,10 @@ $(function () {
                 // Not by the selection: it may be another database than the one in use,
                 // which the Storage tab asks about.
                 if (metadata["externalErrorMessage"]) {
-                    showDatabaseError(true, metadata["externalErrorMessage"]);
+                    showDatabaseError(
+                        true,
+                        spoolManagerExtendedServerText(metadata["externalErrorMessage"])
+                    );
                 }
                 var success = metadata["success"];
                 if (success != null && success == true) {
@@ -3965,7 +3983,12 @@ $(function () {
                 return;
             }
             if ("showPopUp" == data.action) {
-                self.showPopUp(data.type, data.title, data.message, data.autoclose);
+                self.showPopUp(
+                    data.type,
+                    spoolManagerExtendedServerText(data.title),
+                    spoolManagerExtendedServerText(data.message),
+                    data.autoclose
+                );
                 return;
             }
             if ("u1RfidUnknownTag" == data.action) {

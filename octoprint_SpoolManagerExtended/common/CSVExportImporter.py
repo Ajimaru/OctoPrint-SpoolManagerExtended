@@ -7,6 +7,7 @@ import json
 import math
 import os
 
+from octoprint_SpoolManagerExtended.common.StringUtils import N_
 from octoprint_SpoolManagerExtended.models.SpoolModel import SpoolModel
 
 FORMAT_DATETIME = "%Y-%m-%d %H:%M:%S"
@@ -74,11 +75,6 @@ LEGACY_COLUMN_NAMES = {
 
 MAX_REPORTED_ERRORS = 50
 MAX_TEXT_LENGTH = 65535
-
-
-def N_(text):
-    """Mark a text for the translation catalog; the template translates it."""
-    return text
 
 
 ##########################################################################################

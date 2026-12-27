@@ -6,6 +6,11 @@ import re
 # see https://www.safaribooksonline.com/library/view/python-cookbook-2nd/0596007973/ch01s19.html  # noqa: E501
 
 
+def N_(text):
+    """Mark a text for the translation catalog; where it is shown it is translated."""
+    return text
+
+
 def multiple_replace(text, adict):
     """Replace every key of ``adict`` found in ``text`` with its value in one pass."""
     rx = re.compile("|".join(map(re.escape, adict)))
