@@ -924,14 +924,18 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
      * Deletes a spool.
      *
      * @param {number} databaseId - Spool id.
-     * @param {function(Object)} responseHandler - Gets the answer.
+     * @param {function()} responseHandler - Called once the spool is deleted.
+     * @param {function()} errorHandler - Called if it could not be deleted.
      */
-    this.callDeleteSpool = function (databaseId, responseHandler) {
+    this.callDeleteSpool = function (databaseId, responseHandler, errorHandler) {
         _callApi(
             _buildPluginUrl("deleteSpool/" + databaseId),
             {method: "DELETE"},
             function () {
                 responseHandler();
+            },
+            function () {
+                errorHandler();
             }
         );
     };

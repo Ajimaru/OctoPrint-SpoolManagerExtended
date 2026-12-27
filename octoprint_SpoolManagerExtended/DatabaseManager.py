@@ -3421,7 +3421,8 @@ class DatabaseManager:
         """Delete a spool.
 
         Returns:
-            The id of the deleted spool, or None on failure.
+            True if the spool was deleted, False if it was gone already, None on failure;
+            the browser was told why then.
         """
 
         def databaseCallMethode():
@@ -3433,11 +3434,7 @@ class DatabaseManager:
                     # n = TemperatureModel.delete().where(TemperatureModel.printJob ==
                     #     databaseId).execute()
 
-                    deleteResult = SpoolModel.delete_by_id(databaseId)
-                    if deleteResult == 0:
-                        return None
-                    return databaseId
-                    pass
+                    return SpoolModel.delete_by_id(databaseId) > 0
                 except Exception as e:
                     # Because this block of code is wrapped with "atomic", a
                     # new transaction will begin automatically after the call
@@ -3448,6 +3445,7 @@ class DatabaseManager:
                     )
 
                     self._passMessageToClient(
+                        "error",
                         "Spool-DatabaseManager",
                         "Could not delete the spool ('"
                         + str(databaseId)
