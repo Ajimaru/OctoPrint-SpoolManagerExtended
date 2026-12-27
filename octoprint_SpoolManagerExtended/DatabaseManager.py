@@ -2761,32 +2761,34 @@ class DatabaseManager:
         localSpoolItemCount = "-"
         externalSchemeVersionFromDatabaseModel = "-"
         externalSpoolItemCount = "-"
-        errorMessage = ""
-        loadResult = False
+        # The errors are what the connection test shows, so they must stay informative
+        # without naming host, port, user or the driver internals.
+        localErrorMessage = ""
         # always read local meta data
         try:
-            try:
-                localSchemeVersionFromDatabaseModel, localSpoolItemCount = (
-                    self._readMetaInformations(localSettings)
-                )
-            except Exception as e:
-                errorMessage = "local database: " + ErrorMessages.classifyConnectionError(
-                    e
-                )
-                self._logger.error("Connecting to local database not possible")
-                self._logger.exception(e)
+            localSchemeVersionFromDatabaseModel, localSpoolItemCount = (
+                self._readMetaInformations(localSettings)
+            )
+        except Exception as e:
+            localErrorMessage = ErrorMessages.classifyConnectionError(e)
+            self._logger.error("Connecting to local database not possible")
+            self._logger.exception(e)
 
-            if externalSettings.useExternal:
-                # External DB
+        externalErrorMessage = ""
+        if externalSettings.useExternal:
+            try:
                 externalSchemeVersionFromDatabaseModel, externalSpoolItemCount = (
                     self._readMetaInformations(externalSettings)
                 )
-            loadResult = True
-        except Exception as e:
-            # this is what testDatabaseConnection surfaces, so it must stay informative
-            # without naming host, port, user or the driver internals
-            errorMessage = ErrorMessages.classifyConnectionError(e)
-            self._logger.exception(e)
+            except Exception as e:
+                externalErrorMessage = ErrorMessages.classifyConnectionError(e)
+                self._logger.exception(e)
+
+        # "success" and "errorMessage" are about the database the settings point at. A
+        # broken local file is no error of the external one.
+        errorMessage = (
+            externalErrorMessage if externalSettings.useExternal else localErrorMessage
+        )
 
         # The database in use - not the one the argument describes, which for the Storage
         # tab's connection test is its unsaved selection. Only this one can be upgraded.
@@ -2797,8 +2799,10 @@ class DatabaseManager:
             )
 
         return {
-            "success": loadResult,
+            "success": not errorMessage,
             "errorMessage": errorMessage,
+            "localErrorMessage": localErrorMessage,
+            "externalErrorMessage": externalErrorMessage,
             "activeDatabase": activeDatabase,
             "activeDatabaseType": self._databaseSettings.type
             if activeDatabase == "external"

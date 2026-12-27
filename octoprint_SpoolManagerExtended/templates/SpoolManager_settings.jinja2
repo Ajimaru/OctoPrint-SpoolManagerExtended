@@ -308,6 +308,17 @@ FPE;	2.16
                         </button>{{ help(_("Restores the settings it overwrote.")) }}
                     </div>
                 </div>
+                <div class="control-group"
+                     data-bind="visible: legacySettingsErrorText().length > 0">
+                    <div class="controls">
+                        <div class="help-block">
+                            <div class="alert">
+                                <b style="color: red"
+                                   data-bind="text: legacySettingsErrorText"></b>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
             </div>
 
@@ -940,6 +951,17 @@ FPE;	2.16
                                 data-bind="disable: legacyMigrationInProgress, click: undoLegacyDatabaseAction">
                             <i class="fas fa-undo"></i> {{ _("Undo database migration") }}
                         </button>{{ help(_("Puts back the files it replaced.")) }}
+                    </div>
+                </div>
+                <div class="control-group"
+                     data-bind="visible: legacyDatabaseErrorText().length > 0">
+                    <div class="controls">
+                        <div class="help-block">
+                            <div class="alert">
+                                <b style="color: red"
+                                   data-bind="text: legacyDatabaseErrorText"></b>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <div class="control-group">

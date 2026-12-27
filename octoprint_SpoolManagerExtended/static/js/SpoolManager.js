@@ -404,6 +404,9 @@ $(function () {
         self.legacySettingsAvailable = ko.observable(false);
         self.legacyMigrationInProgress = ko.observable(false);
         self.legacyMigrationResultText = ko.observable("");
+        // what went wrong, each shown next to the buttons of its migration
+        self.legacyDatabaseErrorText = ko.observable("");
+        self.legacySettingsErrorText = ko.observable("");
 
         /** Clears the outcome of the last action on a database, e.g. of a connection test. */
         var forgetDatabaseResult = function () {
@@ -423,6 +426,8 @@ $(function () {
             self.showUpdateSchemeMessage(false);
             self.schemeUpgradeResultText("");
             self.legacyMigrationResultText("");
+            self.legacyDatabaseErrorText("");
+            self.legacySettingsErrorText("");
         };
 
         /**
@@ -463,13 +468,17 @@ $(function () {
                     metadata["schemeVersionFromPlugin"]
                 );
                 self.databaseMetaData.activeDatabase(metadata["activeDatabase"]);
+                if (metadata["localErrorMessage"]) {
+                    showDatabaseError(false, metadata["localErrorMessage"]);
+                }
                 if (isOutdated == true) {
                     return;
                 }
 
-                var errorMessage = metadata["errorMessage"];
-                if (errorMessage != null && errorMessage.length != 0) {
-                    showDatabaseError(self.pluginSettings.useExternal(), errorMessage);
+                // Not by the selection: it may be another database than the one in use,
+                // which the Storage tab asks about.
+                if (metadata["externalErrorMessage"]) {
+                    showDatabaseError(true, metadata["externalErrorMessage"]);
                 }
                 var success = metadata["success"];
                 if (success != null && success == true) {
@@ -600,10 +609,10 @@ $(function () {
                     }
                     self.showExternalSuccessMessage(false);
                     self.showInternalSuccessMessage(false);
-                    if (
-                        !self.showExternalDatabaseErrorMessage() &&
-                        !self.showInternalDatabaseErrorMessage()
-                    ) {
+                    var hasReason = isExternal
+                        ? self.showExternalDatabaseErrorMessage()
+                        : self.showInternalDatabaseErrorMessage();
+                    if (!hasReason) {
                         showDatabaseError(isExternal, message);
                     }
                 }
@@ -1185,8 +1194,7 @@ $(function () {
                             : gettext(
                                   "Scheme upgrade failed. See octoprint.log for details."
                               );
-                    self.showExternalDatabaseErrorMessage(true);
-                    self.externalDatabaseErrorMessage(errorMessage);
+                    showDatabaseError(isExternal, errorMessage);
                 }
                 showNumbers(responseData);
             };
@@ -1198,8 +1206,8 @@ $(function () {
              */
             var handleDownloadError = function (error) {
                 self.schemeUpgradeInProgress(false);
-                self.showExternalDatabaseErrorMessage(true);
-                self.externalDatabaseErrorMessage(
+                showDatabaseError(
+                    isExternal,
                     "" + (error != null && error.message ? error.message : error)
                 );
             };
@@ -1375,8 +1383,7 @@ $(function () {
             self.apiClient.callLegacyDatabasePreview(function (responseData) {
                 self.legacyMigrationInProgress(false);
                 if (responseData == null) {
-                    self.showExternalDatabaseErrorMessage(true);
-                    self.externalDatabaseErrorMessage(
+                    self.legacyDatabaseErrorText(
                         gettext(
                             "Could not read the previous installation. See octoprint.log for details."
                         )
@@ -1504,8 +1511,7 @@ $(function () {
                         result != null && result["errorMessage"] != null
                             ? result["errorMessage"]
                             : gettext("Migration failed. See octoprint.log for details.");
-                    self.showExternalDatabaseErrorMessage(true);
-                    self.externalDatabaseErrorMessage(errorMessage);
+                    self.legacyDatabaseErrorText(errorMessage);
                 }
             );
         };
@@ -1519,8 +1525,7 @@ $(function () {
             self.apiClient.callLegacySettingsComparison(function (responseData) {
                 self.legacyMigrationInProgress(false);
                 if (responseData == null) {
-                    self.showExternalDatabaseErrorMessage(true);
-                    self.externalDatabaseErrorMessage(
+                    self.legacySettingsErrorText(
                         gettext(
                             "Could not read the previous settings. See octoprint.log for details."
                         )
@@ -1601,8 +1606,7 @@ $(function () {
                         : gettext(
                               "Could not migrate the settings. See octoprint.log for details."
                           );
-                self.showExternalDatabaseErrorMessage(true);
-                self.externalDatabaseErrorMessage(errorMessage);
+                self.legacySettingsErrorText(errorMessage);
             });
         };
 
@@ -1705,8 +1709,11 @@ $(function () {
                         result != null && result["errorMessage"] != null
                             ? result["errorMessage"]
                             : gettext("Undo failed. See octoprint.log for details.");
-                    self.showExternalDatabaseErrorMessage(true);
-                    self.externalDatabaseErrorMessage(errorMessage);
+                    if (undoKind === "database") {
+                        self.legacyDatabaseErrorText(errorMessage);
+                    } else {
+                        self.legacySettingsErrorText(errorMessage);
+                    }
                 });
             });
         };

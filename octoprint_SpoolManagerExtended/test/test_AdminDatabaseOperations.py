@@ -655,6 +655,54 @@ class TestLookingAtADatabase(_TwoDatabasesTestCase):
         self.assertEqual(metadata["localSchemeVersionFromDatabaseModel"], "-")
         self.assertEqual(metadata["localSpoolItemCount"], "-")
         self.assertEqual(metadata["externalSpoolItemCount"], 1)
+        self.assertEqual(metadata["localErrorMessage"], "")
+
+    def _breakTheLocalFile(self):
+        self.databaseManager.closeDatabase()
+        with open(self.localFile, "wb") as localFile:
+            localFile.write(b"not a database " * 100)
+
+    def test_aBrokenLocalFileIsNoErrorOfTheExternalDatabase(self):
+        self._breakTheLocalFile()
+
+        metadata = self.databaseManager.loadDatabaseMetaInformations()
+
+        self.assertTrue(metadata["success"])
+        self.assertEqual(metadata["errorMessage"], "")
+        self.assertEqual(metadata["externalErrorMessage"], "")
+        self.assertEqual(
+            metadata["localErrorMessage"],
+            "Could not connect to the database. Check the connection settings.",
+        )
+        self.assertEqual(metadata["externalSpoolItemCount"], 1)
+
+    def test_aBrokenLocalFileFailsTheTestOfTheLocalDatabase(self):
+        self._breakTheLocalFile()
+
+        metadata = self.databaseManager.loadDatabaseMetaInformations(
+            self.databaseManager.getLocalDatabaseSettings()
+        )
+
+        self.assertFalse(metadata["success"])
+        self.assertEqual(
+            metadata["errorMessage"],
+            "Could not connect to the database. Check the connection settings.",
+        )
+        self.assertEqual(metadata["localErrorMessage"], metadata["errorMessage"])
+        self.assertEqual(metadata["externalErrorMessage"], "")
+
+    def test_anUnreachableExternalDatabaseIsNoErrorOfTheLocalOne(self):
+        with mock.patch.object(
+            self.databaseManager,
+            "_readMetaInformations",
+            side_effect=[("14", 1), OSError("unreachable")],
+        ):
+            metadata = self.databaseManager.loadDatabaseMetaInformations()
+
+        self.assertFalse(metadata["success"])
+        self.assertEqual(metadata["localErrorMessage"], "")
+        self.assertNotEqual(metadata["externalErrorMessage"], "")
+        self.assertEqual(metadata["externalErrorMessage"], metadata["errorMessage"])
 
 
 class TestSilentServer(unittest.TestCase):

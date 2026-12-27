@@ -161,3 +161,18 @@ def test_the_backup_example_is_named_like_a_real_backup(tmp_path):
     pattern = re.compile(r"V[^-]+-\d{8}-\d{4}")
     assert pattern.sub("*", example) == pattern.sub("*", backup.name)
     assert "Backupname" not in read_storage_tab()
+
+
+def test_a_failed_migration_is_reported_next_to_its_buttons():
+    # The settings are migrated in the tab General, the database in Storage.
+    html = TEMPLATE.read_text(encoding="utf-8")
+    storage = html.index('id="spmx-tab-spool-Storage"')
+    general = html.index('id="spmx-tab-spool-General"')
+    next_tab = html.index('class="tab-pane"', general)
+
+    settings_error = html.index('data-bind="text: legacySettingsErrorText"')
+    database_error = html.index('data-bind="text: legacyDatabaseErrorText"')
+
+    assert html.index("click: undoLegacySettingsAction") < settings_error < next_tab
+    assert html.index("click: undoLegacyDatabaseAction") < database_error
+    assert storage < database_error < html.index('id="spmx-tab-spool-MQTT"', storage)
