@@ -46,6 +46,19 @@ test("without local spools there is nothing to copy", () => {
     }
 });
 
+test("a local database that cannot be read is not called empty", () => {
+    const localError = "Could not connect to the database.";
+    const unreadable = {localSpools: "-", localScheme: "-", localError};
+    assert.match(reason(unreadable), /could not be read/);
+    // Otherwise the external spools would be deleted for a copy that is not possible.
+    assert.match(
+        reason(Object.assign({externalSpools: 246}, unreadable)),
+        /could not be read/
+    );
+    // A file that does not exist is no error, it has no spools.
+    assert.match(reason({localSpools: "-", localError: ""}), /no local spools/);
+});
+
 test("a local database with another scheme cannot be copied", () => {
     assert.match(reason({localScheme: "9"}), /older scheme/);
     assert.match(reason({localScheme: "15"}), /newer scheme/);

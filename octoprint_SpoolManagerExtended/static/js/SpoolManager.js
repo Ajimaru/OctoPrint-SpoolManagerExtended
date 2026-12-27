@@ -88,11 +88,17 @@ function spoolManagerExtendedServerText(text) {
  *
  * @param {Object} numbers - `localSpools`, `localScheme`, `pluginScheme` and
  *     `externalSpools`; `-` stands for a database without the tables of the plugin.
+ *     `localError` is why the local database cannot be read, if it cannot.
  * @returns {string} The reason, empty if they can be copied.
  */
 function spoolManagerExtendedCopyProblem(numbers) {
     var localScheme = Number(numbers.localScheme);
     var pluginScheme = Number(numbers.pluginScheme);
+    if (numbers.localError) {
+        return gettext(
+            "The local database could not be read, so its spools cannot be copied."
+        );
+    }
     if (!(Number(numbers.localSpools) > 0)) {
         return gettext("There are no local spools or templates to copy.");
     }
@@ -376,6 +382,8 @@ $(function () {
             externalSchemeVersionFromDatabaseModel: ko.observable(),
             externalSpoolItemCount: ko.observable(),
             schemeVersionFromPlugin: ko.observable(),
+            // why the local database cannot be read, empty if it can
+            localErrorMessage: ko.observable(""),
             // "internal" or "external": the database in use, whatever the radio shows
             activeDatabase: ko.observable()
         };
@@ -480,6 +488,9 @@ $(function () {
                     metadata["schemeVersionFromPlugin"]
                 );
                 self.databaseMetaData.activeDatabase(metadata["activeDatabase"]);
+                self.databaseMetaData.localErrorMessage(
+                    metadata["localErrorMessage"] || ""
+                );
                 if (metadata["localErrorMessage"]) {
                     showDatabaseError(
                         false,
@@ -973,6 +984,7 @@ $(function () {
                 return "";
             }
             return spoolManagerExtendedCopyProblem({
+                localError: self.databaseMetaData.localErrorMessage(),
                 localSpools: self.databaseMetaData.localSpoolItemCount(),
                 localScheme: self.databaseMetaData.localSchemeVersionFromDatabaseModel(),
                 pluginScheme: self.databaseMetaData.schemeVersionFromPlugin(),
