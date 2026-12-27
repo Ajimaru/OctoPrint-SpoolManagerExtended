@@ -182,6 +182,7 @@ function SpoolManagerExtendedResetSettingsUtilV3(pluginSettings) {
                         message: gettext(
                             "The plugin settings have been reset but not yet been saved.<br>Remember to save. If you reset the settings accidentally, you can reload the page to revert."
                         ),
+                        messageIsHtml: true,
                         type: "info"
                     });
                 } catch (error) {

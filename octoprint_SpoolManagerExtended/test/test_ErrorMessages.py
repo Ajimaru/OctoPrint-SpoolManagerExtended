@@ -133,6 +133,27 @@ class TestClassifyConnectionError(unittest.TestCase):
             ErrorMessages.classifyConnectionError(Exception("ACCESS DENIED for user")),
         )
 
+    def test_the_browser_can_translate_every_reason(self):
+        from babel.messages.pofile import read_po
+
+        catalog = os.path.join(
+            os.path.dirname(_COMMON_DIR), "translations/de/LC_MESSAGES/messages.po"
+        )
+        with open(catalog, "rb") as file:
+            messages = read_po(file)
+
+        reasons = {message for _, message in ErrorMessages._CONNECTION_PATTERNS}
+        reasons.add(ErrorMessages._GENERIC_CONNECTION_MESSAGE)
+        # the title of the popup with the reason
+        reasons.add("connection problem")
+        self.assertEqual(8, len(reasons))
+        for reason in reasons:
+            with self.subTest(reason):
+                message = messages.get(reason)
+                self.assertIsNotNone(message)
+                self.assertTrue(message.string)
+                self.assertFalse(message.fuzzy)
+
 
 class TestUserFacingError(unittest.TestCase):
     def test_names_the_action_and_points_at_the_log(self):

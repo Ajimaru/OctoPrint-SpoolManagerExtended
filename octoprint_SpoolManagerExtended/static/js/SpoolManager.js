@@ -70,6 +70,18 @@ window.spmSpoolColorCss = function (color) {
 };
 
 /**
+ * A text from the server in the language of the browser. The server sends English; the
+ * catalog has those texts it marks with `N_()`, all others are shown as they are.
+ *
+ * @param {string} text - Text from the server.
+ * @returns {string} The text to show, empty without one.
+ */
+function spoolManagerExtendedServerText(text) {
+    // gettext("") is the metadata of the catalog
+    return text ? gettext(text) : "";
+}
+
+/**
  * Why the local spools cannot be copied into an external database. What is wrong with the
  * local database comes first: nobody should delete the external spools for a copy that is
  * not possible anyway.
@@ -404,6 +416,9 @@ $(function () {
         self.legacySettingsAvailable = ko.observable(false);
         self.legacyMigrationInProgress = ko.observable(false);
         self.legacyMigrationResultText = ko.observable("");
+        // what went wrong, each shown next to the buttons of its migration
+        self.legacyDatabaseErrorText = ko.observable("");
+        self.legacySettingsErrorText = ko.observable("");
 
         /** Clears the outcome of the last action on a database, e.g. of a connection test. */
         var forgetDatabaseResult = function () {
@@ -423,6 +438,8 @@ $(function () {
             self.showUpdateSchemeMessage(false);
             self.schemeUpgradeResultText("");
             self.legacyMigrationResultText("");
+            self.legacyDatabaseErrorText("");
+            self.legacySettingsErrorText("");
         };
 
         /**
@@ -463,13 +480,23 @@ $(function () {
                     metadata["schemeVersionFromPlugin"]
                 );
                 self.databaseMetaData.activeDatabase(metadata["activeDatabase"]);
+                if (metadata["localErrorMessage"]) {
+                    showDatabaseError(
+                        false,
+                        spoolManagerExtendedServerText(metadata["localErrorMessage"])
+                    );
+                }
                 if (isOutdated == true) {
                     return;
                 }
 
-                var errorMessage = metadata["errorMessage"];
-                if (errorMessage != null && errorMessage.length != 0) {
-                    showDatabaseError(self.pluginSettings.useExternal(), errorMessage);
+                // Not by the selection: it may be another database than the one in use,
+                // which the Storage tab asks about.
+                if (metadata["externalErrorMessage"]) {
+                    showDatabaseError(
+                        true,
+                        spoolManagerExtendedServerText(metadata["externalErrorMessage"])
+                    );
                 }
                 var success = metadata["success"];
                 if (success != null && success == true) {
@@ -600,10 +627,10 @@ $(function () {
                     }
                     self.showExternalSuccessMessage(false);
                     self.showInternalSuccessMessage(false);
-                    if (
-                        !self.showExternalDatabaseErrorMessage() &&
-                        !self.showInternalDatabaseErrorMessage()
-                    ) {
+                    var hasReason = isExternal
+                        ? self.showExternalDatabaseErrorMessage()
+                        : self.showInternalDatabaseErrorMessage();
+                    if (!hasReason) {
                         showDatabaseError(isExternal, message);
                     }
                 }
@@ -1185,8 +1212,7 @@ $(function () {
                             : gettext(
                                   "Scheme upgrade failed. See octoprint.log for details."
                               );
-                    self.showExternalDatabaseErrorMessage(true);
-                    self.externalDatabaseErrorMessage(errorMessage);
+                    showDatabaseError(isExternal, errorMessage);
                 }
                 showNumbers(responseData);
             };
@@ -1198,8 +1224,8 @@ $(function () {
              */
             var handleDownloadError = function (error) {
                 self.schemeUpgradeInProgress(false);
-                self.showExternalDatabaseErrorMessage(true);
-                self.externalDatabaseErrorMessage(
+                showDatabaseError(
+                    isExternal,
                     "" + (error != null && error.message ? error.message : error)
                 );
             };
@@ -1375,8 +1401,7 @@ $(function () {
             self.apiClient.callLegacyDatabasePreview(function (responseData) {
                 self.legacyMigrationInProgress(false);
                 if (responseData == null) {
-                    self.showExternalDatabaseErrorMessage(true);
-                    self.externalDatabaseErrorMessage(
+                    self.legacyDatabaseErrorText(
                         gettext(
                             "Could not read the previous installation. See octoprint.log for details."
                         )
@@ -1504,8 +1529,7 @@ $(function () {
                         result != null && result["errorMessage"] != null
                             ? result["errorMessage"]
                             : gettext("Migration failed. See octoprint.log for details.");
-                    self.showExternalDatabaseErrorMessage(true);
-                    self.externalDatabaseErrorMessage(errorMessage);
+                    self.legacyDatabaseErrorText(errorMessage);
                 }
             );
         };
@@ -1519,8 +1543,7 @@ $(function () {
             self.apiClient.callLegacySettingsComparison(function (responseData) {
                 self.legacyMigrationInProgress(false);
                 if (responseData == null) {
-                    self.showExternalDatabaseErrorMessage(true);
-                    self.externalDatabaseErrorMessage(
+                    self.legacySettingsErrorText(
                         gettext(
                             "Could not read the previous settings. See octoprint.log for details."
                         )
@@ -1601,8 +1624,7 @@ $(function () {
                         : gettext(
                               "Could not migrate the settings. See octoprint.log for details."
                           );
-                self.showExternalDatabaseErrorMessage(true);
-                self.externalDatabaseErrorMessage(errorMessage);
+                self.legacySettingsErrorText(errorMessage);
             });
         };
 
@@ -1705,8 +1727,11 @@ $(function () {
                         result != null && result["errorMessage"] != null
                             ? result["errorMessage"]
                             : gettext("Undo failed. See octoprint.log for details.");
-                    self.showExternalDatabaseErrorMessage(true);
-                    self.externalDatabaseErrorMessage(errorMessage);
+                    if (undoKind === "database") {
+                        self.legacyDatabaseErrorText(errorMessage);
+                    } else {
+                        self.legacySettingsErrorText(errorMessage);
+                    }
                 });
             });
         };
@@ -2631,6 +2656,16 @@ $(function () {
             var toolAlreadyHoldingSpool = self._findToolHoldingSpool(newDatabaseId);
             var isSameSpool = toolAlreadyHoldingSpool !== -1;
 
+            /**
+             * The name of a spool for the dialogs below, which show HTML.
+             *
+             * @param {Object} item - SpoolItem.
+             * @returns {string} Escaped name.
+             */
+            var escapedName = function (item) {
+                return SPOOLMANAGER_DIALOGS.escapeHtml(item.displayName());
+            };
+
             if (self.printerStateViewModel.isPrinting() == false) {
                 self._doSelectSpoolForSidebar(toolIndex, spoolItem, undefined);
                 return;
@@ -2652,7 +2687,7 @@ $(function () {
                                   gettext(
                                       "'%(spool)s' will be removed from tool %(tool)s"
                                   ),
-                                  {spool: currentSpoolItem.displayName(), tool: toolIndex}
+                                  {spool: escapedName(currentSpoolItem), tool: toolIndex}
                               )
                             : _.sprintf(
                                   gettext("The spool will be removed from tool %(tool)s"),
@@ -2661,7 +2696,7 @@ $(function () {
                 } else if (currentSpoolItem == null) {
                     changeDescription = _.sprintf(
                         gettext("'%(spool)s' will be loaded into tool %(tool)s"),
-                        {spool: spoolItem.displayName(), tool: toolIndex}
+                        {spool: escapedName(spoolItem), tool: toolIndex}
                     );
                 } else {
                     changeDescription = _.sprintf(
@@ -2670,8 +2705,8 @@ $(function () {
                         ),
                         {
                             tool: toolIndex,
-                            old: currentSpoolItem.displayName(),
-                            new: spoolItem.displayName()
+                            old: escapedName(currentSpoolItem),
+                            new: escapedName(spoolItem)
                         }
                     );
                 }
@@ -2713,7 +2748,7 @@ $(function () {
                         gettext(
                             "'%(spool)s' is currently loaded in tool %(tool)s. A print is running."
                         ),
-                        {spool: spoolItem.displayName(), tool: toolAlreadyHoldingSpool}
+                        {spool: escapedName(spoolItem), tool: toolAlreadyHoldingSpool}
                     ),
                     question: _.sprintf(
                         gettext("Move it from tool %(from)s to tool %(to)s?"),
@@ -2871,6 +2906,7 @@ $(function () {
                     "Saving would fail. Open Plugin Settings &rarr; Spool Manager Extended &rarr; Storage " +
                         "and press 'Upgrade database scheme' first."
                 ),
+                messageIsHtml: true,
                 type: "error"
             });
         };
@@ -2922,9 +2958,11 @@ $(function () {
                     "Channel %(channel)s reported tag <strong>%(uid)s</strong>%(description)s, which is not assigned to any spool yet."
                 ),
                 {
-                    channel: data.channel,
-                    uid: data.uid,
-                    description: tagDescription ? " (" + tagDescription + ")" : ""
+                    channel: SPOOLMANAGER_DIALOGS.escapeHtml(data.channel),
+                    uid: SPOOLMANAGER_DIALOGS.escapeHtml(data.uid),
+                    description: tagDescription
+                        ? " (" + SPOOLMANAGER_DIALOGS.escapeHtml(tagDescription) + ")"
+                        : ""
                 }
             );
             if (canAssign) {
@@ -3035,6 +3073,7 @@ $(function () {
                 type: "notice",
                 title: gettext("Unknown RFID tag"),
                 message: message,
+                messageIsHtml: true,
                 // one popup per UID: several channels reporting in quick succession must
                 // not stack notifications
                 identity: "u1rfid-unknown-" + data.uid,
@@ -3944,7 +3983,12 @@ $(function () {
                 return;
             }
             if ("showPopUp" == data.action) {
-                self.showPopUp(data.type, data.title, data.message, data.autoclose);
+                self.showPopUp(
+                    data.type,
+                    spoolManagerExtendedServerText(data.title),
+                    spoolManagerExtendedServerText(data.message),
+                    data.autoclose
+                );
                 return;
             }
             if ("u1RfidUnknownTag" == data.action) {

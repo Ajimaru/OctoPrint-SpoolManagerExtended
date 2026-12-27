@@ -1622,7 +1622,9 @@ function SpoolManagerExtendedEditSpoolDialog() {
                 overwriteConfirmDialogUid = writer.tagUid();
                 overwriteConfirmDialog = showConfirmationDialog({
                     title: gettext("Overwrite this tag?"),
-                    message: writer.overwriteWarningText(),
+                    message: SPOOLMANAGER_DIALOGS.escapeHtml(
+                        writer.overwriteWarningText()
+                    ),
                     question: gettext("Overwrite it with this spool's data anyway?"),
                     cancel: gettext("Cancel"),
                     proceed: gettext("Overwrite anyway"),
@@ -3297,6 +3299,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
                                   })
                               )
                             : ""),
+                    messageIsHtml: true,
                     type: "info"
                 });
                 done();
@@ -3373,9 +3376,10 @@ function SpoolManagerExtendedEditSpoolDialog() {
             // nothing left to save into - the only sane outcome is to close and refresh
             showConfirmationDialog({
                 title: gettext("Spool no longer exists"),
-                message:
+                message: SPOOLMANAGER_DIALOGS.escapeHtml(
                     conflict.message ||
-                    gettext("This spool was deleted while you were editing it."),
+                        gettext("This spool was deleted while you were editing it.")
+                ),
                 question: gettext(
                     "Your changes cannot be saved. Close the dialog and refresh the list?"
                 ),
@@ -3394,11 +3398,19 @@ function SpoolManagerExtendedEditSpoolDialog() {
 
         var currentSpool = conflict.currentSpool;
         var changes = self._describeConflictChanges(currentSpool);
-        var message =
+        var message = SPOOLMANAGER_DIALOGS.escapeHtml(
             conflict.message ||
-            gettext("This spool was modified elsewhere while you were editing it.");
+                gettext("This spool was modified elsewhere while you were editing it.")
+        );
         if (changes.length > 0) {
-            message += "\n\n" + gettext("Differences:") + "\n- " + changes.join("\n- ");
+            message +=
+                "<br><br>" +
+                gettext("Differences:") +
+                SPOOLMANAGER_DIALOGS.buildHtmlList(
+                    changes.map(function (change) {
+                        return SPOOLMANAGER_DIALOGS.escapeHtml(change);
+                    })
+                );
         }
 
         showConfirmationDialog({
@@ -3525,6 +3537,7 @@ function SpoolManagerExtendedEditSpoolDialog() {
                     SPOOLMANAGER_DIALOGS.notify({
                         title: "Save failed",
                         message: message,
+                        messageIsHtml: true,
                         type: "error"
                     });
                     return;

@@ -192,7 +192,9 @@ English and German are included; the interface follows OctoPrint's language sett
 - The MQTT module receives gettext as `t()`; `babel.cfg` extracts it as a keyword and sets an
   empty `jsx =` because of the `/>/` regex in `common/dialogs.js`.
 - Stays English: messages the server sends (popups, validation errors, tag format labels), CSV
-  column names, the inventory report and the MQTT and Home Assistant names.
+  column names, the inventory report and the MQTT and Home Assistant names. Exception: why a
+  database connection failed. `common/ErrorMessages.py` marks these sentences with `N_()`, and
+  the browser translates them with `spoolManagerExtendedServerText()`.
 - Strings OctoPrint itself translates (Save, Cancel, …) take OctoPrint's German wording. All
   catalogs are merged at runtime, so a different translation would also change OctoPrint's own
   interface.

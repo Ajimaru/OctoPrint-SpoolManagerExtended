@@ -21,42 +21,46 @@
 
 """Turn caught exceptions into messages that are safe to show in the browser."""
 
+from .StringUtils import N_
+
 # Connection problems, in the order they are checked. Each entry is (marker substrings,
 # message) - the first entry whose markers all appear in the lower-cased exception text
-# wins.
+# wins. The browser translates the messages, so each is marked with N_().
 #
 # The markers are matched against str(exception) because the plugin talks to MySQL through
 # peewee, which wraps the driver's own exception types; catching by class would mean
 # importing and branching on whichever driver happens to be installed.
 _CONNECTION_PATTERNS = (
-    (("access denied",), "Access denied. Check the user name and password."),
+    (("access denied",), N_("Access denied. Check the user name and password.")),
     (
         ("unknown database",),
-        "The database does not exist on the server. Check the database name.",
+        N_("The database does not exist on the server. Check the database name."),
     ),
     (
         ("can't connect", "unknown server host"),
-        "The database server could not be reached. Check the host name and port.",
+        N_("The database server could not be reached. Check the host name and port."),
     ),
     (
         ("can't connect",),
-        "The database server could not be reached. Check the host name and port.",
+        N_("The database server could not be reached. Check the host name and port."),
     ),
     (
         ("unknown server host",),
-        "The database server could not be reached. Check the host name and port.",
+        N_("The database server could not be reached. Check the host name and port."),
     ),
-    (("timed out",), "The database server did not answer in time."),
+    (("timed out",), N_("The database server did not answer in time.")),
     # Postgres
-    (("timeout expired",), "The database server did not answer in time."),
-    (("connection refused",), "The database server refused the connection."),
+    (("timeout expired",), N_("The database server did not answer in time.")),
+    (("connection refused",), N_("The database server refused the connection.")),
     (
         ("ssl",),
-        "The secure connection to the database server failed. Check the SSL settings.",
+        N_(
+            "The secure connection to the database server failed. Check the SSL settings."
+        ),
     ),
 )
 
-_GENERIC_CONNECTION_MESSAGE = (
+_GENERIC_CONNECTION_MESSAGE = N_(
     "Could not connect to the database. Check the connection settings."
 )
 

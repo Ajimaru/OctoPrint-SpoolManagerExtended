@@ -283,7 +283,8 @@ FPE;	2.16
                     data-bind="visible: legacyMigrationAvailable() || legacySettingsUndoAvailable()">{{ _("Migrate SpoolManager settings") }}</h5>
                 <div class="control-group" data-bind="visible: legacyMigrationAvailable">
                     <div class="controls">
-                        <button class="btn"
+                        <button type="button"
+                                class="btn"
                                 data-bind="enable: legacySettingsAvailable() && !legacyMigrationInProgress(),
                                            click: showLegacySettingsDialog">
                             <i class="fas fa-sliders-h"></i> {{ _("Migrate settings") }}
@@ -300,10 +301,22 @@ FPE;	2.16
                 <div class="control-group"
                      data-bind="visible: legacySettingsUndoAvailable">
                     <div class="controls">
-                        <button class="btn"
+                        <button type="button"
+                                class="btn"
                                 data-bind="disable: legacyMigrationInProgress, click: undoLegacySettingsAction">
                             <i class="fas fa-undo"></i> {{ _("Undo settings migration") }}
                         </button>{{ help(_("Restores the settings it overwrote.")) }}
+                    </div>
+                </div>
+                <div class="control-group"
+                     data-bind="visible: legacySettingsErrorText().length > 0">
+                    <div class="controls">
+                        <div class="help-block">
+                            <div class="alert">
+                                <b style="color: red"
+                                   data-bind="text: legacySettingsErrorText"></b>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -373,7 +386,8 @@ FPE;	2.16
                 </div>
                 <div class="control-group">
                     <label class="control-label">
-                        <button data-bind="click: reloadQRCodePreviewImage">{{ _("Reload Image") }}</button>
+                        <button type="button"
+                                data-bind="click: reloadQRCodePreviewImage">{{ _("Reload Image") }}</button>
                     </label>
                     <div class="controls">
                         <a data-bind="attr: $root.generateQRCodeImageSourceAttribute('qrPreviewId','qrPreviewLabel', 'htmlView')"
@@ -669,13 +683,15 @@ FPE;	2.16
 
                 <div class="control-group" data-bind="hidden: pluginSettings.useExternal">
                     <div class="controls">
-                        <button class="btn btn-info"
+                        <button type="button"
+                                class="btn btn-info"
                                 data-bind="click: testDatabaseConnection, disable: databaseBusy"
                                 style="margin-right: 5px">
                             <i class="fas fa-plug"
                                data-bind="css: {'fa-spin': databaseTestInProgress}"></i> {{ _("Test Connection") }}
                         </button>
-                        <button class="btn btn-danger"
+                        <button type="button"
+                                class="btn btn-danger"
                                 title="{{ _('Delete all spools in the local database') }}"
                                 data-bind="click: function() {deleteDatabaseAction('internal');}, disable: databaseBusy"
                                 style="margin-right: 5px">
@@ -779,24 +795,28 @@ FPE;	2.16
                 <div class="control-group"
                      data-bind="visible: pluginSettings.useExternal">
                     <div class="controls">
-                        <button class="btn btn-info"
+                        <button type="button"
+                                class="btn btn-info"
                                 data-bind="click: testDatabaseConnection, disable: databaseBusy"
                                 style="margin-right: 5px">
                             <i class="fas fa-plug"
                                data-bind="css: {'fa-spin': databaseTestInProgress}"></i> {{ _("Test Connection") }}
                         </button>
-                        <button class="btn btn-danger"
+                        <button type="button"
+                                class="btn btn-danger"
                                 title="{{ _('Delete all spools in the external database') }}"
                                 data-bind="click: function() {deleteDatabaseAction('external');}, disable: databaseBusy"
                                 style="margin-right: 5px">
                             <i class="icon-trash"></i>
                         </button>
-                        <button class="btn btn-primary"
+                        <button type="button"
+                                class="btn btn-primary"
                                 data-bind="click: copySpools, enable: showExternalSuccessMessage() && !copyProblem() && !databaseBusy()"
                                 style="margin-right: 5px">
                             <i class="fas fa-copy"></i> {{ _("Copy Spools from Internal DB") }}
                         </button>
-                        <button class="btn btn-primary"
+                        <button type="button"
+                                class="btn btn-primary"
                                 title="{{ _('Download SQL dump') }}"
                                 data-bind="click: downloadDatabaseDumpAction, visible: isExternalMySQL() && isSelectedDatabaseInUse(), disable: databaseBusy"
                                 style="margin-right: 5px">
@@ -876,7 +896,8 @@ FPE;	2.16
                         <div class="help-block">
                             <font color="orange"><b>{{ _("The database scheme doesn't match the required scheme version. Please perform an upgrade!") }}</b></font>
                         </div>
-                        <button class="btn btn-warning"
+                        <button type="button"
+                                class="btn btn-warning"
                                 data-bind="disable: schemeUpgradeInProgress, click: upgradeDatabaseSchemeAction">
                             <i class="fa fa-spinner fa-spin"
                                data-bind="visible: schemeUpgradeInProgress"></i> {{ _("Upgrade database scheme") }}
@@ -913,7 +934,8 @@ FPE;	2.16
                         <div class="help-block">
                             <font color="orange"><b>{{ _("Data from a previous SpoolManager installation was found.") }}</b></font>
                         </div>
-                        <button class="btn btn-warning"
+                        <button type="button"
+                                class="btn btn-warning"
                                 data-bind="disable: legacyMigrationInProgress, click: migrateFromLegacyAction">
                             <i class="fa fa-spinner fa-spin"
                                data-bind="visible: legacyMigrationInProgress"></i> {{ _("Migrate database from SpoolManager") }}
@@ -924,10 +946,22 @@ FPE;	2.16
                 <div class="control-group"
                      data-bind="visible: legacyDatabaseUndoAvailable">
                     <div class="controls">
-                        <button class="btn"
+                        <button type="button"
+                                class="btn"
                                 data-bind="disable: legacyMigrationInProgress, click: undoLegacyDatabaseAction">
                             <i class="fas fa-undo"></i> {{ _("Undo database migration") }}
                         </button>{{ help(_("Puts back the files it replaced.")) }}
+                    </div>
+                </div>
+                <div class="control-group"
+                     data-bind="visible: legacyDatabaseErrorText().length > 0">
+                    <div class="controls">
+                        <div class="help-block">
+                            <div class="alert">
+                                <b style="color: red"
+                                   data-bind="text: legacyDatabaseErrorText"></b>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <div class="control-group">
@@ -980,7 +1014,8 @@ FPE;	2.16
                     </div>
                     <div class="control-group">
                         <div class="controls">
-                            <button class="btn"
+                            <button type="button"
+                                    class="btn"
                                     data-bind="click: testOctoScaleConnection, enable: !octoScaleTestBusy()">
                                 <i class="fas fa-spinner fa-spin"
                                    data-bind="visible: octoScaleTestBusy"></i>
@@ -1010,7 +1045,8 @@ FPE;	2.16
                                 <span data-bind="text: octoScaleFirmwareRequired"></span>
                                 {{ _("or newer. Weighing, tare and NFC tag reading and writing stay disabled until the device firmware is updated.") }}
                                 <div style="margin-top: 8px;">
-                                    <button class="btn btn-small"
+                                    <button type="button"
+                                            class="btn btn-small"
                                             data-bind="click: recheckOctoScaleFirmware, enable: !octoScaleFirmwareChecking()">
                                         <i class="fas fa-spinner fa-spin"
                                            data-bind="visible: octoScaleFirmwareChecking"></i>
@@ -1255,7 +1291,8 @@ FPE;	2.16
                                        data-bind="checked: pluginSettings.tigerTagIdsAutoUpdateEnabled">
                                 {{ _("Auto-update TigerTag id tables") }}{{ help(_("Downloads the TigerTag tables for material, brand, aspect, type, diameter and unit about every 7 days. When disabled, only the small set shipped with the plugin is used, and most vendor/material combinations will not resolve to a TigerTag id.")) }}
                             </label>
-                            <button class="btn"
+                            <button type="button"
+                                    class="btn"
                                     data-bind="click: refreshTigerTagIds, enable: pluginSettings.tigerTagIdsAutoUpdateEnabled() && !tigerTagIdsRefreshBusy()"
                                     style="margin-top: 6px">
                                 <i class="fas fa-spinner fa-spin"
@@ -1510,7 +1547,8 @@ FPE;	2.16
 
                 <div class="control-group">
                     <div class="controls">
-                        <button class="btn"
+                        <button type="button"
+                                class="btn"
                                 data-bind="click: testU1RfidConnection, enable: !u1RfidTesting()">
                             <i class="icon-refresh"
                                data-bind="css: {'icon-spin': u1RfidTesting}"></i> {{ _("Test connection") }}
@@ -1590,7 +1628,8 @@ FPE;	2.16
                 </div>
                 <div class="control-group">
                     <div class="controls">
-                        <button class="btn"
+                        <button type="button"
+                                class="btn"
                                 data-bind="click: refreshSpoolmanDb, enable: pluginSettings.spoolmanDbEnabled() && !spoolmanDbRefreshBusy()">
                             <i class="fas fa-spinner fa-spin"
                                data-bind="visible: spoolmanDbRefreshBusy"></i>
