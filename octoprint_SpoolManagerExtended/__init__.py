@@ -3467,13 +3467,14 @@ class SpoolmanagerPlugin(
         if u1RfidManager is not None:
             u1RfidManager.refresh()
 
+        self._applyDatabaseSettings()
+
+    def _applyDatabaseSettings(self):
         # In case we are switching between internal and external storage
         databaseSettings = self._buildDatabaseSettingsFromPluginSettings()
+        if not self._databaseManager.isActiveDatabase(databaseSettings):
+            self._databaseManager.createMissingTables(databaseSettings)
         self._databaseManager.assignNewDatabaseSettings(databaseSettings)
-        # testResult = self._databaseManager.testDatabaseConnection(databaseSettings)
-        # if (testResult != None):
-        #   # TODO Send to client
-        #   pass
 
     # explicitly declare the API protection status, will become the default in a future
     # OctoPrint version

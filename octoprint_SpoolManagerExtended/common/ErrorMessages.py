@@ -47,6 +47,8 @@ _CONNECTION_PATTERNS = (
         "The database server could not be reached. Check the host name and port.",
     ),
     (("timed out",), "The database server did not answer in time."),
+    # Postgres
+    (("timeout expired",), "The database server did not answer in time."),
     (("connection refused",), "The database server refused the connection."),
     (
         ("ssl",),
@@ -88,7 +90,7 @@ def userFacingError(action, hint=None):
 
 # The Storage tab's radio buttons, by database kind - the steps below name them as shown.
 _DATABASE_RADIO_LABELS = {
-    "internal": "Use local SqLite3 database",
+    "internal": "Use local SQLite3 database",
     "external": "Use external database",
 }
 

@@ -2,7 +2,7 @@
 
 Spool Manager Extended manages your filament spools (vendor, material, color, remaining weight,
 RFID and QR tags and more), selects them per tool and books the filament every print uses.
-The data is stored in a database: SQLite by default, PostgreSQL or MySQL experimentally.
+The data is stored in a database: SQLite by default, PostgreSQL or MySQL / MariaDB experimentally.
 
 The interface follows OctoPrint's language setting; English and German are included.
 

@@ -15,6 +15,7 @@ pip install --no-build-isolation -r requirements-dev.txt   # the plugin (editabl
 pre-commit install                                         # lint and format hooks, the same ones CI runs
 
 pytest -q octoprint_SpoolManagerExtended/test
+node --test tests/js/*.test.js   # JavaScript unit tests
 pre-commit run --all-files
 ```
 
@@ -65,7 +66,7 @@ loads the plugin.
 | `static/js/common/` | Shared constants, dialogs, color picker and utilities. |
 | `static/js/TableItemHelper.js`, `ComponentFactory.js`, `ResetSettingsUtilV3.js` | Table paging/filtering, small components, the settings reset button. |
 | `static/js/settings_help.js`                                                    | The "?" icons with help texts in the settings (`help()` macro in the template). |
-| `octoprint_SpoolManagerExtended/test/` | pytest suite. |
+| `octoprint_SpoolManagerExtended/test/`, `tests/js/` | pytest and `node --test` suites. |
 | `docs/original-readmes/` | Archive of the upstream READMEs (not synced to the wiki). |
 | `3rdPartySoftware/` | Third-party sources, see `THIRD_PARTY_NOTICES.md`. |
 | `translations/`     | Babel catalogs (see `translations/README.txt`).    |

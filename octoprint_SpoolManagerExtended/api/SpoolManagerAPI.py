@@ -4299,8 +4299,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             # with an external database active it emptied that one.
             databaseSettings = self._databaseManager.getLocalDatabaseSettings()
 
-        self._databaseManager.reCreateDatabase(databaseSettings)
+        deletedSpoolCount = self._databaseManager.reCreateDatabase(databaseSettings)
         metaDataResult = self._databaseManager.loadDatabaseMetaInformations(None)
+        metaDataResult["deletedSpoolCount"] = deletedSpoolCount
 
         return flask.jsonify({"metadata": metaDataResult})
 

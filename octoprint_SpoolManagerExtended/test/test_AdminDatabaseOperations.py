@@ -18,7 +18,9 @@
 import logging
 import os
 import shutil
+import socket
 import sqlite3
+import sys
 import tempfile
 import threading
 import time
@@ -28,6 +30,7 @@ from unittest import mock
 import flask
 from peewee import SqliteDatabase
 
+from octoprint_SpoolManagerExtended import SpoolmanagerPlugin
 from octoprint_SpoolManagerExtended.api.SpoolManagerAPI import SpoolManagerAPI
 from octoprint_SpoolManagerExtended.common import CSVExportImporter
 from octoprint_SpoolManagerExtended.common.SettingsKeys import SettingsKeys
@@ -40,6 +43,9 @@ from octoprint_SpoolManagerExtended.models.PluginMetaDataModel import (
     PluginMetaDataModel,
 )
 from octoprint_SpoolManagerExtended.models.SpoolModel import SpoolModel
+
+# The package has the class under the name of the module.
+databaseModule = sys.modules[DatabaseManager.__module__]
 
 EXTERNAL_SETTINGS_JSON = {
     SettingsKeys.SETTINGS_KEY_DATABASE_USE_EXTERNAL: True,
@@ -139,6 +145,9 @@ class _FakeSettings:
     def get(self, keys):
         return self.values.get(keys[0])
 
+    def get_int(self, keys):
+        return int(self.get(keys))
+
     def set(self, keys, value):
         self.values[keys[0]] = value
 
@@ -152,17 +161,25 @@ class _FakePlugin:
     exportSpoolsData = SpoolManagerAPI.exportSpoolsData.__wrapped__
     deleteDatabase = SpoolManagerAPI.deleteDatabase.__wrapped__
     copyDatabase = SpoolManagerAPI.copyDatabase.__wrapped__
+    testDatabaseConnection = SpoolManagerAPI.testDatabaseConnection.__wrapped__
     downloadDatabase = SpoolManagerAPI.downloadDatabase.__wrapped__
     upgradeDatabaseScheme = SpoolManagerAPI.upgradeDatabaseScheme.__wrapped__
     _processCSVUploadAsync = SpoolManagerAPI._processCSVUploadAsync
     _buildDatabaseSettingsFromJson = SpoolManagerAPI._buildDatabaseSettingsFromJson
     _getValueFromJSONOrNone = SpoolManagerAPI._getValueFromJSONOrNone
     _resetSelectedSpools = SpoolManagerAPI._resetSelectedSpools
+    _applyDatabaseSettings = SpoolmanagerPlugin._applyDatabaseSettings
+    _buildDatabaseSettingsFromPluginSettings = (
+        SpoolmanagerPlugin._buildDatabaseSettingsFromPluginSettings
+    )
 
     def __init__(self, databaseManager):
         self._databaseManager = databaseManager
         self._settings = _FakeSettings()
         self._logger = logging.getLogger("test.adminDatabase.plugin")
+
+    def get_plugin_data_folder(self):
+        return self._databaseManager.getDatabaseSettings().baseFolder
 
     def _sendDataToClient(self, payload):
         pass
@@ -320,7 +337,7 @@ class TestFailedExport(_TwoDatabasesTestCase):
             "older than version " + str(CURRENT_DATABASE_SCHEME_VERSION), message
         )
         # not the database in use: the upgrade button would work on the external one
-        self.assertIn("select 'Use local SqLite3 database'", message)
+        self.assertIn("select 'Use local SQLite3 database'", message)
         self.assertIn("'Upgrade database scheme'", message)
 
     def test_failureOnACurrentSchemeKeepsTheGenericMessage(self):
@@ -440,6 +457,15 @@ class TestDelete(_TwoDatabasesTestCase):
         )
         self.assertEqual(_displayNames(self.localFile), ["local-1"])
 
+    def test_deleteAnswersWithTheNumberOfDeletedSpools(self):
+        with _app.test_request_context("/", method="POST", json=EXTERNAL_SETTINGS_JSON):
+            answers = [
+                self.plugin.deleteDatabase("external").get_json()["metadata"]
+                for _ in range(2)
+            ]
+
+        self.assertEqual([answer["deletedSpoolCount"] for answer in answers], [1, 0])
+
 
 class TestDeleteInternalWithExternalActive(_TwoDatabasesTestCase):
     # The "internal" delete button follows the unsaved radio choice in the Storage tab, so
@@ -456,18 +482,245 @@ class TestDeleteInternalWithExternalActive(_TwoDatabasesTestCase):
         self.assertEqual(_displayNames(self.externalFile), ["external-1"])
         self.assertEqual(_displayNames(self.localFile), [])
 
+    def test_deleteInternalCountsTheSpoolsOfTheLocalFile(self):
+        _query(self.externalFile, "DELETE FROM spo_spoolmodel")
+
+        with _app.test_request_context("/", method="POST", json={}):
+            answer = self.plugin.deleteDatabase("internal").get_json()
+
+        self.assertEqual(answer["metadata"]["deletedSpoolCount"], 1)
+
 
 class TestCopy(_TwoDatabasesTestCase):
+    def _copy(self):
+        with _app.test_request_context("/", method="POST", json=EXTERNAL_SETTINGS_JSON):
+            return self.plugin.copyDatabase().get_json()["metadata"]
+
     def test_copyWithoutSwitching(self):
+        _query(self.externalFile, "DELETE FROM spo_spoolmodel")
         self._probeBefore("_createDatabaseTables")
 
-        with _app.test_request_context("/", method="POST", json=EXTERNAL_SETTINGS_JSON):
-            result = self.plugin.copyDatabase().get_json()
+        result = self._copy()
 
         self.assertEqual(self.probes, ["local-1"])
-        self.assertEqual(result["metadata"], {"success": True, "copySpoolCount": 1})
+        self.assertEqual(result, {"success": True, "copySpoolCount": 1})
         self.assertEqual(_displayNames(self.externalFile), ["local-1"])
         self.assertEqual(_displayNames(self.localFile), ["local-1"])
+
+    def test_copiedSpoolsKeepTheirNumbers(self):
+        # Printed QR codes, written tags and the selected spools refer to them.
+        _query(self.externalFile, "DELETE FROM spo_spoolmodel")
+        _query(self.localFile, "UPDATE spo_spoolmodel SET databaseId = 47")
+
+        self._copy()
+
+        self.assertEqual(
+            _query(self.externalFile, "SELECT databaseId FROM spo_spoolmodel"), [(47,)]
+        )
+
+    def test_theSpoolsInTheExternalDatabaseAreNotReplaced(self):
+        # Every other OctoPrint using the database would lose them.
+        result = self._copy()
+
+        self.assertEqual(result, {"success": False, "copySpoolCount": 0})
+        self.assertEqual(_displayNames(self.externalFile), ["external-1"])
+
+    def test_aTemplateInTheExternalDatabaseIsNotReplaced(self):
+        _query(self.externalFile, "UPDATE spo_spoolmodel SET isTemplate = 1")
+
+        self.assertFalse(self._copy()["success"])
+        self.assertEqual(_displayNames(self.externalFile), ["external-1"])
+
+    def test_spoolsWithoutASchemeVersionAreNotReplaced(self):
+        # The connection test shows no numbers for such a database.
+        _query(self.externalFile, "DROP TABLE spo_pluginmetadatamodel")
+
+        self.assertFalse(self._copy()["success"])
+        self.assertEqual(_displayNames(self.externalFile), ["external-1"])
+
+
+class TestEmptyExternalDatabase(_TwoDatabasesTestCase):
+    """A database that was just created on the server, still without tables."""
+
+    def setUp(self):
+        super().setUp()
+        os.remove(self.externalFile)
+
+    def _testConnection(self):
+        with _app.test_request_context("/", method="PUT", json=EXTERNAL_SETTINGS_JSON):
+            return self.plugin.testDatabaseConnection().get_json()["metadata"]
+
+    def test_connectionTestSucceedsWithoutNumbers(self):
+        metadata = self._testConnection()
+
+        self.assertTrue(metadata["success"], metadata["errorMessage"])
+        self.assertEqual(metadata["externalSchemeVersionFromDatabaseModel"], "-")
+        self.assertEqual(metadata["externalSpoolItemCount"], "-")
+        self.assertEqual(metadata["localSpoolItemCount"], 1)
+
+    def test_localSpoolsCanBeCopiedIntoIt(self):
+        with _app.test_request_context("/", method="POST", json=EXTERNAL_SETTINGS_JSON):
+            self.plugin.copyDatabase()
+
+        metadata = self._testConnection()
+        self.assertEqual(
+            metadata["externalSchemeVersionFromDatabaseModel"],
+            str(CURRENT_DATABASE_SCHEME_VERSION),
+        )
+        self.assertEqual(metadata["externalSpoolItemCount"], 1)
+
+    def test_deletingFindsNoSpoolsInIt(self):
+        with _app.test_request_context("/", method="POST", json=EXTERNAL_SETTINGS_JSON):
+            answer = self.plugin.deleteDatabase("external").get_json()
+
+        self.assertEqual(answer["metadata"]["deletedSpoolCount"], 0)
+        self.assertEqual(
+            _schemeVersion(self.externalFile), str(CURRENT_DATABASE_SCHEME_VERSION)
+        )
+
+
+class TestDumpImport(_TwoDatabasesTestCase):
+    externalIsActive = True
+
+    def test_aFailedImportNamesTheButtonToStartOver(self):
+        # The second row has the id of the first one.
+        row = (
+            "INSERT INTO `spo_spoolmodel` (`databaseId`, `displayName`) VALUES (1, 'a');"
+        )
+        dump = [
+            DatabaseManager.SQL_DUMP_MARKER,
+            f"-- schemeVersion: {CURRENT_DATABASE_SCHEME_VERSION}",
+            row,
+            row,
+        ]
+
+        with self.assertLogs("test.adminDatabase", logging.ERROR):
+            result = self.databaseManager.importMySQLDatabaseDump(
+                "\n".join(dump), "replace"
+            )
+
+        self.assertIn(
+            "Press 'Delete all spools in the external database' in the Storage tab",
+            result["errorMessage"],
+        )
+
+
+class TestSavingAnotherDatabase(_TwoDatabasesTestCase):
+    """The settings are saved with a database that was not in use before."""
+
+    def _save(self, **changes):
+        self.plugin._settings.values.update(EXTERNAL_SETTINGS_JSON)
+        self.plugin._settings.values.update(changes)
+        self.plugin._applyDatabaseSettings()
+
+    def _addSpool(self, displayName):
+        self.databaseManager.saveSpool(SpoolModel(displayName=displayName))
+
+    def test_aNewDatabaseCanBeUsedAtOnce(self):
+        os.remove(self.externalFile)
+
+        self._save()
+        self._addSpool("new-1")
+
+        self.assertEqual(_displayNames(self.externalFile), ["new-1"])
+        self.assertEqual(
+            _schemeVersion(self.externalFile), str(CURRENT_DATABASE_SCHEME_VERSION)
+        )
+
+    def test_theSpoolsOfADatabaseInUseElsewhereStay(self):
+        self._save()
+
+        self.assertEqual(_displayNames(self.externalFile), ["external-1"])
+        self.assertEqual(self.databaseManager.loadSpool(1).displayName, "external-1")
+
+    def test_spoolsWithoutASchemeVersionStay(self):
+        _query(self.externalFile, "DROP TABLE spo_pluginmetadatamodel")
+
+        self._save()
+
+        self.assertEqual(_displayNames(self.externalFile), ["external-1"])
+
+    def test_anUnreachableDatabaseIsSelectedAnyway(self):
+        buildReachable = self.databaseManager._buildDatabaseConnection
+
+        def build(databaseSettings=None):
+            settings = databaseSettings or self.databaseManager._databaseSettings
+            if settings.useExternal:
+                return SqliteDatabase(os.path.join(self.baseFolder, "missing", "a.db"))
+            return buildReachable(databaseSettings)
+
+        self.databaseManager._buildDatabaseConnection = build
+
+        self._save()
+
+        self.assertTrue(self.databaseManager.getDatabaseSettings().useExternal)
+
+    def test_theDatabaseInUseIsNotLookedAt(self):
+        # Saving anything else in the settings must not wait for the database server.
+        self._save()
+        self.databaseManager._buildDatabaseConnection = mock.Mock()
+
+        self._save()
+
+        self.databaseManager._buildDatabaseConnection.assert_not_called()
+
+
+class TestLookingAtADatabase(_TwoDatabasesTestCase):
+    externalIsActive = True
+
+    def test_aMissingLocalFileIsNotCreated(self):
+        os.remove(self.localFile)
+
+        metadata = self.databaseManager.loadDatabaseMetaInformations()
+
+        self.assertFalse(os.path.exists(self.localFile))
+        self.assertTrue(metadata["success"], metadata["errorMessage"])
+        self.assertEqual(metadata["localSchemeVersionFromDatabaseModel"], "-")
+        self.assertEqual(metadata["localSpoolItemCount"], "-")
+        self.assertEqual(metadata["externalSpoolItemCount"], 1)
+
+
+class TestSilentServer(unittest.TestCase):
+    """A port that accepts the connection but never answers."""
+
+    def _askSilentServer(self, databaseType, ask):
+        manager = DatabaseManager(logging.getLogger("test.adminDatabase"), False)
+        settings = DatabaseManager.DatabaseSettings()
+        settings.fileLocation = "missing.db"
+        settings.useExternal = True
+        settings.type = databaseType
+        settings.host = "127.0.0.1"
+        settings.name = settings.user = settings.password = "spoolmanager"
+        manager.assignNewDatabaseSettings(settings)
+        answers = []
+        # psycopg2 waits for whole seconds only, and never less than two
+        limits = {"LOOK_CONNECT_TIMEOUT": 2, "LOOK_READ_TIMEOUT": 0.2}
+        with socket.create_server(("127.0.0.1", 0)) as silent:
+            settings.port = silent.getsockname()[1]
+            with mock.patch.multiple(databaseModule, **limits):
+                thread = threading.Thread(
+                    target=lambda: answers.append(ask(manager, settings)), daemon=True
+                )
+                thread.start()
+                thread.join(10)
+                self.assertFalse(thread.is_alive(), "still waiting")
+        return answers[0]
+
+    def test_theConnectionTestGivesUp(self):
+        for databaseType in ("mysql", "postgres"):
+            with self.subTest(databaseType):
+                metadata = self._askSilentServer(
+                    databaseType, DatabaseManager.loadDatabaseMetaInformations
+                )
+
+                self.assertFalse(metadata["success"])
+                self.assertEqual(
+                    metadata["errorMessage"],
+                    "The database server did not answer in time.",
+                )
+
+    def test_savingTheSettingsGivesUp(self):
+        self._askSilentServer("mysql", DatabaseManager.createMissingTables)
 
 
 class TestRestore(_TwoDatabasesTestCase):

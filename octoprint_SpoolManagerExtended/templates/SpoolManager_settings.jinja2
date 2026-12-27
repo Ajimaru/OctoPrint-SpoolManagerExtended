@@ -526,13 +526,13 @@ FPE;	2.16
                 <!-- External MySQL: full .sql dump export (moved here from the Storage tab) -->
                 <div class="control-group" data-bind="visible: isExternalMySQL">
                     <div class="controls">
-                        <span>{{ _("<b>External MySQL Database</b>: Export the full database as") }}
+                        <span>{{ _("<b>External MySQL / MariaDB Database</b>: Export the full database as") }}
                             <a class="btn btn-info btn-mini"
                                href="#"
                                data-bind="attr: {href: getDatabaseDumpExportUrl()}"><i class="icon-download"></i> {{ _("SQL dump (.sql)") }}</a>
                         </span>
                         <div class="help-block" style="margin-top: 5px;">
-                            {{ _("The .sql dump works on the <b>saved</b> connection settings (MySQL only). Save the storage settings first.") }}
+                            {{ _("The .sql dump works on the <b>saved</b> connection settings (MySQL / MariaDB only). Save the storage settings first.") }}
                         </div>
                     </div>
                 </div>
@@ -670,7 +670,7 @@ FPE;	2.16
                          data-bind="visible: !printerStateViewModel.isBusy()">
                         <div class="controls">
                             <div class="row">
-                                {{ _("Import a full <b>.sql</b> dump into the external MySQL database. Works on the <b>saved</b> connection settings.") }}
+                                {{ _("Import a full <b>.sql</b> dump into the external MySQL / MariaDB database. Works on the <b>saved</b> connection settings.") }}
                             </div>
                             <br />
                             <div class="row">
@@ -784,41 +784,34 @@ FPE;	2.16
 
                     <!-- LOCAL DATABASE -->
                     <h5 class="spoolmanager_section">{{ _("Local SQLite3 Database") }} <i class="fa fa-spinner fa-spin"
-                                                                                          data-bind="visible: showLocalBusyIndicator"></i></h5>
+                                                                                          data-bind="visible: showLocalBusyIndicator() || ((databaseBusy() || databaseLoading()) && !pluginSettings.useExternal())"></i></h5>
                     <label class="radio">
                         <input type="radio"
                                name="externalDatabaseGroup"
                                data-bind="checked: pluginSettings.useExternal, checkedValue: false">
-                        {{ _("Use local SqLite3 database") }}
+                        {{ _("Use local SQLite3 database") }}
                     </label>
 
-                    <label class="control-label">{{ _("Database file location") }}</label>
+                    <label class="control-label">{{ _("Database file location") }}{{ help(_("Before a scheme upgrade and before an import, the plugin saves a copy of this file in the same folder, named by scheme version, date and time: spoolmanager-backup-V14-20200812-0924.db")) }}</label>
                     <div class="controls">
-                        <div class="input-append">
-                            <input type="text"
-                                   disabled
-                                   class="input-xlarge text-right"
-                                   data-bind="value: pluginSettings.databaseFileLocation" />
-                        </div>
-                    </div>
-                </div>
-
-                <div class="control-group">
-                    <label class="control-label">{{ _("Database Backupname") }}</label>
-                    <div class="controls">
-                        e.g.<code>spoolmanager-backup-20200812-0924.db</code>
+                        <input type="text"
+                               disabled
+                               class="input-xlarge text-right"
+                               data-bind="value: pluginSettings.databaseFileLocation" />
                     </div>
                 </div>
 
                 <div class="control-group" data-bind="hidden: pluginSettings.useExternal">
                     <div class="controls">
                         <button class="btn btn-info"
-                                title="{{ _('Test Connection') }}"
-                                data-bind="click: testDatabaseConnection"
-                                style="margin-right: 5px">{{ _("Test Connection") }}</button>
+                                data-bind="click: testDatabaseConnection, disable: databaseBusy"
+                                style="margin-right: 5px">
+                            <i class="fas fa-plug"
+                               data-bind="css: {'fa-spin': databaseTestInProgress}"></i> {{ _("Test Connection") }}
+                        </button>
                         <button class="btn btn-danger"
-                                title="{{ _('ReCreate Database') }}"
-                                data-bind="click: function() {deleteDatabaseAction('internal');}"
+                                title="{{ _('Delete all spools in the local database') }}"
+                                data-bind="click: function() {deleteDatabaseAction('internal');}, disable: databaseBusy"
                                 style="margin-right: 5px">
                             <i class="icon-trash"></i>
                         </button>
@@ -831,21 +824,22 @@ FPE;	2.16
                     </div>
                 </div>
 
-                <div class="control-group">
+                <div class="control-group"
+                     data-bind="visible: showInternalSuccessMessage">
                     <div class="controls">
-                        <div class="help-block"
-                             data-bind="visible: showInternalSuccessMessage">
+                        <div class="help-block">
                             <div class="alert">
-                                <font color="green"><b>{{ _("Database connection successful") }}</b></font>
+                                <b style="color: green"
+                                   data-bind="text: databaseSuccessMessage"></b>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="control-group">
+                <div class="control-group"
+                     data-bind="visible: showInternalDatabaseErrorMessage">
                     <div class="controls">
-                        <div class="help-block"
-                             data-bind="visible: showInternalDatabaseErrorMessage">
+                        <div class="help-block">
                             <div class="alert">
                                 <span style="color: red; "><b>
                                     <div data-bind="text: internalDatabaseErrorMessage">
@@ -857,7 +851,7 @@ FPE;	2.16
                 </div>
 
                 <h5 class="spoolmanager_section">{{ _("External Database") }} <i class="fa fa-spinner fa-spin"
-                                                                                 data-bind="visible: showExternalBusyIndicator"></i></h5>
+                                                                                 data-bind="visible: showExternalBusyIndicator() || ((databaseBusy() || databaseLoading()) && pluginSettings.useExternal())"></i></h5>
                 <label class="radio">
                     <input type="radio"
                            name="externalDatabaseGroup"
@@ -875,7 +869,7 @@ FPE;	2.16
                         <select class="input-medium"
                                 data-bind="value: pluginSettings.databaseType">
                             <option value="postgres">PostgreSQL</option>
-                            <option value="mysql">mySQL</option>
+                            <option value="mysql">MySQL / MariaDB</option>
                         </select>
                     </div>
                 </div>
@@ -920,29 +914,37 @@ FPE;	2.16
                      data-bind="visible: pluginSettings.useExternal">
                     <div class="controls">
                         <button class="btn btn-info"
-                                title="{{ _('Test Connection') }}"
-                                data-bind="click: testDatabaseConnection"
-                                style="margin-right: 5px">{{ _("Test Connection") }}</button>
+                                data-bind="click: testDatabaseConnection, disable: databaseBusy"
+                                style="margin-right: 5px">
+                            <i class="fas fa-plug"
+                               data-bind="css: {'fa-spin': databaseTestInProgress}"></i> {{ _("Test Connection") }}
+                        </button>
                         <button class="btn btn-danger"
-                                title="{{ _('ReCreate Database') }}"
-                                data-bind="click: function() {deleteDatabaseAction('external');}"
+                                title="{{ _('Delete all spools in the external database') }}"
+                                data-bind="click: function() {deleteDatabaseAction('external');}, disable: databaseBusy"
                                 style="margin-right: 5px">
                             <i class="icon-trash"></i>
                         </button>
                         <button class="btn btn-primary"
-                                title="{{ _('Copy Spools from Internal DB') }}"
-                                data-bind="enable: showExternalSuccessMessage, click: copySpools"
-                                style="margin-right: 5px">{{ _("Copy Spools from Internal DB") }}</button>
+                                data-bind="click: copySpools, enable: showExternalSuccessMessage() && !copyProblem() && !databaseBusy()"
+                                style="margin-right: 5px">
+                            <i class="fas fa-copy"></i> {{ _("Copy Spools from Internal DB") }}
+                        </button>
+                        <button class="btn btn-primary"
+                                title="{{ _('Download SQL dump') }}"
+                                data-bind="click: downloadDatabaseDumpAction, visible: isExternalMySQL() && isSelectedDatabaseInUse(), disable: databaseBusy"
+                                style="margin-right: 5px">
+                            <i class="icon-download"></i>
+                        </button>
                     </div>
                 </div>
 
-                <!-- MySQL dump export/import moved to the Export/Import tab (external DB view).
-                     Only "Copy Spools from Internal DB" remains here for the external database. -->
+                <!-- A MySQL dump is imported in the Export/Import tab -->
 
-                <div class="control-group">
+                <div class="control-group"
+                     data-bind="visible: showExternalDatabaseErrorMessage">
                     <div class="controls">
-                        <div class="help-block"
-                             data-bind="visible: showExternalDatabaseErrorMessage">
+                        <div class="help-block">
                             <div class="alert">
                                 <span style="color: red;"><b>
                                     <div data-bind="text: externalDatabaseErrorMessage">
@@ -953,14 +955,20 @@ FPE;	2.16
                     </div>
                 </div>
 
-                <div class="control-group">
+                <div class="control-group"
+                     data-bind="visible: showExternalSuccessMessage() && databaseSuccessMessage()">
                     <div class="controls">
-                        <div class="help-block"
-                             data-bind="visible: showExternalSuccessMessage">
+                        <div class="help-block">
                             <div class="alert">
-                                <font color="green"><b>{{ _("Database connection successful") }}</b></font>
+                                <b style="color: green"
+                                   data-bind="text: databaseSuccessMessage"></b>
                             </div>
                         </div>
+                    </div>
+                </div>
+                <div class="control-group" data-bind="visible: copyProblem">
+                    <div class="controls">
+                        <span class="help-block" data-bind="text: copyProblem"></span>
                     </div>
                 </div>
 
@@ -1020,10 +1028,10 @@ FPE;	2.16
                         </div>
                     </div>
                 </div>
-                <div class="control-group">
+                <div class="control-group"
+                     data-bind="visible: schemeUpgradeResultText().length > 0">
                     <div class="controls">
-                        <div class="help-block"
-                             data-bind="visible: schemeUpgradeResultText().length > 0">
+                        <div class="help-block">
                             <div class="alert alert-success">
                                 <font color="green"><b><span data-bind="text: schemeUpgradeResultText"></span></b></font>
                             </div>

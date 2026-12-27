@@ -84,11 +84,21 @@ if the backup fails, the import is aborted.
 | Section | What it does |
 | --- | --- |
 | Local SQLite3 Database | default; shows the database file, and buttons to test, delete and download it |
-| External Database | PostgreSQL or MySQL (experimental): type, host, port, database name, user and password |
+| External Database | PostgreSQL or MySQL / MariaDB (experimental): type, host, port, database name, user and password; buttons to test it, delete its data, copy the local spools into it and, for the MySQL / MariaDB database in use, download an SQL dump. An empty database is enough, saving or copying creates the tables |
 | Database scheme | scheme version and spool count of the local and, when selected, the external database, and the scheme version this plugin needs; offers the scheme upgrade when it is older |
 
+Copying needs a successful **Test Connection** first and an external database without spools
+and templates: the copied ones keep their numbers, which printed QR codes and written tags
+refer to. The button stays off, and the tab says why, while the external database holds
+some, when there is nothing to copy, and when the local database has another scheme version.
+To copy anyway, delete the external spools first; that affects every OctoPrint using the
+database. To add spools to those already there, use **CSV Import** in the
+[Export / Import](#export--import) tab.
+
 With an external database you are responsible for your own backups. A database with an
-older scheme asks for an upgrade here; the upgrade makes its own backup first. While an
+older scheme asks for an upgrade here; the upgrade makes its own backup first. Before a
+scheme upgrade and before an import the local database file is copied in its folder, named
+by scheme version, date and time, like `spoolmanager-backup-V14-20200812-0924.db`. While an
 original SpoolManager database is found, **Migrate database from SpoolManager** appears here.
 
 ## MQTT

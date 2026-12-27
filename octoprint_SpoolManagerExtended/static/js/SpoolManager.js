@@ -69,6 +69,37 @@ window.spmSpoolColorCss = function (color) {
     return singleOrGradient;
 };
 
+/**
+ * Why the local spools cannot be copied into an external database. What is wrong with the
+ * local database comes first: nobody should delete the external spools for a copy that is
+ * not possible anyway.
+ *
+ * @param {Object} numbers - `localSpools`, `localScheme`, `pluginScheme` and
+ *     `externalSpools`; `-` stands for a database without the tables of the plugin.
+ * @returns {string} The reason, empty if they can be copied.
+ */
+function spoolManagerExtendedCopyProblem(numbers) {
+    var localScheme = Number(numbers.localScheme);
+    var pluginScheme = Number(numbers.pluginScheme);
+    if (!(Number(numbers.localSpools) > 0)) {
+        return gettext("There are no local spools or templates to copy.");
+    }
+    if (localScheme < pluginScheme) {
+        return gettext(
+            "The local database has an older scheme than this plugin. Select it, save the settings and upgrade its scheme first."
+        );
+    }
+    if (localScheme > pluginScheme) {
+        return gettext("The local database has a newer scheme than this plugin.");
+    }
+    if (Number(numbers.externalSpools) > 0) {
+        return gettext(
+            "The external database already holds spools or templates, so the local ones cannot be copied into it."
+        );
+    }
+    return "";
+}
+
 $(function () {
     ///////////////////////////////////////////////////////////////////////////////////////////////////////// VIEW MODEL
     /**
@@ -343,8 +374,20 @@ $(function () {
         self.showUpdateSchemeMessage = ko.observable(false);
         self.externalDatabaseErrorMessage = ko.observable("");
         self.internalDatabaseErrorMessage = ko.observable("");
+        self.databaseSuccessMessage = ko.observable("");
         self.showLocalBusyIndicator = ko.observable(false);
         self.showExternalBusyIndicator = ko.observable(false);
+        self.databaseTestInProgress = ko.observable(false);
+        // the database selected in the dialog is tested, emptied or copied to
+        self.databaseBusy = ko.observable(false);
+        self.databaseLoading = ko.observable(false);
+        // Counts up whenever the outcome of the last action on a database is cleared: an
+        // answer to a request sent before that is not about what the dialog shows now.
+        var databaseRevision = 0;
+        // The database settings (as JSON) the numbers of the external database belong to,
+        // and those in use, which are in the dialog when it opens.
+        var externalNumbersOf = ko.observable("");
+        var savedDatabaseSettings = "";
         self.databaseInUse = ko.observable("Internal");
 
         // Migration from a previous "SpoolManager" install (before the rename). Set from
@@ -363,38 +406,71 @@ $(function () {
         self.legacyMigrationInProgress = ko.observable(false);
         self.legacyMigrationResultText = ko.observable("");
 
-        /** Clears the database status messages in the settings. */
-        self.resetDatabaseMessages = function () {
+        /** Clears the outcome of the last action on a database, e.g. of a connection test. */
+        var forgetDatabaseResult = function () {
+            databaseRevision += 1;
             self.showInternalSuccessMessage(false);
             self.showInternalDatabaseErrorMessage(false);
             self.showExternalSuccessMessage(false);
             self.showExternalDatabaseErrorMessage(false);
-            self.showUpdateSchemeMessage(false);
             self.externalDatabaseErrorMessage("");
             self.internalDatabaseErrorMessage("");
+            self.databaseSuccessMessage(gettext("Database connection successful"));
+        };
+
+        /** Clears the database status messages in the settings. */
+        self.resetDatabaseMessages = function () {
+            forgetDatabaseResult();
+            self.showUpdateSchemeMessage(false);
             self.schemeUpgradeResultText("");
             self.legacyMigrationResultText("");
+        };
+
+        /**
+         * Shows what went wrong with a database.
+         *
+         * @param {boolean} isExternal - The external database, else the local one.
+         * @param {string} errorMessage - Text.
+         */
+        var showDatabaseError = function (isExternal, errorMessage) {
+            if (isExternal) {
+                self.showExternalDatabaseErrorMessage(true);
+                self.externalDatabaseErrorMessage(errorMessage);
+            } else {
+                self.showInternalDatabaseErrorMessage(true);
+                self.internalDatabaseErrorMessage(errorMessage);
+            }
         };
 
         /**
          * Shows spool counts, scheme versions and problems of the databases.
          *
          * @param {Object} metaDataResponse - Answer of the database routes.
+         * @param {boolean} [isOutdated] - The dialog describes another external database by
+         *     now: only what does not depend on it is shown.
          */
-        self.handleDatabaseMetaDataResponse = function (metaDataResponse) {
+        self.handleDatabaseMetaDataResponse = function (metaDataResponse, isOutdated) {
             var metadata = metaDataResponse["metadata"];
             console.log(metadata);
 
             if (metadata != null) {
+                self.databaseMetaData.localSchemeVersionFromDatabaseModel(
+                    metadata["localSchemeVersionFromDatabaseModel"]
+                );
+                self.databaseMetaData.localSpoolItemCount(
+                    metadata["localSpoolItemCount"]
+                );
+                self.databaseMetaData.schemeVersionFromPlugin(
+                    metadata["schemeVersionFromPlugin"]
+                );
+                self.databaseMetaData.activeDatabase(metadata["activeDatabase"]);
+                if (isOutdated == true) {
+                    return;
+                }
+
                 var errorMessage = metadata["errorMessage"];
                 if (errorMessage != null && errorMessage.length != 0) {
-                    if (self.pluginSettings.useExternal()) {
-                        self.showExternalDatabaseErrorMessage(true);
-                        self.externalDatabaseErrorMessage(errorMessage);
-                    } else {
-                        self.showInternalDatabaseErrorMessage(true);
-                        self.internalDatabaseErrorMessage(errorMessage);
-                    }
+                    showDatabaseError(self.pluginSettings.useExternal(), errorMessage);
                 }
                 var success = metadata["success"];
                 if (success != null && success == true) {
@@ -413,25 +489,12 @@ $(function () {
                     );
                 }
 
-                self.databaseMetaData.localSchemeVersionFromDatabaseModel(
-                    metadata["localSchemeVersionFromDatabaseModel"]
-                );
-                self.databaseMetaData.localSchemeVersionFromDatabaseModel(
-                    metadata["localSchemeVersionFromDatabaseModel"]
-                );
-                self.databaseMetaData.localSpoolItemCount(
-                    metadata["localSpoolItemCount"]
-                );
                 self.databaseMetaData.externalSchemeVersionFromDatabaseModel(
                     metadata["externalSchemeVersionFromDatabaseModel"]
                 );
                 self.databaseMetaData.externalSpoolItemCount(
                     metadata["externalSpoolItemCount"]
                 );
-                self.databaseMetaData.schemeVersionFromPlugin(
-                    metadata["schemeVersionFromPlugin"]
-                );
-                self.databaseMetaData.activeDatabase(metadata["activeDatabase"]);
 
                 if (
                     self.databaseMetaData.schemeVersionFromPlugin() !=
@@ -460,22 +523,90 @@ $(function () {
             return databaseSettings;
         };
 
-        /** Tests the external database settings from the dialog. */
+        /**
+         * Shows the answer to a request about the database selected in the dialog.
+         *
+         * @param {Object} [responseData] - Answer; none when the request failed.
+         * @param {number} revision - `databaseRevision` when the request was sent.
+         * @param {string} settings - The database settings it was sent for, as JSON.
+         * @returns {boolean} Whether it still is about the database in the dialog.
+         */
+        var showDatabaseAnswer = function (responseData, revision, settings) {
+            var isCurrent = revision == databaseRevision;
+            if (responseData && responseData.metadata) {
+                self.handleDatabaseMetaDataResponse(responseData, !isCurrent);
+                if (isCurrent) {
+                    externalNumbersOf(settings);
+                }
+            } else if (isCurrent) {
+                showDatabaseError(
+                    self.pluginSettings.useExternal(),
+                    gettext("The request failed. See octoprint.log for details.")
+                );
+            }
+            return isCurrent;
+        };
+
+        /** Tests the connection to the database selected in the dialog. */
         self.testDatabaseConnection = function () {
             self.resetDatabaseMessages();
-            self.showLocalBusyIndicator(self.pluginSettings.useExternal() == false);
-            self.showExternalBusyIndicator(
-                self.pluginSettings.databasePassword() == true
-            );
-
+            self.databaseBusy(true);
+            self.databaseTestInProgress(true);
+            var revision = databaseRevision;
             var databaseSettings = self.buildDatabaseSettings();
 
             self.apiClient.testDatabaseConnection(
                 databaseSettings,
                 function (responseData) {
-                    self.handleDatabaseMetaDataResponse(responseData);
-                    self.showLocalBusyIndicator(false);
-                    self.showExternalBusyIndicator(false);
+                    self.databaseBusy(false);
+                    self.databaseTestInProgress(false);
+                    showDatabaseAnswer(
+                        responseData,
+                        revision,
+                        ko.toJSON(databaseSettings)
+                    );
+                }
+            );
+        };
+
+        /**
+         * Ends copying or deleting: shows the outcome and the current numbers of the
+         * selected database. A failure may have changed the database as well.
+         *
+         * @param {boolean} isExternal - The external database, else the local one.
+         * @param {boolean} success - Whether it worked.
+         * @param {string} message - The outcome. After a failure the reason that comes with
+         *     the numbers is shown instead, if there is one.
+         */
+        var finishDatabaseAction = function (isExternal, success, message) {
+            self.spoolItemTableHelper.reloadItems();
+            self.resetDatabaseMessages();
+            var revision = databaseRevision;
+            var databaseSettings = self.buildDatabaseSettings();
+
+            self.apiClient.testDatabaseConnection(
+                databaseSettings,
+                function (responseData) {
+                    self.databaseBusy(false);
+                    var isCurrent = showDatabaseAnswer(
+                        responseData,
+                        revision,
+                        ko.toJSON(databaseSettings)
+                    );
+                    if (success) {
+                        if (isCurrent) {
+                            self.databaseSuccessMessage(message);
+                        }
+                        return;
+                    }
+                    self.showExternalSuccessMessage(false);
+                    self.showInternalSuccessMessage(false);
+                    if (
+                        !self.showExternalDatabaseErrorMessage() &&
+                        !self.showInternalDatabaseErrorMessage()
+                    ) {
+                        showDatabaseError(isExternal, message);
+                    }
                 }
             );
         };
@@ -732,62 +863,139 @@ $(function () {
         };
 
         /**
-         * Deletes a database after asking.
+         * The external database in the dialog, to name it in a question.
          *
-         * @param {string} databaseType - `local` or `external`.
+         * @returns {string} Its name as HTML.
+         */
+        var externalDatabaseName = function () {
+            return (
+                "<b>" +
+                SPOOLMANAGER_DIALOGS.escapeHtml(self.pluginSettings.databaseName()) +
+                "</b>"
+            );
+        };
+
+        /**
+         * Deletes all spools and templates in a database after asking.
+         *
+         * @param {string} databaseType - `internal` or `external`.
          */
         self.deleteDatabaseAction = function (databaseType) {
+            var isExternal = databaseType == "external";
             SPOOLMANAGER_DIALOGS.confirmDanger({
-                title: gettext("Delete all spool data"),
-                message: _.sprintf(
-                    gettext(
-                        "All SpoolManager data in the %(database)s database will be deleted. This cannot be undone."
-                    ),
-                    {database: SPOOLMANAGER_DIALOGS.escapeHtml(databaseType)}
-                ),
-                question: gettext("Do you really want to delete all data?"),
-                cancel: gettext("Keep data"),
-                proceed: gettext("Delete everything")
+                title: gettext("Delete spools"),
+                message: isExternal
+                    ? _.sprintf(
+                          gettext(
+                              "All spools and templates in the external database %(database)s will be deleted, also for every other OctoPrint using it. This cannot be undone."
+                          ),
+                          {database: externalDatabaseName()}
+                      )
+                    : gettext(
+                          "All spools and templates in the local database will be deleted. This cannot be undone."
+                      ),
+                question: gettext("Do you really want to delete them?"),
+                cancel: gettext("Keep spools"),
+                proceed: gettext("Delete spools")
             }).then(function (confirmed) {
                 if (confirmed != true) {
                     return;
                 }
                 var databaseSettings = self.buildDatabaseSettings();
-                databaseSettings.useExternal = databaseType == "external";
+                databaseSettings.useExternal = isExternal;
+                self.resetDatabaseMessages();
+                self.databaseBusy(true);
 
                 self.apiClient.callDeleteDatabase(
                     databaseType,
                     databaseSettings,
                     function (responseData) {
-                        self.handleDatabaseMetaDataResponse(responseData);
-                        self.spoolItemTableHelper.reloadItems();
+                        var metaData = responseData && responseData.metadata;
+                        finishDatabaseAction(
+                            isExternal,
+                            !!metaData,
+                            metaData
+                                ? _.sprintf(
+                                      ngettext(
+                                          "Deleted %(count)s spool.",
+                                          "Deleted %(count)s spools.",
+                                          metaData.deletedSpoolCount
+                                      ),
+                                      {count: metaData.deletedSpoolCount}
+                                  )
+                                : gettext(
+                                      "Deleting failed. See octoprint.log for details."
+                                  )
+                        );
                     }
                 );
             });
         };
 
-        /** Copies all spools from the internal into the external database after asking; replaces its data. */
+        // Why the local spools cannot be copied into the database in the dialog. Spools in
+        // it are a reason without a connection test as well.
+        self.copyProblem = ko.pureComputed(function () {
+            var settings = ko.toJSON(self.buildDatabaseSettings());
+            var externalSpools =
+                externalNumbersOf() == settings
+                    ? Number(self.databaseMetaData.externalSpoolItemCount())
+                    : 0;
+            if (
+                self.pluginSettings.useExternal() != true ||
+                !(self.showExternalSuccessMessage() || externalSpools > 0)
+            ) {
+                return "";
+            }
+            return spoolManagerExtendedCopyProblem({
+                localSpools: self.databaseMetaData.localSpoolItemCount(),
+                localScheme: self.databaseMetaData.localSchemeVersionFromDatabaseModel(),
+                pluginScheme: self.databaseMetaData.schemeVersionFromPlugin(),
+                externalSpools: externalSpools
+            });
+        });
+
+        /** Copies all spools from the internal into the external database after asking. */
         self.copySpools = function () {
-            SPOOLMANAGER_DIALOGS.confirmDanger({
-                title: gettext("Copy data from internal database"),
-                message: gettext(
-                    "All SpoolManager data is copied from the internal database. " +
-                        "This replaces all existing data in the current database."
+            SPOOLMANAGER_DIALOGS.confirm({
+                title: gettext("Copy spools from internal database"),
+                message: _.sprintf(
+                    gettext(
+                        "All spools and templates of the local database are copied into the external database %(database)s. They keep their numbers."
+                    ),
+                    {database: externalDatabaseName()}
                 ),
-                question: gettext("Do you really want to copy and replace?"),
+                question: gettext("Do you want to copy them?"),
                 cancel: gettext("Cancel"),
-                proceed: gettext("Copy and replace")
+                proceed: gettext("Copy spools")
             }).then(function (confirmed) {
                 if (confirmed != true) {
                     return;
                 }
-                var databaseSettings = self.buildDatabaseSettings();
-                self.apiClient.callCopyDatabase(databaseSettings, function () {
-                    self.spoolItemTableHelper.reloadItems();
-                    self.apiClient.loadDatabaseMetaData(function (responseData) {
-                        self.handleDatabaseMetaDataResponse(responseData);
-                    });
-                });
+                self.resetDatabaseMessages();
+                self.databaseBusy(true);
+                self.apiClient.callCopyDatabase(
+                    self.buildDatabaseSettings(),
+                    function (responseData) {
+                        var copyResult = (responseData && responseData.metadata) || {};
+                        var success = copyResult.success == true;
+                        finishDatabaseAction(
+                            true,
+                            success,
+                            success
+                                ? _.sprintf(
+                                      ngettext(
+                                          "Copied %(count)s spool.",
+                                          "Copied %(count)s spools.",
+                                          copyResult.copySpoolCount
+                                      ),
+                                      {count: copyResult.copySpoolCount}
+                                  )
+                                : gettext(
+                                      "Copying failed. See octoprint.log for details."
+                                  )
+                        );
+                    }
+                );
             });
         };
 
@@ -889,6 +1097,52 @@ $(function () {
                     link.click();
                     document.body.removeChild(link);
                     URL.revokeObjectURL(link.href);
+                });
+        };
+
+        /**
+         * Downloads a dump of the external MySQL / MariaDB database in use.
+         *
+         * @returns {Promise} Settled like that of downloadBackupFile.
+         */
+        var downloadDatabaseDump = function () {
+            var now = new Date();
+            /**
+             * Pad a number below ten with a leading zero.
+             *
+             * @param {number} value - Number to pad.
+             * @returns {string} Two-digit number.
+             */
+            var pad = function (value) {
+                return (value < 10 ? "0" : "") + value;
+            };
+            var dumpFileName =
+                "SpoolManager-mysql-backup-" +
+                now.getFullYear() +
+                pad(now.getMonth() + 1) +
+                pad(now.getDate()) +
+                "-" +
+                pad(now.getHours()) +
+                pad(now.getMinutes()) +
+                ".sql";
+            return self.downloadBackupFile(
+                self.apiClient.getDatabaseDumpExportUrl(),
+                dumpFileName
+            );
+        };
+
+        /** Downloads a dump of the external database, or shows why that failed. */
+        self.downloadDatabaseDumpAction = function () {
+            self.showExternalDatabaseErrorMessage(false);
+            // The test still counts for copying, only its message goes.
+            self.databaseSuccessMessage("");
+            self.databaseBusy(true);
+            downloadDatabaseDump()
+                .catch(function (error) {
+                    showDatabaseError(true, error.message);
+                })
+                .then(function () {
+                    self.databaseBusy(false);
                 });
         };
 
@@ -1012,6 +1266,21 @@ $(function () {
             self.schemeUpgradeInProgress(true);
 
             /**
+             * Show the numbers that come with the result, but not the message of a
+             * connection test: nobody tested it.
+             *
+             * @param {Object} [responseData] - Server response.
+             */
+            var showNumbers = function (responseData) {
+                if (responseData == null || responseData["metadata"] == null) {
+                    return;
+                }
+                self.handleDatabaseMetaDataResponse(responseData);
+                self.showExternalSuccessMessage(false);
+                self.showInternalSuccessMessage(false);
+            };
+
+            /**
              * Show the result of the schema upgrade.
              *
              * @param {Object} responseData - Server response.
@@ -1028,9 +1297,7 @@ $(function () {
                             {version: result["toVersion"]}
                         )
                     );
-                    if (responseData["metadata"] != null) {
-                        self.handleDatabaseMetaDataResponse(responseData);
-                    }
+                    showNumbers(responseData);
                     // a full reload makes sure all cached viewmodels (sidebar, dialogs) pick up the repaired database
                     SPOOLMANAGER_DIALOGS.confirm({
                         title: gettext("Database scheme upgraded"),
@@ -1063,9 +1330,7 @@ $(function () {
                     self.showExternalDatabaseErrorMessage(true);
                     self.externalDatabaseErrorMessage(errorMessage);
                 }
-                if (responseData != null && responseData["metadata"] != null) {
-                    self.handleDatabaseMetaDataResponse(responseData);
-                }
+                showNumbers(responseData);
             };
 
             // shared helper (self.downloadBackupFile): downloads a URL, rejects on empty/failed download
@@ -1117,26 +1382,7 @@ $(function () {
             }
 
             // external: download the backup dump; the migration only starts after a successful download
-            var now = new Date();
-            /**
-             * Pad a number below ten with a leading zero.
-             *
-             * @param {number} value - Number to pad.
-             * @returns {string} Two-digit number.
-             */
-            var pad = function (value) {
-                return (value < 10 ? "0" : "") + value;
-            };
-            var dumpFileName =
-                "SpoolManager-mysql-backup-" +
-                now.getFullYear() +
-                pad(now.getMonth() + 1) +
-                pad(now.getDate()) +
-                "-" +
-                pad(now.getHours()) +
-                pad(now.getMinutes()) +
-                ".sql";
-            downloadBackupFile(self.apiClient.getDatabaseDumpExportUrl(), dumpFileName)
+            downloadDatabaseDump()
                 .then(function () {
                     // backup is on disk, run the migration
                     self.apiClient.callUpgradeDatabaseScheme(
@@ -1855,18 +2101,16 @@ $(function () {
         /** Reloads the database status of the Storage tab. */
         self.reloadStorageMetaData = function () {
             self.resetDatabaseMessages();
-
-            self.showLocalBusyIndicator(self.pluginSettings.useExternal() == false);
-            self.showExternalBusyIndicator(
-                self.pluginSettings.databasePassword() == true
-            );
+            self.databaseLoading(true);
+            var revision = databaseRevision;
 
             self.apiClient.loadDatabaseMetaData(function (responseData) {
-                self.handleDatabaseMetaDataResponse(responseData);
-                self.showExternalSuccessMessage(false);
-                self.showInternalSuccessMessage(false);
-                self.showLocalBusyIndicator(false);
-                self.showExternalBusyIndicator(false);
+                self.databaseLoading(false);
+                if (showDatabaseAnswer(responseData, revision, savedDatabaseSettings)) {
+                    // nobody asked for a connection test
+                    self.showExternalSuccessMessage(false);
+                    self.showInternalSuccessMessage(false);
+                }
             });
         };
 
@@ -3829,6 +4073,11 @@ $(function () {
             // assign current pluginSettings
             self.pluginSettings = self.settingsViewModel.settings.plugins[PLUGIN_ID];
 
+            // a connection test only counts for the settings it was made with
+            ko.computed(function () {
+                return ko.toJSON(self.buildDatabaseSettings());
+            }).subscribe(forgetDatabaseResult);
+
             // Lazy table loading (issue mdziekon#5): defer the first table fetch until the
             // SpoolManager tab is shown. Must be set before loadSettingsFromBrowserStore(),
             // because restoring the page size already triggers a table load.
@@ -3912,6 +4161,7 @@ $(function () {
 
         /** Refreshes the MQTT, SpoolmanDB, TigerTag, storage and U1 status of the settings. */
         self.onSettingsShown = function () {
+            savedDatabaseSettings = ko.toJSON(self.buildDatabaseSettings());
             // Also asks for the plugin availability flags.
             self.mqtt.refresh();
             self.refreshSpoolmanDbStatus();
