@@ -3,7 +3,6 @@ RFID/NFC tags, QR codes and the legacy migration.
 """
 
 import base64
-import datetime
 import json
 import os
 import re
@@ -32,6 +31,7 @@ from octoprint_SpoolManagerExtended.common import (
     FilamentTagParsers,
     FilamentTagReader,
     FilamentTagToSpool,
+    FileNames,
     OctoScaleFirmware,
     OctoScaleUrl,
     OctoScaleWeight,
@@ -106,6 +106,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         backupFilePath,
         successMessages,
         errorCollection,
+        importMode=None,
+        importedCount=0,
     ):
 
         self._sendDataToClient(
@@ -116,6 +118,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 backupFilePath=backupFilePath,
                 successMessages=successMessages,
                 errorCollection=errorCollection,
+                importMode=importMode,
+                importedCount=importedCount,
             )
         )
 
@@ -883,9 +887,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         return Response(
             CSVExportImporter.transform2CSV(allSpoolModels),
             mimetype="text/csv",
-            headers={
-                "Content-Disposition": "attachment; filename=SpoolManager-SAMPLE.csv"
-            },
+            headers=FileNames.attachment(FileNames.PLUGIN_NAME + "-spools-example.csv"),
         )
 
     ###################################################################   ALLOWED TO PRINT
@@ -3762,56 +3764,50 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         """Import spools from an uploaded CSV file."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
+        refused = self._refusedWhilePrinting()
+        if refused is not None:
+            return refused
 
-        input_name = "file"
-        input_upload_path = (
-            input_name
-            + "."
-            + self._settings.global_get(["server", "uploads", "pathSuffix"])
-        )
-
-        if input_upload_path in flask.request.values:
-            # Which database the import runs against - the worker thread addresses it
-            # explicitly and never switches the active settings (see
-            # _processCSVUploadAsync).
-            importUseExternal = flask.request.form["externalDatabaseGroup"] == "true"
-
-            importMode = flask.request.form["importCSVMode"]
-            # file was uploaded
-            sourceLocation = flask.request.values[input_upload_path]
-
-            # because we process in separate thread we need to create our own temp file,
-            # the uploaded temp file will be deleted after this request-call
-            archive = tempfile.NamedTemporaryFile(delete=False)
-            archive.close()
-            shutil.copy(sourceLocation, archive.name)
-            sourceLocation = archive.name
-
-            thread = threading.Thread(
-                target=self._processCSVUploadAsync,
-                args=(
-                    sourceLocation,
-                    importMode,
-                    importUseExternal,
-                    self._databaseManager,
-                    self._sendCSVUploadStatusToClient,
-                    self._logger,
-                ),
-            )
-            thread.daemon = True
-            thread.start()
-
-            # targetLocation =
-            #     self._cameraManager.buildSnapshotFilenameLocation(snapshotFilename,
-            #     False)
-            # os.rename(sourceLocation, targetLocation)
-            pass
-        else:
+        databaseSettings = self._databaseManager.getDatabaseSettings()
+        if databaseSettings.useExternal and not self._isExternalMySQLConfigured():
             return flask.make_response(
-                "Invalid request, neither a file nor a path of a file to restore "
-                "provided",
+                "Import into an external database is only available for MySQL / MariaDB, "
+                "there is no backup of others.",
                 400,
             )
+
+        sourceLocation = self._uploadedFile()
+        if sourceLocation is None:
+            return flask.make_response("Invalid request, no CSV file provided", 400)
+
+        importMode = flask.request.form.get("importCSVMode")
+        if importMode not in (
+            SettingsKeys.KEY_IMPORTCSV_MODE_REPLACE,
+            SettingsKeys.KEY_IMPORTCSV_MODE_APPEND,
+        ):
+            return flask.make_response("Invalid import mode", 400)
+
+        # because we process in separate thread we need to create our own temp file,
+        # the uploaded temp file will be deleted after this request-call
+        archive = tempfile.NamedTemporaryFile(delete=False)
+        archive.close()
+        shutil.copy(sourceLocation, archive.name)
+
+        thread = threading.Thread(
+            target=self._processCSVUploadAsync,
+            args=(
+                archive.name,
+                importMode,
+                # The database in use, which the backup was made of. The dialog may show
+                # another one that is not saved yet.
+                self._databaseManager.getDatabaseSettings().useExternal,
+                self._databaseManager,
+                self._sendCSVUploadStatusToClient,
+                self._logger,
+            ),
+        )
+        thread.daemon = True
+        thread.start()
 
         return flask.jsonify(started=True)
 
@@ -3833,9 +3829,6 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         # database explicitly instead.
         importDatabaseSettings = databaseManager.getDatabaseSettings()
         importDatabaseSettings.useExternal = importUseExternal
-        importsIntoActiveDatabase = databaseManager.isActiveDatabase(
-            importDatabaseSettings
-        )
 
         # - parsing
         # - backup
@@ -3851,72 +3844,103 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         )
 
         if len(errorCollection) != 0:
-            successMessage = "Some error(s) occurs during parsing! No spools imported!"
-            # importStatus, currenLineNumber, backupFilePath,  successMessages,
-            # errorCollection
             sendCSVUploadStatusToClient(
-                "finished", "", "", successMessage, errorCollection
+                "finished", "", "", "No spools were imported.", errorCollection
             )
             return
 
-        importModeText = "append"
+        replaces = SettingsKeys.KEY_IMPORTCSV_MODE_REPLACE == importCSVMode
         backupDatabaseFilePath = None
         if len(resultOfSpools) > 0:
-            # we could import some jobs
             try:
-                # - backup
-                backupDatabaseFilePath = databaseManager.backupDatabaseFile(
-                    importDatabaseSettings
-                )
-
-                # - import mode append/replace
-                if SettingsKeys.KEY_IMPORTCSV_MODE_REPLACE == importCSVMode:
-                    # delete old database and init a clean database
-                    databaseManager.reCreateDatabase(importDatabaseSettings)
-                    # The selection holds ids of the active database - replacing another
-                    # database leaves them as valid as they were.
-                    if importsIntoActiveDatabase:
-                        self._resetSelectedSpools()
-
-                    importModeText = "fully replaced"
-
-                for spool in resultOfSpools:
-                    remainingWeight = Transformer.calculateRemainingWeight(
-                        spool.usedWeight, spool.totalWeight
-                    )
-                    if remainingWeight is not None:
-                        spool.remainingWeight = remainingWeight
-
-                    spool.isActive = True
-
-                # - insert all spools, in one transaction: a failed spool used to be
-                #   skipped without a word, as saveSpool()'s result went unchecked
-                databaseManager.insertSpools(
-                    resultOfSpools, importDatabaseSettings, updateParsingStatus
-                )
+                with databaseManager.exclusiveImport() as isFree:
+                    if isFree:
+                        backupDatabaseFilePath = self._importParsedSpools(
+                            resultOfSpools,
+                            importDatabaseSettings,
+                            replaces,
+                            databaseManager,
+                            updateParsingStatus,
+                            errorCollection,
+                        )
+                    else:
+                        errorCollection.append(ErrorMessages.IMPORT_RUNNING)
             except Exception:
                 logger.exception("CSV import failed")
                 errorCollection.append(ErrorMessages.userFacingError("import the spools"))
         else:
-            errorCollection.append("Nothing to import!")
+            errorCollection.append("The file holds no spools.")
 
-        successMessage = ""
-        if len(errorCollection) == 0:
+        if len(errorCollection) != 0:
+            successMessage = "No spools were imported."
+        elif replaces:
             successMessage = (
-                "All data is successful "
-                + importModeText
-                + " with "
+                "The spools were replaced by "
                 + str(len(resultOfSpools))
-                + " spools."
+                + " spool(s) of the file."
             )
         else:
-            successMessage = (
-                "Some error(s) occurs! Maybe you need to manually rollback the database!"
-            )
+            successMessage = str(len(resultOfSpools)) + " spool(s) were added."
         logger.info(successMessage)
         sendCSVUploadStatusToClient(
-            "finished", "", backupDatabaseFilePath, successMessage, errorCollection
+            "finished",
+            "",
+            backupDatabaseFilePath,
+            successMessage,
+            errorCollection,
+            importMode=importCSVMode,
+            importedCount=0 if errorCollection else len(resultOfSpools),
         )
+
+    def _importParsedSpools(
+        self,
+        spools,
+        databaseSettings,
+        replaces,
+        databaseManager,
+        updateParsingStatus,
+        errorCollection,
+    ):
+        """Back up a database and add spools to it, or replace its spools by them.
+
+        Returns:
+            The path of the backup, None without one: an external database, or a refused
+            import, whose reason is in ``errorCollection``.
+        """
+        isActiveDatabase = databaseManager.isActiveDatabase(databaseSettings)
+        schemeVersion = databaseManager.readSchemeVersion(databaseSettings)
+        if schemeVersion is not None and schemeVersion < CURRENT_DATABASE_SCHEME_VERSION:
+            errorCollection.append(
+                ErrorMessages.outdatedSchemeError(
+                    "import the spools",
+                    "external" if databaseSettings.useExternal else "internal",
+                    schemeVersion,
+                    CURRENT_DATABASE_SCHEME_VERSION,
+                    isActiveDatabase,
+                )
+            )
+            return None
+
+        backupFilePath = databaseManager.backupDatabaseFile(databaseSettings)
+
+        for spool in spools:
+            remainingWeight = Transformer.calculateRemainingWeight(
+                spool.usedWeight, spool.totalWeight
+            )
+            if remainingWeight is not None:
+                spool.remainingWeight = remainingWeight
+            if spool.isActive is None:
+                spool.isActive = True
+
+        # all spools in one transaction, with a replace the deletion as well
+        databaseManager.insertSpools(
+            spools, databaseSettings, updateParsingStatus, replace=replaces
+        )
+        # The selection holds ids of the active database - replacing another
+        # database leaves them as valid as they were.
+        if replaces and isActiveDatabase:
+            self._resetSelectedSpools()
+        return backupFilePath
 
     def _buildDatabaseSettingsFromJson(self, jsonData):
 
@@ -3962,7 +3986,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         return send_file(
             BytesIO(snapshot),
             mimetype="application/octet-stream",
-            download_name="spoolmanager.db",
+            download_name=FileNames.exportFileName("database", "db"),
             as_attachment=True,
         )
 
@@ -3992,7 +4016,11 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/downloadDatabaseBackup", methods=["GET"])
     @no_firstrun_access
     def downloadDatabaseBackup(self):
-        """Download a database backup file."""
+        """Download a database backup file.
+
+        The optional query parameter ``purpose`` (``import`` or ``upgrade``) goes into the
+        name of the download.
+        """
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         backupFileName = flask.request.args.get("fileName")
@@ -4011,7 +4039,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         return send_file(
             backupFilePath,
             mimetype="application/octet-stream",
-            download_name=backupFileName,
+            download_name=FileNames.backupDownloadName(
+                backupFileName, flask.request.args.get("purpose")
+            ),
             as_attachment=True,
         )
 
@@ -4033,14 +4063,15 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         """Back up the database before an import."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
+        refused = self._refusedWhilePrinting()
+        if refused is not None:
+            return refused
         databaseSettings = self._databaseManager.getDatabaseSettings()
         if databaseSettings is None:
             return flask.make_response("No database settings available.", 400)
 
         useExternal = databaseSettings.useExternal
         baseFolder = databaseSettings.baseFolder
-        now = datetime.datetime.now()
-        currentDate = now.strftime("%Y%m%d-%H%M%S")
 
         # The mandatory backup (.db / .sql) must be created and downloaded, otherwise the
         # import is aborted. The optional .csv is best-effort: if its creation OR its
@@ -4075,8 +4106,12 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                         "Database dump backup failed: " + str(dumpResult["errorMessage"]),
                         400,
                     )
-                sqlFileName = "SpoolManager-backup-external-" + currentDate + ".sql"
-                with open(os.path.join(baseFolder, sqlFileName), "w") as sqlFile:
+                sqlFileName = FileNames.unusedFileName(
+                    baseFolder, FileNames.exportFileName("backup-before-import", "sql")
+                )
+                with open(
+                    os.path.join(baseFolder, sqlFileName), "w", encoding="utf-8"
+                ) as sqlFile:
                     sqlFile.write(dumpResult["dump"])
                 mandatoryBackupFile = sqlFileName
 
@@ -4088,11 +4123,12 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             # expected best-effort miss.
             try:
                 allSpoolModels = list(self._databaseManager.loadAllSpoolsByQuery(None))
-                instanceName = "external" if useExternal else "internal"
-                csvFileName = (
-                    "SpoolManager-backup-" + instanceName + "-" + currentDate + ".csv"
+                csvFileName = FileNames.unusedFileName(
+                    baseFolder, FileNames.exportFileName("backup-before-import", "csv")
                 )
-                with open(os.path.join(baseFolder, csvFileName), "w") as csvFile:
+                with open(
+                    os.path.join(baseFolder, csvFileName), "w", encoding="utf-8"
+                ) as csvFile:
                     for csvline in CSVExportImporter.transform2CSV(allSpoolModels):
                         csvFile.write(csvline)
                 optionalBackupFiles.append(csvFileName)
@@ -4132,7 +4168,11 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/exportDatabaseDump", methods=["GET"])
     @no_firstrun_access
     def exportDatabaseDump(self):
-        """Download a dump of the external MySQL database."""
+        """Download a dump of the external MySQL database.
+
+        With the query parameter ``purpose=upgrade`` it is named as the backup before a
+        scheme upgrade.
+        """
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
 
@@ -4149,14 +4189,19 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 "Database dump export failed: " + str(exportResult["errorMessage"]), 400
             )
 
-        now = datetime.datetime.now()
-        currentDate = now.strftime("%Y%m%d-%H%M")
-        fileName = "SpoolManager-mysql-" + currentDate + ".sql"
+        content = "sql-dump"
+        if flask.request.args.get("purpose") == "upgrade":
+            schemeVersion = re.search(
+                r"^-- schemeVersion: (\d+)$", exportResult["dump"], re.MULTILINE
+            )
+            content = "backup-before-upgrade" + (
+                "-V" + schemeVersion.group(1) if schemeVersion else ""
+            )
 
         return Response(
             exportResult["dump"],
             mimetype="application/sql",
-            headers={"Content-Disposition": "attachment; filename=" + fileName},
+            headers=FileNames.attachment(FileNames.exportFileName(content, "sql")),
         )
 
     @octoprint.plugin.BlueprintPlugin.route("/importDatabaseDump", methods=["POST"])
@@ -4165,6 +4210,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         """Import a dump into the external MySQL database."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
+        refused = self._refusedWhilePrinting()
+        if refused is not None:
+            return refused
 
         if not self._isExternalMySQLConfigured():
             return flask.make_response(
@@ -4173,13 +4221,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 400,
             )
 
-        input_name = "file"
-        input_upload_path = (
-            input_name
-            + "."
-            + self._settings.global_get(["server", "uploads", "pathSuffix"])
-        )
-        if input_upload_path not in flask.request.values:
+        sourceLocation = self._uploadedFile()
+        if sourceLocation is None:
             return flask.make_response("Invalid request, no dump file provided", 400)
 
         importMode = flask.request.form.get("importMode")
@@ -4189,9 +4232,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         ):
             return flask.make_response("Invalid import mode", 400)
 
-        sourceLocation = flask.request.values[input_upload_path]
         try:
-            with open(sourceLocation, encoding="utf-8") as dumpFile:
+            with open(sourceLocation, encoding="utf-8-sig", newline="\n") as dumpFile:
                 dumpText = dumpFile.read()
         except UnicodeDecodeError:
             return flask.make_response("Dump file is not UTF-8 encoded", 400)
@@ -4228,6 +4270,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         """Replace the local SQLite database with an uploaded file."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
+        refused = self._refusedWhilePrinting()
+        if refused is not None:
+            return refused
 
         databaseSettings = self._databaseManager.getDatabaseSettings()
         if databaseSettings is None or databaseSettings.useExternal:
@@ -4235,13 +4280,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 "A .db restore is only available for the local SQLite database.", 400
             )
 
-        input_name = "file"
-        input_upload_path = (
-            input_name
-            + "."
-            + self._settings.global_get(["server", "uploads", "pathSuffix"])
-        )
-        if input_upload_path not in flask.request.values:
+        sourceLocation = self._uploadedFile()
+        if sourceLocation is None:
             return flask.make_response("Invalid request, no .db file provided", 400)
 
         importMode = flask.request.form.get("importMode")
@@ -4250,8 +4290,6 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             SettingsKeys.KEY_IMPORTCSV_MODE_APPEND,
         ):
             return flask.make_response("Invalid import mode", 400)
-
-        sourceLocation = flask.request.values[input_upload_path]
 
         restoreResult = self._databaseManager.restoreFromSQLiteFile(
             sourceLocation, importMode
@@ -4561,6 +4599,33 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         # })
         return flask.jsonify()
 
+    ################################################   WHAT ALL IMPORTS HAVE IN COMMON
+    def _refusedWhilePrinting(self):
+        # The answer to an import that must not run now, else None: a print books its
+        # usage on the selected spool, which an import may replace.
+        printer = self._printer
+        if (
+            printer.is_printing()
+            or printer.is_paused()
+            or printer.is_pausing()
+            or printer.is_resuming()
+            or printer.is_cancelling()
+            or printer.is_finishing()
+        ):
+            return flask.make_response(
+                "Import is not possible while the printer is printing or paused.", 409
+            )
+        return None
+
+    def _uploadedFile(self):
+        # Path of the temp file OctoPrint stored the upload "file" in, or None.
+        # OctoPrint keeps uploads in the temp folder of the system; a path anywhere else
+        # did not come from it.
+        pathSuffix = self._settings.global_get(["server", "uploads", "pathSuffix"])
+        path = os.path.realpath(flask.request.values.get("file." + pathSuffix) or "")
+        folder = os.path.realpath(tempfile.gettempdir())
+        return path if path.startswith(folder + os.sep) else None
+
     #############################################################   EXPORT DATABASE as CSV
     @octoprint.plugin.BlueprintPlugin.route(
         "/exportSpools/<string:exportType>", methods=["GET"]
@@ -4574,10 +4639,12 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         """
 
         if exportType == "CSV":
+            # the database in use, unless "instance" names the other one
             exportDatabaseSettings = self._databaseManager.getDatabaseSettings()
-            exportDatabaseSettings.useExternal = (
-                flask.request.values["instance"] == "external"
-            )
+            if "instance" in flask.request.values:
+                exportDatabaseSettings.useExternal = (
+                    flask.request.values["instance"] == "external"
+                )
 
             # Read over a connection of its own. The export used to switch the active
             # settings to the exported database, sending every other request there in the
@@ -4614,10 +4681,6 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                     message = ErrorMessages.userFacingError("export the spools")
                 return flask.make_response(message, 500)
 
-            now = datetime.datetime.now()
-            currentDate = now.strftime("%Y%m%d-%H%M")
-            fileName = "SpoolManager-" + currentDate + ".csv"
-
             csv = []
             for csvline in CSVExportImporter.transform2CSV(allSpoolModels):
                 csv.append(csvline)
@@ -4625,7 +4688,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             return Response(
                 csv,
                 mimetype="text/csv",
-                headers={"Content-Disposition": "attachment; filename=" + fileName},
+                headers=FileNames.attachment(FileNames.exportFileName("spools", "csv")),
             )
 
         else:
@@ -4637,16 +4700,12 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                         allSpoolLegacyList
                     )
 
-                    now = datetime.datetime.now()
-                    currentDate = now.strftime("%Y%m%d-%H%M")
-                    fileName = "FilamentManager-" + currentDate + ".csv"
-
                     return Response(
                         CSVExportImporter.transform2CSV(allSpoolModelList),
                         mimetype="text/csv",
-                        headers={
-                            "Content-Disposition": "attachment; filename=" + fileName
-                        },
+                        headers=FileNames.attachment(
+                            FileNames.exportFileName("filament-manager-spools", "csv")
+                        ),
                     )
 
                 pass
@@ -4688,33 +4747,28 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             databaseSettings, instanceName
         )
 
-        now = datetime.datetime.now()
-        currentDate = now.strftime("%Y%m%d-%H%M")
-        baseName = "SpoolManager-Inventory-" + currentDate
-
         if reportFormat == "csv":
             payload = InventoryReport.build_inventory_report_csv(
                 allSpoolModels, dbContextInfo
             )
             mimetype = "text/csv"
-            fileName = baseName + ".csv"
         elif reportFormat == "xlsx":
             payload = InventoryReport.build_inventory_report_xlsx(
                 allSpoolModels, dbContextInfo
             ).getvalue()
             mimetype = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            fileName = baseName + ".xlsx"
         else:
             payload = InventoryReport.build_inventory_report_pdf(
                 allSpoolModels, dbContextInfo
             ).getvalue()
             mimetype = "application/pdf"
-            fileName = baseName + ".pdf"
 
         return Response(
             payload,
             mimetype=mimetype,
-            headers={"Content-Disposition": "attachment; filename=" + fileName},
+            headers=FileNames.attachment(
+                FileNames.exportFileName("inventory", reportFormat)
+            ),
         )
 
     ####################################################################   LOAD ALL SPOOLS

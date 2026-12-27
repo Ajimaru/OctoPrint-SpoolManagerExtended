@@ -40,7 +40,6 @@ class SettingsKeys:
     SETTINGS_KEY_QR_CODE_LABEL_HEIGHT_MM = "qrCodeLabelHeightMM"
 
     ## Export / Import
-    SETTINGS_KEY_IMPORT_CSV_MODE = "importCSVMode"
     KEY_IMPORTCSV_MODE_REPLACE = "replace"
     KEY_IMPORTCSV_MODE_APPEND = "append"
 

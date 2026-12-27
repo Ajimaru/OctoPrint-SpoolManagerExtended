@@ -100,3 +100,25 @@
 .spoolmanager_section:first-child {
     margin-top: 0;
 }
+
+/* An import in the tab Export / Import: its heading, the file row and the result. */
+.spoolmanager_transfer .spoolmanager_section {
+    margin-top: 18px;
+}
+
+.spoolmanager_transfer_file {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 10px 0;
+}
+
+/* The columns of a CSV file in the tab Export / Import. */
+.spoolmanager_csv_columns {
+    columns: 2;
+}
+
+.spoolmanager_csv_columns li {
+    break-inside: avoid;
+}

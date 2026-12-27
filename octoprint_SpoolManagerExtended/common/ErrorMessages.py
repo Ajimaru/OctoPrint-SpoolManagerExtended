@@ -95,6 +95,9 @@ _DATABASE_RADIO_LABELS = {
 }
 
 
+IMPORT_RUNNING = "Another import is still running."
+
+
 def outdatedSchemeError(
     action, databaseKind, databaseVersion, pluginVersion, isDatabaseInUse
 ):

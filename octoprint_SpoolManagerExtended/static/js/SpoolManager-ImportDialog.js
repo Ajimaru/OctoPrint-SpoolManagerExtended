@@ -86,6 +86,24 @@ function SpoolManagerExtendedImportDialog() {
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// UPDATE TEXT
     /**
+     * Tells what the import did.
+     *
+     * @param {Object} importData - Last status of the server.
+     * @returns {string} Result.
+     */
+    this.resultText = function (importData) {
+        if (importData.errorCollection.length > 0) {
+            return gettext("No spools were imported.");
+        }
+        return _.sprintf(
+            importData.importMode == "replace"
+                ? gettext("The spools were replaced by %(count)s spool(s) of the file.")
+                : gettext("%(count)s spool(s) were added."),
+            {count: importData.importedCount}
+        );
+    };
+
+    /**
      * Shows a status update pushed by the server (`csvImportStatus`).
      *
      * @param {Object} importData - Status, line number, backup paths and messages.
@@ -95,12 +113,16 @@ function SpoolManagerExtendedImportDialog() {
             return;
         }
 
-        self.importStatus(importData.importStatus);
+        self.importStatus(
+            importData.importStatus == "finished"
+                ? gettext("finished")
+                : gettext("running")
+        );
         switch (importData.importStatus) {
             case "running": {
                 self.currentLineNumber(importData.currenLineNumber);
                 self.successMessages(importData.successMessages);
-                const errorMessage = importData.errorCollection.join(" <br> ");
+                const errorMessage = importData.errorCollection.join("\n");
                 self.errorMessages(errorMessage);
                 self.importInProgress(true);
                 break;
@@ -110,8 +132,9 @@ function SpoolManagerExtendedImportDialog() {
                 self.importInProgress(false);
                 self.backupFilePath(importData.backupFilePath);
                 self.backupSnapshotFilePath(importData.backupSnapshotFilePath);
-                self.successMessages(importData.successMessages);
-                const errorMessage = importData.errorCollection.join(" <br> ");
+                self.currentLineNumber("");
+                self.successMessages(self.resultText(importData));
+                const errorMessage = importData.errorCollection.join("\n");
                 self.errorMessages(errorMessage);
 
                 self.shouldTableReload = true;

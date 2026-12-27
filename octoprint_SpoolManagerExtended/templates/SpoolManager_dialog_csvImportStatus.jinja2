@@ -15,14 +15,16 @@
         <div data-bind="visible:csvImportDialog.currentLineNumber">{{ _("Parsing/Importing line:") }} <b data-bind="text: csvImportDialog.currentLineNumber"></b></div>
         <br />
         <div data-bind="visible:csvImportDialog.successMessages">
-            <b data-bind="html: csvImportDialog.successMessages"></b>
+            <b data-bind="text: csvImportDialog.successMessages"></b>
         </div>
         <br />
         <div data-bind="visible:csvImportDialog.errorMessages">
-            <b style="color:red" data-bind="html: csvImportDialog.errorMessages"></b>
+            <b style="color:red;
+                      white-space: pre-line"
+               data-bind="text: csvImportDialog.errorMessages"></b>
         </div>
         <br />
-        <div data-bind="visible:csvImportDialog.backupFilePath">{{ _("Backup Database:") }} <b data-bind="html: csvImportDialog.backupFilePath"></b></div>
+        <div data-bind="visible:csvImportDialog.backupFilePath">{{ _("Backup Database:") }} <b data-bind="text: csvImportDialog.backupFilePath"></b></div>
     </div>
     <div class="modal-footer">
         <button type="button"

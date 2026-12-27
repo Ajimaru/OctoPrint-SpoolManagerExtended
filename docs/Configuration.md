@@ -67,15 +67,55 @@ All are on by default.
 
 ![Export and import tab of the plugin settings](../assets/img/settings-export-import.png)
 
-- **Export** downloads all spools as a CSV file, or the local SQLite database as a `.db` file.
-- **CSV Import** appends to or replaces the database in use. The delimiter is a comma, a
-  header row is required, the column order doesn't matter and only `Spool Name` is
-  mandatory. The **sample csv** link lists every column.
-- **Database File Restore (.db)** replaces the local database with a `.db` file or appends
-  its spools.
+The tab works on the **database in use**, named at its top. Another one selected in the
+Storage tab counts once the settings are saved. The tab is built the same way in Spool
+Manager Extended, Print Job History Extended and Maintenance Manager Pro Plus.
 
-A safety backup of the current database is created and downloaded **before** every import;
-if the backup fails, the import is aborted.
+| Export | Content |
+| --- | --- |
+| CSV file | all spools and templates, for a spreadsheet or for the CSV import |
+| Database file (.db) | a complete copy of the local database |
+| SQL dump (.sql) | a complete copy of the plugin's tables in the external MySQL / MariaDB database |
+| Legacy: Filament Manager | the spools of the Filament Manager plugin as a CSV file, while that plugin is installed |
+
+| Import | Takes the spools from |
+| --- | --- |
+| CSV Import | a CSV file; they always get new numbers |
+| Database File Restore (.db) | a copy of the local database, also one of an older version |
+| SQL Dump Import (.sql) | an SQL dump of this plugin with the same database scheme version |
+
+- **Append** keeps all spools and adds those of the file. **Replace** deletes all spools and
+  templates first, after a question that names their number. In an external database that
+  affects every OctoPrint using it. A replaced `.db` file or SQL dump keeps the spool numbers,
+  which printed QR codes and written tags refer to; appended spools get new ones.
+- Before every import, a backup of the database in use is created and downloaded. If that
+  fails, nothing is imported.
+- If a file has an error, nothing is imported and the spools are as before. Errors in a CSV
+  file are listed with row and column.
+- While the printer is printing or paused, imports are refused. With PostgreSQL they are not
+  available, because no dump can be made before them. A file may have up to 100 MB.
+
+### CSV format
+
+- One header row, then one row per spool; separator comma, encoding UTF-8 (files saved by
+  Excel as "CSV UTF-8" work too). Empty rows are skipped.
+- The columns may be in any order, unknown ones are skipped and only `Spool Name` is
+  mandatory. The tab lists every column, **Download example CSV** has a value in each.
+- Numbers have a decimal point. Dates are written like `2026-01-31` or
+  `2026-01-31 14:30:00`; the formats of older exports are still read.
+- An empty cell or a `-` stands for no value. `Active` and `Template` take `yes` or `no`.
+- Spool numbers and RFID keys are not in a CSV file. Use the database file or the SQL dump to
+  move everything.
+
+### File names
+
+| File | Name |
+| --- | --- |
+| Exports | `SpoolManagerExtended-spools-20261227-1430.csv`, `…-database-….db`, `…-sql-dump-….sql` |
+| Example and legacy CSV | `SpoolManagerExtended-spools-example.csv`, `…-filament-manager-spools-….csv` |
+| Backup before an import | `SpoolManagerExtended-backup-before-import-….db`, `.sql` or `.csv` |
+| Dump before a scheme upgrade | `SpoolManagerExtended-backup-before-upgrade-V14-….sql` |
+| Inventory report | `SpoolManagerExtended-inventory-….pdf`, `.xlsx` or `.csv` |
 
 ## Storage
 
