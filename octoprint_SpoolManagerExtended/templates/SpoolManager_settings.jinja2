@@ -792,19 +792,12 @@ FPE;	2.16
                         {{ _("Use local SQLite3 database") }}
                     </label>
 
-                    <label class="control-label">{{ _("Database file location") }}</label>
+                    <label class="control-label">{{ _("Database file location") }}{{ help(_("Before a scheme upgrade and before an import, the plugin saves a copy of this file in the same folder, named by scheme version, date and time: spoolmanager-backup-V14-20200812-0924.db")) }}</label>
                     <div class="controls">
                         <input type="text"
                                disabled
                                class="input-xlarge text-right"
                                data-bind="value: pluginSettings.databaseFileLocation" />
-                    </div>
-                </div>
-
-                <div class="control-group">
-                    <label class="control-label">{{ _("Database Backupname") }}</label>
-                    <div class="controls">
-                        e.g.<code>spoolmanager-backup-V14-20200812-0924.db</code>
                     </div>
                 </div>
 

@@ -96,7 +96,9 @@ database. To add spools to those already there, use **CSV Import** in the
 [Export / Import](#export--import) tab.
 
 With an external database you are responsible for your own backups. A database with an
-older scheme asks for an upgrade here; the upgrade makes its own backup first. While an
+older scheme asks for an upgrade here; the upgrade makes its own backup first. Before a
+scheme upgrade and before an import the local database file is copied in its folder, named
+by scheme version, date and time, like `spoolmanager-backup-V14-20200812-0924.db`. While an
 original SpoolManager database is found, **Migrate database from SpoolManager** appears here.
 
 ## MQTT

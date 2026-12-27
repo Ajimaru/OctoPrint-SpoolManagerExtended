@@ -141,6 +141,12 @@ def test_a_success_names_what_was_done():
         assert 'data-bind="text: databaseSuccessMessage"' in box.split("<h5")[0]
 
 
+def read_file_help():
+    """The "?" text at the location of the local database file."""
+    label = '{{ _("Database file location") }}{{ help(_("'
+    return read_storage_tab().split(label)[1].split('")) }}')[0]
+
+
 def test_the_backup_example_is_named_like_a_real_backup(tmp_path):
     manager = DatabaseManager(logging.getLogger(__name__), False)
     settings = manager.DatabaseSettings()
@@ -148,7 +154,10 @@ def test_the_backup_example_is_named_like_a_real_backup(tmp_path):
     sqlite3.connect(settings.fileLocation).close()
     backup = Path(manager.backupDatabaseFile(settings))
 
-    example = read_storage_tab().split("<code>")[1].split("</code>")[0]
+    text = read_file_help()
+    assert text.startswith("Before a scheme upgrade and before an import")
+    example = text.split()[-1]
     # Same name but for the scheme version and the time.
     pattern = re.compile(r"V[^-]+-\d{8}-\d{4}")
     assert pattern.sub("*", example) == pattern.sub("*", backup.name)
+    assert "Backupname" not in read_storage_tab()
