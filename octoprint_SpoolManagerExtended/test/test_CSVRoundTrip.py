@@ -331,6 +331,30 @@ def test_date_only_values_and_numbers_are_parsed(tmp_path):
     assert spool.color == "#abcdef"
 
 
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("#ABCDEF", "#abcdef"),
+        ("#FFF", "#ffffff"),
+        ("#fff;#00F", "#ffffff;#0000ff"),
+        ("transparent:#ABC", "transparent:#aabbcc"),
+        ("Transparent", "transparent"),
+        ("Rainbow", "rainbow"),
+        # neither the short nor the long form: left alone
+        ("#ffff", "#ffff"),
+        ("#abcde", "#abcde"),
+    ],
+)
+def test_color_codes_are_stored_in_one_form(tmp_path, text, expected):
+    path = tmp_path / "colors.csv"
+    path.write_text(f"Spool Name,Color Code [hex]\nPLA,{text}\n", encoding="utf-8")
+
+    (spool,), errors, _ = parse(path)
+
+    assert errors == []
+    assert spool.color == expected
+
+
 def test_unknown_files_are_rejected(tmp_path):
     # e.g. the inventory report: not a single column the import knows
     path = tmp_path / "report.csv"
