@@ -26,8 +26,6 @@ class BaseModel(Model):
     )
     updated = DateTimeField(default=datetime.datetime.now)  # since V4
     version = SmallIntegerField(null=True)  # since V4
-    # activeState = FixedCharField(null=True,max_length=60) 	# TODO question: do we
-    #     really need this? since V4, possible values: deleted, notChoosable
     originator = FixedCharField(
         null=True, max_length=60
     )  # since V4, who created this database entry, username, system, ...
