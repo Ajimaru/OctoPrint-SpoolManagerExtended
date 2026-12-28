@@ -26,6 +26,7 @@ import shutil
 import tempfile
 import threading
 import unittest
+from unittest import mock
 
 import peewee
 
@@ -381,6 +382,37 @@ class TestErrorMessagePerThread(_DatabaseManagerTestCase):
 
         self.assertEqual(
             manager.getCurrentErrorMessageDict()["message"], self.ACCESS_DENIED
+        )
+
+
+class TestDeleteSpool(_DatabaseManagerTestCase):
+    def test_aSpoolIsDeletedOnce(self):
+        databaseId = self._createSpool()
+
+        self.assertIs(self.databaseManager.deleteSpool(databaseId), True)
+        self.assertIs(self.databaseManager.deleteSpool(databaseId), False)
+
+        self.assertIsNone(self.databaseManager.loadSpool(databaseId))
+        self.assertEqual(self.clientMessages, [])
+
+    def test_aFailureNamesTheSpoolAndKeepsIt(self):
+        databaseId = self._createSpool()
+        locked = peewee.OperationalError("database is locked")
+
+        with mock.patch.object(SpoolModel, "delete_by_id", side_effect=locked):
+            self.assertIsNone(self.databaseManager.deleteSpool(databaseId))
+
+        self.assertIsNotNone(self.databaseManager.loadSpool(databaseId))
+        self.assertEqual(
+            self.clientMessages,
+            [
+                (
+                    "error",
+                    "Spool-DatabaseManager",
+                    f"Could not delete the spool ('{databaseId}') from the database. "
+                    "See OctoPrint.log for details!",
+                )
+            ],
         )
 
 

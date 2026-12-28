@@ -5266,8 +5266,11 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             databaseId: Id of the spool.
         """
         self._logger.info("API Delete spool with database id '" + str(databaseId) + "'")
-        databaseId = self._databaseManager.deleteSpool(databaseId)
-        if databaseId is not None:
+        isDeleted = self._databaseManager.deleteSpool(databaseId)
+        if isDeleted is None:
+            # The browser was told why. The dialog closes on success.
+            return flask.jsonify({"error": "Could not delete the spool."}), 500
+        if isDeleted:
             eventPayload = {"databaseId": databaseId}
             self._sendPayload2EventBus(EventBusKeys.EVENT_BUS_SPOOL_DELETED, eventPayload)
 

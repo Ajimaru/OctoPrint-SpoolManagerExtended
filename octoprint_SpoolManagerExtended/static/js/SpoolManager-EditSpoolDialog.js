@@ -3636,6 +3636,10 @@ function SpoolManagerExtendedEditSpoolDialog() {
                     self.spoolItemForEditing.isSpoolVisible(false);
                     self._closeSpoolDialog();
                     self.closeDialogHandler(true);
+                },
+                function () {
+                    // The spool is still there, and so is the dialog. The server sends
+                    // the reason as a notification.
                 }
             );
         });

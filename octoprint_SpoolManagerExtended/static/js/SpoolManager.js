@@ -82,17 +82,40 @@ function spoolManagerExtendedServerText(text) {
 }
 
 /**
+ * What is wrong with the databases, each to be shown next to the one it belongs to. That
+ * is not the selected one: the Storage tab asks about both.
+ *
+ * @param {Object} metadata - `localErrorMessage` and `externalErrorMessage` of the server.
+ * @param {boolean} [isOutdated] - The dialog describes another external database by now.
+ * @returns {Object} The texts `local` and `external`, empty without an error.
+ */
+function spoolManagerExtendedDatabaseErrors(metadata, isOutdated) {
+    return {
+        local: spoolManagerExtendedServerText(metadata["localErrorMessage"]),
+        external: isOutdated
+            ? ""
+            : spoolManagerExtendedServerText(metadata["externalErrorMessage"])
+    };
+}
+
+/**
  * Why the local spools cannot be copied into an external database. What is wrong with the
  * local database comes first: nobody should delete the external spools for a copy that is
  * not possible anyway.
  *
  * @param {Object} numbers - `localSpools`, `localScheme`, `pluginScheme` and
  *     `externalSpools`; `-` stands for a database without the tables of the plugin.
+ *     `localError` is why the local database cannot be read, if it cannot.
  * @returns {string} The reason, empty if they can be copied.
  */
 function spoolManagerExtendedCopyProblem(numbers) {
     var localScheme = Number(numbers.localScheme);
     var pluginScheme = Number(numbers.pluginScheme);
+    if (numbers.localError) {
+        return gettext(
+            "The local database could not be read, so its spools cannot be copied."
+        );
+    }
     if (!(Number(numbers.localSpools) > 0)) {
         return gettext("There are no local spools or templates to copy.");
     }
@@ -376,6 +399,8 @@ $(function () {
             externalSchemeVersionFromDatabaseModel: ko.observable(),
             externalSpoolItemCount: ko.observable(),
             schemeVersionFromPlugin: ko.observable(),
+            // why the local database cannot be read, empty if it can
+            localErrorMessage: ko.observable(""),
             // "internal" or "external": the database in use, whatever the radio shows
             activeDatabase: ko.observable()
         };
@@ -480,24 +505,20 @@ $(function () {
                     metadata["schemeVersionFromPlugin"]
                 );
                 self.databaseMetaData.activeDatabase(metadata["activeDatabase"]);
-                if (metadata["localErrorMessage"]) {
-                    showDatabaseError(
-                        false,
-                        spoolManagerExtendedServerText(metadata["localErrorMessage"])
-                    );
+                self.databaseMetaData.localErrorMessage(
+                    metadata["localErrorMessage"] || ""
+                );
+                var errors = spoolManagerExtendedDatabaseErrors(metadata, isOutdated);
+                if (errors.local) {
+                    showDatabaseError(false, errors.local);
+                }
+                if (errors.external) {
+                    showDatabaseError(true, errors.external);
                 }
                 if (isOutdated == true) {
                     return;
                 }
 
-                // Not by the selection: it may be another database than the one in use,
-                // which the Storage tab asks about.
-                if (metadata["externalErrorMessage"]) {
-                    showDatabaseError(
-                        true,
-                        spoolManagerExtendedServerText(metadata["externalErrorMessage"])
-                    );
-                }
                 var success = metadata["success"];
                 if (success != null && success == true) {
                     self.showExternalSuccessMessage(
@@ -973,6 +994,7 @@ $(function () {
                 return "";
             }
             return spoolManagerExtendedCopyProblem({
+                localError: self.databaseMetaData.localErrorMessage(),
                 localSpools: self.databaseMetaData.localSpoolItemCount(),
                 localScheme: self.databaseMetaData.localSchemeVersionFromDatabaseModel(),
                 pluginScheme: self.databaseMetaData.schemeVersionFromPlugin(),
