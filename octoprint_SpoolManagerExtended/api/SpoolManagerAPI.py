@@ -913,7 +913,6 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         spoolModels = self.loadSelectedSpools()
         # define variables for missing data here because we might have multiple tools and
         # one tool with missing data is enough to cause problems
-        metaOrAttributesMissing = False
         metaDataMissing = False
         attributesMissing = False
         result = {
@@ -1003,12 +1002,6 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             #               "spoolSelected": True
             # ]
 
-            # TODO: remove combined attribute - possibly API breaking change
-            if (
-                requiredWeightResult["metaDataMissing"]
-                or requiredWeightResult["attributesMissing"]
-            ):
-                metaOrAttributesMissing = True
             metaDataMissing = metaDataMissing or requiredWeightResult["metaDataMissing"]
             attributesMissing = (
                 attributesMissing or requiredWeightResult["attributesMissing"]
@@ -1043,24 +1036,6 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 else:
                     result["noSpoolSelected"].append(infoData)
 
-            #   if (metaNotPresent or
-            #       attributesMissing or
-            #       notEnough
-            #   ):
-            #       # if not enough or needed amount could not calculated
-            #       result['filamentNotEnough'].append(infoData)
-            #       if (metaNotPresent or
-            #           attributesMissing):
-            #           metaOrAttributesMissing = True
-            #
-            #   # add every spool for reminding
-            #   result['reminderSpoolSelection'].append(infoData)
-            # elif checkForSelectedSpool:
-            #   # if no metadata is present we can't check if this tool is needed, so we
-            #   can't inform the user that a selection is missing if
-            #   (filamentLengthPresentInMeta == True):
-            #       result['noSpoolSelected'].append(infoData)
-
         # check if the user want a popup
         if not checkForFilamentLength:
             result["filamentNotEnough"] = []
@@ -1082,7 +1057,6 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         return flask.jsonify(
             {
                 "result": result,
-                "metaOrAttributesMissing": metaOrAttributesMissing,  # deprecated
                 "metaDataMissing": metaDataMissing,
                 "attributesMissing": attributesMissing,
                 "jobFileNotSliced": unslicedJobFile is not None,
@@ -4583,21 +4557,6 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         )
 
         return flask.jsonify({"metadata": metaDataResult})
-
-    #################################################  CONFIRM DATABASE CONNECTION PROBLEM
-    @octoprint.plugin.BlueprintPlugin.route(
-        "/confirmDatabaseProblemMessage", methods=["PUT"]
-    )
-    @no_firstrun_access
-    def confirmDatabaseConnectionProblem(self):
-        """Remember that the user saw the database connection problem."""
-
-        self.databaseConnectionProblemConfirmed = True
-
-        # return flask.jsonify({
-        #   "metadata": metaDataResult
-        # })
-        return flask.jsonify()
 
     ################################################   WHAT ALL IMPORTS HAVE IN COMMON
     def _refusedWhilePrinting(self):

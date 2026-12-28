@@ -101,9 +101,9 @@ class SpoolModel(BaseModel):
     ## MATERIAL - FIELDS
     ######################
     material = CharField(null=True, index=True)  # since V4: added index
-    materialCharacteristic = CharField(
-        null=True, index=True
-    )  # strong, soft,... # since V4: new #TODO refactoring: list of predefined values
+    # The variant: Silk, Matte, ... Free text, because tags bring names of their own; the
+    # dialogs suggest the common ones. # since V4: new
+    materialCharacteristic = CharField(null=True, index=True)
     density = FloatField(null=True)
 
     ######################

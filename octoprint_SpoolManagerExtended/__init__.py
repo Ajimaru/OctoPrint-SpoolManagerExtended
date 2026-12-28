@@ -262,7 +262,6 @@ class SpoolmanagerPlugin(
         self._printJobUsagePerTool = {}
 
         # DATABASE
-        self.databaseConnectionProblemConfirmed = False
         sqlLoggingEnabled = self._settings.get_boolean(
             [SettingsKeys.SETTINGS_KEY_SQL_LOGGING_ENABLED]
         )
@@ -1887,9 +1886,13 @@ class SpoolmanagerPlugin(
                             filamentLength, diameter, density
                         )
 
-                        # Vorhanden Gewicht = Gesamtgewicht - Verbrauchtes Gewicht
-                        # TODO don't calculate here use the value from the database
-                        remainingWeight = totalWeight - usedWeight
+                        # saveSpool() stores what is left with every save; only a row
+                        # nobody saved since that column exists has none
+                        remainingWeight = selectedSpool.remainingWeight
+                        if remainingWeight is None:
+                            remainingWeight = Transformer.calculateRemainingWeight(
+                                usedWeight, totalWeight
+                            )
 
                         safetyLengthInMM = self._settings.get_int(
                             [SettingsKeys.SETTINGS_KEY_SAFETY_LENGTH]
@@ -2940,36 +2943,13 @@ class SpoolmanagerPlugin(
             self.clear_temp_offsets()
 
     def _on_clientOpened(self, payload):
-        # start-workaround https://github.com/foosel/OctoPrint/issues/3400
-        # TODO remove workaround
-        import time
-
-        time.sleep(3)
+        # Sent right away: OctoPrint keeps messages back until the socket has logged in,
+        # and the browser until its own login is done (OctoPrint issue 3400, fixed in
+        # 1.4.0).
         selectedSpoolsAsDicts = []
 
-        # Check if database is available
-        # connected = self._databaseManager.reConnectToDatabase()
-        # self._logger.info("ClientOpened. Database connected:"+str(connected))
-
+        # sends a popup with the reason itself when the database cannot be reached
         connectionErrorResult = self._databaseManager.testDatabaseConnection()
-
-        # Don't show already shown message
-        if (
-            not self.databaseConnectionProblemConfirmed
-            and connectionErrorResult is not None
-        ):
-            databaseErrorMessageDict = self._databaseManager.getCurrentErrorMessageDict()
-            # The databaseErrorMessages should always be present in that case.
-            if databaseErrorMessageDict is not None:
-                self._logger.error(databaseErrorMessageDict)
-                self._sendDataToClient(
-                    dict(
-                        action="showConnectionProblem",
-                        type=databaseErrorMessageDict["type"],
-                        title=databaseErrorMessageDict["title"],
-                        message=databaseErrorMessageDict["message"],
-                    )
-                )
 
         # Send plugin storage information
         ## Storage
@@ -3013,9 +2993,6 @@ class SpoolmanagerPlugin(
         # data for the sidebar
         self.checkRemainingFilament(shouldWarn=False)
         pass
-
-    def _on_clientClosed(self, payload):
-        self.databaseConnectionProblemConfirmed = False
 
     def _on_file_selectionChanged(self, payload):
         self.checkRemainingFilament()
@@ -3244,15 +3221,12 @@ class SpoolmanagerPlugin(
     ):
         """G-code sent hook: feed the command to the filament odometer."""
 
-        # TODO maybe later via a queue
-        # self._filamentOdometer.parse(gcode, cmd)
+        # Counted right here and not through a queue: a line takes about a microsecond,
+        # and what is booked at the end of a print, on a pause or on a spool change has
+        # to hold every line sent so far.
         if self.PRINT_START_TAG in (kwargs.get("tags") or ()):
             self._countFromFirstLine()
         self.myFilamentOdometer.processGCodeLine(cmd)
-        # if self.pauseEnabled and self.check_threshold():
-        #   self._logger.info("Filament is running out, pausing print")
-        #   self._printer.pause_print()
-        pass
 
     # Listen to what the printer answers (thread: comm.monitoring_thread). Only the SD
     # status report is of interest, so the check is a cheap substring test.
@@ -3288,9 +3262,6 @@ class SpoolmanagerPlugin(
 
         if Events.CLIENT_OPENED == event:
             self._on_clientOpened(payload)
-            return
-        if Events.CLIENT_CLOSED == event:
-            self._on_clientClosed(payload)
             return
 
         # The U1 reader derives its host from the active printer connection, so a
@@ -3712,6 +3683,7 @@ class SpoolmanagerPlugin(
                 "js/SpoolManager-mqtt.js",
                 # Shared Export / Import tab
                 "js/SpoolManager-transfer.js",
+                "js/SpoolManager-BrowserSettings.js",
                 "js/SpoolManager.js",
                 "js/SpoolManager-APIClient.js",
                 "js/SpoolManager-SpoolSelectionTableComp.js",
@@ -3719,7 +3691,6 @@ class SpoolmanagerPlugin(
                 "js/SpoolManager-EditSpoolDialog.js",
                 "js/SpoolManager-AddSpoolWizard.js",
                 "js/SpoolManager-ImportDialog.js",
-                "js/SpoolManager-DatabaseConnectionProblemDialog.js",
                 "js/settings_help.js",
             ],
             css=[

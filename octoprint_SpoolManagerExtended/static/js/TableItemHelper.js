@@ -12,7 +12,7 @@
  * @constructor
  * @param {Function} loadItemsFunction - Called with the query and the observables for the
  *     items and the counts, which it fills.
- * @param {number} defaultPageSize - Rows per page.
+ * @param {number|string} pageSize - Rows per page to start with, or "all".
  * @param {string} defaultSortColumn - Column sorted by.
  * @param {string} defaultFilterName - Result filter.
  * @param {string} storageKeyPrefix - Prefix of the browser storage keys.
@@ -20,7 +20,7 @@
 // eslint-disable-next-line no-unused-vars -- used by the plugin's other JS files
 function SpoolManagerExtendedTableItemHelper(
     loadItemsFunction,
-    defaultPageSize,
+    pageSize,
     defaultSortColumn,
     defaultFilterName,
     storageKeyPrefix
@@ -35,8 +35,9 @@ function SpoolManagerExtendedTableItemHelper(
 
     // paging
     self.pageSizeOptions = ko.observableArray([10, 25, 50, 100, "all"]);
-    self.selectedPageSize = ko.observable(defaultPageSize);
-    self.pageSize = ko.observable(self.selectedPageSize());
+    self.selectedPageSize = ko.observable(pageSize);
+    // 0 stands for "all"
+    self.pageSize = ko.observable(pageSize == "all" ? 0 : pageSize);
     self.currentPage = ko.observable(0);
     // Sorting
     self.sortColumn = ko.observable(defaultSortColumn);
@@ -89,12 +90,11 @@ function SpoolManagerExtendedTableItemHelper(
     // Text search filter (server-side for spool tab)
     self.filterTextQuery = ko.observable("");
 
-    self.isInitialLoadDone = false;
     self._filterTextReloadTimer = null;
-    // Lazy table loading (issue mdziekon#5): while false, every _loadItems() call is
-    // swallowed (binding-time auto-load, page-size restore, filter/sort subscriptions).
-    // Set to false before binding, re-enabled via enableLoadingAndReload() on tab show.
-    self.isLoadingEnabled = true;
+    // While false, every _loadItems() call is swallowed (filter/sort subscriptions, reloads).
+    // enableLoadingAndReload() makes the first load: once OctoPrint knows the user and the
+    // settings, or with lazy table loading (issue mdziekon#5) when the table is needed.
+    self.isLoadingEnabled = false;
     self.isLoading = ko.observable(false);
     // Suppresses the selected*ForFilter subscriptions' reloadItems() while updateCatalogs()
     // re-selects "all" into a grown catalog, mirroring isLoadingEnabled's role for the lazy
@@ -195,7 +195,6 @@ function SpoolManagerExtendedTableItemHelper(
         } else {
             self.pageSize(newPageSize);
         }
-        // TODO Optimize. provide the defaultpagesize during creation of the helper (default page size)
         self._loadItems();
     });
 
@@ -229,7 +228,7 @@ function SpoolManagerExtendedTableItemHelper(
         self._loadItems();
     };
 
-    /** first SpoolManager-tab show with lazy table loading: allow loads and fetch now */
+    /** Allows loads and fetches now: at startup, or when the table is first needed. */
     self.enableLoadingAndReload = function () {
         self.isLoadingEnabled = true;
         self._loadItems();
@@ -295,17 +294,7 @@ function SpoolManagerExtendedTableItemHelper(
     };
 
     self.paginatedItems = ko.dependentObservable(function () {
-        if (self.items() === undefined) {
-            return [];
-        } else if (self.pageSize() === 0) {
-            return self.items();
-        } else {
-            if (self.isInitialLoadDone == false) {
-                self.isInitialLoadDone = true;
-                self._loadItems();
-            }
-            return self.items();
-        }
+        return self.items() === undefined ? [] : self.items();
     });
     // ############################################## SORTING
     /**

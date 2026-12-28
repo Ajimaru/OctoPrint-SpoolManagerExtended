@@ -121,8 +121,10 @@ class TestAllowedToPrintWithoutMetadata(unittest.TestCase):
         response = self._callAllowedToPrint(plugin)
 
         self.assertEqual(response["result"]["noSpoolSelected"], [])
-        # the frontend still learns that the usage is unknown
+        # the frontend still learns that the usage is unknown, and why
         self.assertTrue(response["metaDataMissing"])
+        self.assertFalse(response["attributesMissing"])
+        self.assertNotIn("metaOrAttributesMissing", response)
 
     def test_toolWithoutASpoolIsStillReported(self):
         # "despite it being used (maybe)": without metadata a tool without a spool might

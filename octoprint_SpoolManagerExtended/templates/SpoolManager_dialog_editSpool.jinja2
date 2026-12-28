@@ -69,52 +69,6 @@
                 </h2>
             </div>
 
-            <!-- Customize Field visibility
-            <div class="span1">
-
-
-                <div id="spmx-configFields" class="btn-group" >
-                  <a id="spmx-openConfigFields" class="btn dropdown-toggle" onclick="machwas()"   href="#">
-                    Configure Fields
-                    <span class="caret"></span>
-                  </a>
-                  <ul id="spmx-configFieldsDropDown" class="dropdown-menu pull-right">
-                    <li>
-                          <div class="container" style="max-width: 480px;">
-                            <h3>TODO: needs to be implemented</h3>
-                            <div class="row">
-                                <div class="span1">&nbsp;</div>
-                                <div class="span2">
-                                    <label class="checkbox"><input type="checkbox"> Displayname</label>
-                                </div>
-                                <div class="span2">
-                                    <label class="checkbox"><input type="checkbox"> Material</label>
-                                </div>
-                            </div>
-                            <div class="row">
-                                <div class="span1">&nbsp;</div>
-                                <div class="span2">
-                                    <label class="checkbox"><input type="checkbox"> Displayname</label>
-                                </div>
-                                <div class="span2">
-                                    <label class="checkbox"><input type="checkbox"> Material</label>
-                                </div>
-                            </div>
-                            <div class="row">
-                                <div class="span1">&nbsp;</div>
-                                <div class="span2">
-                                    <label class="checkbox"><input type="checkbox"> Displayname</label>
-                                </div>
-                                <div class="span2">
-                                    <label class="checkbox"><input type="checkbox"> Material</label>
-                                </div>
-                            </div>
-                        </div>
-                    </li>
-                  </ul>
-                </div>
-            </div>
--->
             <div class="myspan3">
                 <button type="button"
                         class="btn btn-mini spm-simplemode-toggle"
@@ -337,6 +291,7 @@
                         <div class="controls">
                             <input type="text"
                                    class="input-large"
+                                   list="spmx-material-characteristics"
                                    autocomplete="off"
                                    placeholder="{{ _('Silk, Matte, ...') }}"
                                    data-bind="textInput: spoolDialog.spoolItemForEditing.materialCharacteristic">
@@ -844,15 +799,39 @@
                                            class="input-large" />
                                 </div>
                             </div>
-                        </div>
-                        <!-- Labels TODO FIXME
-                            <div class="row">
-                                <div class="span6 text-center">
-                                    <select id="spmx-spool-labels-select" multiple="true" data-bind="options: spoolDialog.spoolItemForEditing.allLabels, selectedOptions: spoolDialog.spoolItemForEditing.labels">
-                                    </select>
+                            <div class="control-group"
+                                 data-bind="visible: !spoolDialog.simpleMode()">
+                                <label class="control-label"
+                                       for="spmx-new-label">{{ _("Labels") }}</label>
+                                <div class="controls">
+                                    <input id="spmx-new-label"
+                                           title="{{ _('Enter adds the label') }}"
+                                           placeholder="{{ _('Choose or type...') }}"
+                                           list="spool-label-list"
+                                           autocomplete="off"
+                                           data-bind="textInput: spoolDialog.spoolItemForEditing.newLabel,
+                                                          event: {keydown: spoolDialog.spoolItemForEditing.onNewLabelKeydown,
+                                                                  change: spoolDialog.spoolItemForEditing.addNewLabel}"
+                                           type="text"
+                                           class="input-large" />
+                                    <datalist id="spool-label-list"
+                                              data-bind="foreach: spoolDialog.spoolItemForEditing.suggestedLabels">
+                                        <option data-bind="attr: { value: $data }">
+                                        </option>
+                                    </datalist>
+                                    <div class="spm-labels"
+                                         data-bind="foreach: spoolDialog.spoolItemForEditing.visibleLabels">
+                                        <span class="label label-info">
+                                            <span data-bind="text: $data"></span>
+                                            <i class="fa fa-times"
+                                               role="button"
+                                               title="{{ _('Remove label') }}"
+                                               data-bind="click: $parent.spoolDialog.spoolItemForEditing.removeLabel"></i>
+                                        </span>
+                                    </div>
                                 </div>
                             </div>
-                            -->
+                        </div>
 
                         <div class="custom-divider"
                              data-bind="visible: !spoolDialog.simpleMode()"></div>

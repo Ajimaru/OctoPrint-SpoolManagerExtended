@@ -2420,6 +2420,9 @@ function SpoolManagerExtendedEditSpoolDialog() {
                 })
             );
             self.allColors(self.catalogs["colors"]);
+            if (self.spoolItemForEditing != null) {
+                self.spoolItemForEditing.allLabels(self.catalogs["labels"].slice());
+            }
         } else {
             self._localMaterials = [];
             self._localVendors = [];

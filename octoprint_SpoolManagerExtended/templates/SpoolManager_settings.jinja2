@@ -649,19 +649,6 @@ FPE;	2.16
             <div class="tab-pane" id="spmx-tab-spool-Storage">
                 <div class="control-group">
 
-                    <!-- Instance name is not needed for SpoolManager
-                    <h4>Instance Name</h4>
-                    <div class="control-group" >
-                        <label class="control-label" >OctoPrint Name</label>
-                        <div class="controls">
-                            <input type="text" class="input-large" >
-                            <span class="help-block">The instance name is used to identified the print jobs in an external database. <br/>
-                            <div class="alert">If you change this name, you can't read the print jobs from the database anymore. You need to manually replace the name in the external database. TODO implement renaming function.</div>
-                            </span>
-                        </div>
-                    </div>
--->
-
                     <!-- LOCAL DATABASE -->
                     <h5 class="spoolmanager_section">{{ _("Local SQLite3 Database") }} <i class="fa fa-spinner fa-spin"
                                                                                           data-bind="visible: showLocalBusyIndicator() || ((databaseBusy() || databaseLoading()) && !pluginSettings.useExternal())"></i></h5>

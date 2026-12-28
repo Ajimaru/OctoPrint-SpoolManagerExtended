@@ -19,15 +19,11 @@ class BaseModel(Model):
     """Base model with an auto id and a creation time; tables get the ``spo_`` prefix."""
 
     databaseId = AutoField()
-    created = DateTimeField(
-        default=datetime.datetime.now
-        # TODO question: Is this better? DateTimeField(constraints=[SQL('DEFAULT
-        #     CURRENT_TIMESTAMP')])
-    )
+    # Set here and not by the database: CURRENT_TIMESTAMP is UTC in SQLite, all other
+    # times are local, and SQLite could only add such a default by rebuilding the table.
+    created = DateTimeField(default=datetime.datetime.now)
     updated = DateTimeField(default=datetime.datetime.now)  # since V4
     version = SmallIntegerField(null=True)  # since V4
-    # activeState = FixedCharField(null=True,max_length=60) 	# TODO question: do we
-    #     really need this? since V4, possible values: deleted, notChoosable
     originator = FixedCharField(
         null=True, max_length=60
     )  # since V4, who created this database entry, username, system, ...

@@ -140,7 +140,7 @@ class DatabaseManager:
     # The connection error of the calling thread's last connect. Every connect and close
     # resets it, and every request connects and closes - with a single shared value,
     # another request cleared or replaced an error between its writer storing it and
-    # reading it back (connection-problem dialog, dump export/import, scheme upgrade).
+    # reading it back (connection test, dump export/import, scheme upgrade).
     # Every reader runs in the thread that stored the error, so nothing needs to see
     # another thread's value.
     @property
@@ -1355,31 +1355,12 @@ class DatabaseManager:
             # a nested connect in the same thread keeps the connection it already has
             database.connect(reuse_if_open=True)
             if self.sqlLoggingEnabled:
-                self._logger.info(
-                    "Database connection successful. Checking Scheme versions"
-                )
-            # TODO do I really need to check the meta-infos in the connect function
-            # schemeVersionFromPlugin = str(CURRENT_DATABASE_SCHEME_VERSION)
-            # schemeVersionFromDatabaseModel =
-            #     str(PluginMetaDataModel.get(PluginMetaDataModel.key ==
-            #     PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION).value)
-            # if (schemeVersionFromPlugin != schemeVersionFromDatabaseModel):
-            # 	errorMessage = "Plugin needs database scheme version:
-            # 	    "+str(schemeVersionFromPlugin)+", but database has version:
-            # 	    "+str(schemeVersionFromDatabaseModel);
-            # 	self._storeErrorMessage("error", "database scheme version", errorMessage ,
-            # 	    False)
-            # 	self._logger.error(errorMessage)
-            # 	self._isConnected = False
-            # else:
-            # 	self._logger.info("...successful connected")
-            # 	self._isConnected = True
+                self._logger.info("Database connection successful")
             self._isConnected = True
         except Exception as e:
-            # _currentErrorMessageDict is shown to the user (connection-problem popup in
-            # __init__.py) and appended to several API error bodies, so the raw driver
-            # text - host, port, user, internals - must not go in. The full exception is
-            # in the log.
+            # _currentErrorMessageDict is shown to the user (as a popup) and appended to
+            # several API error bodies, so the raw driver text - host, port, user,
+            # internals - must not go in. The full exception is in the log.
             errorMessage = ErrorMessages.classifyConnectionError(e)
             self._logger.exception("connectoToDatabase")
             self.closeDatabase()
@@ -2677,17 +2658,22 @@ class DatabaseManager:
         methodeNameForLogging,
         defaultReturnValue=None,
     ):
+        connected = None
         try:
             if withReusedConnection:
                 if not self._isConnected:
                     self._logger.error("Database not connected. Check database-settings!")
                     return defaultReturnValue
             else:
-                self.connectoToDatabase()
+                connected = self.connectoToDatabase()
             return databaseCallMethode()
         except Exception:
             errorMessage = "Database call error in method " + methodeNameForLogging
             self._logger.exception(errorMessage)
+
+            if connected is False:
+                # connectoToDatabase() told the user the reason already
+                return defaultReturnValue
 
             # the startup check goes stale when the database is replaced at runtime, so
             # re-evaluate; the connection from this call is still open at this point

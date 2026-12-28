@@ -162,39 +162,11 @@ $(function () {
         self.apiClient = new SpoolManagerExtendedAPIClient(PLUGIN_ID, BASEURL);
         self.spoolDialog = new SpoolManagerExtendedEditSpoolDialog();
         self.addSpoolWizard = new SpoolManagerAddSpoolWizard();
+        var browserSettings = new SpoolManagerExtendedBrowserSettings(
+            Modernizr.localstorage ? localStorage : null
+        );
 
         //////////////////////////////////////////////////////////////////////////////////////////////// HELPER FUNCTION
-
-        /**
-         * Load the table settings stored in the browser.
-         *
-         * @returns {boolean} False without local storage.
-         */
-        var loadSettingsFromBrowserStore = function () {
-            // TODO maybe in a separate js-file
-            // load all settings from browser storage
-            if (!Modernizr.localstorage) {
-                // damn!!!
-                return false;
-            }
-            // Table visibility
-            self.initTableVisibilities();
-
-            var storageKey = "spoolmanager.table.selectedPageSize";
-            if (localStorage[storageKey] == null) {
-                localStorage[storageKey] = "25"; // default page size
-            } else {
-                // localStorage only stores strings; the page-size options are numbers
-                // (except "all"), so convert back or the select shows the default (PR #8 fix)
-                var storedPageSize = localStorage[storageKey];
-                self.spoolItemTableHelper.selectedPageSize(
-                    storedPageSize == "all" ? "all" : Number(storedPageSize)
-                );
-            }
-            self.spoolItemTableHelper.selectedPageSize.subscribe(function (newValue) {
-                localStorage[storageKey] = newValue;
-            });
-        };
 
         // Modal while the plugin downloads/analyzes a printer-storage file.
         // The bambu library reports no download progress (its ftpsclient.download_file
@@ -390,8 +362,6 @@ $(function () {
         self.schemeUpgradeNeeded = ko.observable(false);
 
         self.downloadDatabaseUrl = ko.observable();
-        self.databaseConnectionProblemDialog =
-            new SpoolManagerExtendedDatabaseConnectionProblemDialog();
 
         self.databaseMetaData = {
             localSchemeVersionFromDatabaseModel: ko.observable(),
@@ -2368,13 +2338,23 @@ $(function () {
             }
         };
 
+        // answers with the selection against changes of it, see loadCurrentSelectedSpoolsData()
+        var spoolSelectionRequests = SPOOLMANAGER_UTILS.createRequestGuard();
+
         /**
          * fetch the current spool selection via the dedicated endpoint.
          * `doneHandler` is optional and fires once the slots have been filled, for callers
          * that need to read selectedSpoolsForSidebar() afterwards (e.g. the QR-Code path).
          */
         self.loadCurrentSelectedSpoolsData = function (doneHandler) {
+            var isCurrent = spoolSelectionRequests.begin();
             self.apiClient.callLoadSelectedSpools(function (responseData) {
+                if (!isCurrent()) {
+                    // A spool was selected in the meantime. This answer may be from before
+                    // that and would bring the old selection back.
+                    self.loadCurrentSelectedSpoolsData(doneHandler);
+                    return;
+                }
                 var spoolsData =
                     responseData != null ? responseData["selectedSpools"] : null;
                 if (spoolsData != null) {
@@ -2827,6 +2807,7 @@ $(function () {
                         self.loadCurrentSelectedSpoolsData();
                         return;
                     }
+                    spoolSelectionRequests.invalidate();
                     var spoolData = responseData["selectedSpool"];
                     if (spoolData != null) {
                         spoolItem = self.spoolDialog.createSpoolItemForTable(spoolData);
@@ -2933,6 +2914,16 @@ $(function () {
             });
         };
 
+        /**
+         * Loads the table if lazy loading still holds it back. The dialogs take their
+         * suggestions and templates from its answer.
+         */
+        self._ensureTableLoaded = function () {
+            if (self.spoolItemTableHelper.isLoadingEnabled == false) {
+                self.spoolItemTableHelper.enableLoadingAndReload();
+            }
+        };
+
         /** Opens the classic edit dialog for a new spool. */
         self.addNewSpool = function () {
             if (self.schemeUpgradeNeeded() == true) {
@@ -2940,6 +2931,7 @@ $(function () {
                 self._notifySchemeUpgradeNeeded();
                 return;
             }
+            self._ensureTableLoaded();
             self.spoolDialog.showDialog(null, closeDialogHandler);
         };
 
@@ -2949,6 +2941,7 @@ $(function () {
                 self._notifySchemeUpgradeNeeded();
                 return;
             }
+            self._ensureTableLoaded();
             self.addSpoolWizard.showDialog(closeDialogHandler);
         };
 
@@ -3062,6 +3055,7 @@ $(function () {
                             self._notifySchemeUpgradeNeeded();
                             return;
                         }
+                        self._ensureTableLoaded();
                         self.addSpoolWizard.showDialog(closeDialogHandler, rfidContext);
                     }
                 },
@@ -3073,6 +3067,7 @@ $(function () {
                             self._notifySchemeUpgradeNeeded();
                             return;
                         }
+                        self._ensureTableLoaded();
                         self.spoolDialog.showDialog(
                             null,
                             closeDialogHandler,
@@ -3126,6 +3121,7 @@ $(function () {
                 });
             }
             spoolItem.selectedForTool(toolIndex);
+            self._ensureTableLoaded();
             self.spoolDialog.showDialog(spoolItem, closeDialogHandler, true, null, {
                 assignU1Tag: tagEntry
             });
@@ -3229,46 +3225,6 @@ $(function () {
         };
         self.tableAttributeVisibility = new TableAttributeVisibility();
 
-        /** Restores the table's visible columns from the browser storage. */
-        self.initTableVisibilities = function () {
-            // load all settings from browser storage
-            if (!Modernizr.localstorage) {
-                // damn!!!
-                return false;
-            }
-
-            /**
-             * Load the visibility of a table column, default visible.
-             *
-             * @param {string} attributeName - Column attribute.
-             */
-            var assignVisibility = function (attributeName) {
-                var storageKey = "spoolmanager.table.visible." + attributeName;
-                if (localStorage[storageKey] == null) {
-                    // localStorage[storageKey] = true; // default value
-                    localStorage[storageKey] =
-                        self.tableAttributeVisibility[attributeName](); // default value
-                } else {
-                    self.tableAttributeVisibility[attributeName](
-                        "true" == localStorage[storageKey]
-                    );
-                }
-                self.tableAttributeVisibility[attributeName].subscribe(
-                    function (newValue) {
-                        localStorage[storageKey] = newValue;
-                    }
-                );
-            };
-
-            assignVisibility("databaseId");
-            assignVisibility("displayName");
-            assignVisibility("material");
-            assignVisibility("lastFirstUse");
-            assignVisibility("weight");
-            assignVisibility("used");
-            assignVisibility("note");
-        };
-
         ///////////////////////////////////////////////////////////////////////////////////////////////// TABLE BEHAVIOR
         /* needed for Filter-Search dropdown-menu */
         $(".dropdown-menu.keep-open").click(function (e) {
@@ -3330,7 +3286,7 @@ $(function () {
                     observableTableModel(dataRows);
                 });
             },
-            10,
+            browserSettings.pageSize(),
             "displayName",
             "all",
             "spoolmanager.spooltable."
@@ -3375,6 +3331,7 @@ $(function () {
                     }
                 }
             }
+            self._ensureTableLoaded();
             self.spoolDialog.showDialog(
                 selectedSpoolItem,
                 closeDialogHandler,
@@ -3406,7 +3363,6 @@ $(function () {
 
             if (shouldTableReload == true) {
                 self.spoolItemTableHelper.reloadItems();
-                // TODO auto reload of sidebar spools without losing selection
                 self.loadSidebarSpoolWidgetsData();
             }
         };
@@ -3814,18 +3770,20 @@ $(function () {
                 return ko.toJSON(self.buildDatabaseSettings());
             }).subscribe(forgetDatabaseResult);
 
-            // Lazy table loading (issue mdziekon#5): defer the first table fetch until the
-            // SpoolManager tab is shown. Must be set before loadSettingsFromBrowserStore(),
-            // because restoring the page size already triggers a table load.
-            if (
-                self.pluginSettings.performanceLazyLoadSpoolTable &&
-                self.pluginSettings.performanceLazyLoadSpoolTable() == true
-            ) {
-                self.spoolItemTableHelper.isLoadingEnabled = false;
-            }
+            // what this browser remembers of the table
+            browserSettings.bindColumnVisibility(self.tableAttributeVisibility);
+            self.spoolItemTableHelper.selectedPageSize.subscribe(
+                browserSettings.storePageSize
+            );
 
-            // load browser stored settings (includes TabelVisibility and pageSize, ...)
-            loadSettingsFromBrowserStore();
+            // Lazy table loading (issue mdziekon#5): the first table fetch waits until the
+            // SpoolManager tab or a dialog needs it.
+            if (
+                !self.pluginSettings.performanceLazyLoadSpoolTable ||
+                self.pluginSettings.performanceLazyLoadSpoolTable() != true
+            ) {
+                self.spoolItemTableHelper.enableLoadingAndReload();
+            }
 
             // resetSettings-Stuff
             new SpoolManagerExtendedResetSettingsUtilV3(
@@ -3849,8 +3807,6 @@ $(function () {
             self.addSpoolWizard.initBinding(self.apiClient, self.pluginSettings);
             // Import Dialog
             self.csvImportDialog.init(self.apiClient);
-            // Database connection problem dialog
-            self.databaseConnectionProblemDialog.init(self.apiClient);
             // Select Spool Dialog (no special binding)
             self.selectionSpoolDialog = $("#spmx-dialog_spool_selection");
 
@@ -4057,22 +4013,6 @@ $(function () {
             }
             if ("extrusionValuesChanged" == data.action) {
                 self.updateExtrusionValues(data.extrusionValues);
-                return;
-            }
-
-            if ("showConnectionProblem" == data.action) {
-                // TODO enable problem dialog again
-                //                new PNotify({
-                //                    title: 'ERROR:' + data.title,
-                //                    text: data.message,
-                //                    type: "error",
-                //                    hide: false
-                //                    });
-
-                //                self.databaseConnectionProblemDialog.showDialog(data, function(){
-                //                    // nothing special here, everything is done in the dialog
-                //                });
-
                 return;
             }
         };

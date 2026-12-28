@@ -6,6 +6,7 @@ import io
 import json
 import math
 import os
+import re
 
 from octoprint_SpoolManagerExtended.common.StringUtils import N_
 from octoprint_SpoolManagerExtended.models.SpoolModel import SpoolModel
@@ -124,6 +125,16 @@ def _isPlaceholder(fieldValue):
     return fieldValue is None or fieldValue in ("", "-")
 
 
+def _normalizeColorCode(colorCode):
+    # The dialogs write "#rrggbb" in lower case. A color code can hold several of them, as
+    # in "#ff0000;#0000ff" or "transparent:#ff0000".
+    return re.sub(
+        "#([0-9a-f]{3})(?![0-9a-f])",
+        lambda match: "#" + "".join(digit * 2 for digit in match.group(1)),
+        colorCode.lower(),
+    )
+
+
 class DefaultCSVFormattorParser:
     """Formatter/parser for plain text fields."""
 
@@ -154,9 +165,8 @@ class DefaultCSVFormattorParser:
         if _isPlaceholder(fieldValue):
             return
 
-        # TODO custom color-code parser: rules all lowercase and #fff == #ffffff
         if "color" == fieldName:
-            fieldValue = fieldValue.lower()
+            fieldValue = _normalizeColorCode(fieldValue)
 
         field = SpoolModel._meta.fields.get(fieldName)
         maxLength = getattr(field, "max_length", None) or MAX_TEXT_LENGTH

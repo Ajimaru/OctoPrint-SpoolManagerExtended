@@ -32,13 +32,16 @@ def plugin():
     return instance
 
 
-def spool(name="PLA", diameter=1.75, density=1.24, total=1000.0, used=0.0):
+def spool(
+    name="PLA", diameter=1.75, density=1.24, total=1000.0, used=0.0, remaining=None
+):
     return types.SimpleNamespace(
         displayName=name,
         diameter=diameter,
         density=density,
         totalWeight=total,
         usedWeight=used,
+        remainingWeight=remaining,
     )
 
 
@@ -85,6 +88,16 @@ def test_enough_filament_and_an_empty_tool(plugin):
         "spoolName": "not selected",
     }
     assert result["notEnough"] is False and result["attributesMissing"] is False
+
+
+@pytest.mark.parametrize("stored, expected", [(850.0, 850.0), (0.0, 0.0), (None, 900.0)])
+def test_remaining_weight_is_the_stored_one(plugin, stored, expected):
+    plugin.metaDataFilamentLengths = [1000.0]
+
+    result = plugin._evaluateRequiredWeight([spool(used=100.0, remaining=stored)])
+
+    (detail,) = result["detailedSpoolResult"]
+    assert detail["remainingWeight"] == expected
 
 
 def test_not_enough_including_the_safety_length(plugin):

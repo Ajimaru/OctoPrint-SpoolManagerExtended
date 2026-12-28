@@ -333,7 +333,7 @@ class TestSaveOutcome(_DatabaseManagerTestCase):
 
 class TestErrorMessagePerThread(_DatabaseManagerTestCase):
     # A failed connect stores its error, and the caller reads it back afterwards (the
-    # connection-problem dialog on client open, dump export/import, scheme upgrade). Every
+    # connection test, dump export/import, scheme upgrade). Every
     # connect and close resets the stored error, so with one value for all threads another
     # request cleared or replaced it in between.
 
@@ -382,6 +382,80 @@ class TestErrorMessagePerThread(_DatabaseManagerTestCase):
 
         self.assertEqual(
             manager.getCurrentErrorMessageDict()["message"], self.ACCESS_DENIED
+        )
+
+
+class TestUnreachableDatabase(_DatabaseManagerTestCase):
+    # The failed connect tells the user the reason. The query after it fails as well and
+    # used to send a second popup, which only named a method.
+
+    REASON = (
+        "error",
+        "connection problem",
+        "The database server could not be reached. Check the host name and port.",
+    )
+
+    def setUp(self):
+        super().setUp()
+        self.databaseId = self._createSpool()
+        self.clientMessages.clear()
+        database = self.databaseManager._getOrBuildBoundDatabase()
+        database.connect = mock.Mock(side_effect=peewee.OperationalError("Can't connect"))
+        self.addCleanup(delattr, database, "connect")
+
+    def test_aCallReportsTheReasonAndNothingElse(self):
+        manager = self.databaseManager
+        spool = SpoolModel(databaseId=self.databaseId, displayName="Changed")
+        calls = {
+            "loadSpool": (lambda: manager.loadSpool(self.databaseId), None),
+            "countSpoolsByQuery": (manager.countSpoolsByQuery, None),
+            "countAllSpools": (manager.countAllSpools, None),
+            "loadCatalogVendors": (manager.loadCatalogVendors, set()),
+            "saveSpool": (lambda: manager.saveSpool(spool), None),
+            "deleteSpool": (lambda: manager.deleteSpool(self.databaseId), None),
+        }
+        for name, (call, answer) in calls.items():
+            with self.subTest(name):
+                self.clientMessages.clear()
+
+                self.assertEqual(call(), answer)
+
+                self.assertEqual(self.clientMessages, [self.REASON])
+
+    def test_theListStillFailsInsteadOfLookingEmpty(self):
+        # its query only runs once it is read; /loadSpoolsByQuery tells from that error
+        # that the database is gone, None would pass for a database without spools
+        spools = self.databaseManager.loadAllSpoolsByQuery()
+
+        with self.assertRaises(peewee.OperationalError):
+            list(spools)
+        self.assertEqual(self.clientMessages, [self.REASON])
+
+    def test_aFailedSaveIsADatabaseError(self):
+        manager = self.databaseManager
+
+        manager.saveSpool(SpoolModel(databaseId=self.databaseId, displayName="Changed"))
+
+        self.assertEqual(manager.getLastSaveOutcome(), SAVE_OUTCOME_DATABASE_ERROR)
+
+
+class TestFailingQuery(_DatabaseManagerTestCase):
+    def test_anErrorOnAWorkingConnectionIsStillReported(self):
+        broken = peewee.OperationalError("disk I/O error")
+
+        with mock.patch.object(SpoolModel, "select", side_effect=broken):
+            self.assertIsNone(self.databaseManager.countAllSpools())
+
+        self.assertEqual(
+            self.clientMessages,
+            [
+                (
+                    "error",
+                    "DatabaseManager",
+                    "Database call error in method countAllSpools. "
+                    "See OctoPrint.log for details!",
+                )
+            ],
         )
 
 
