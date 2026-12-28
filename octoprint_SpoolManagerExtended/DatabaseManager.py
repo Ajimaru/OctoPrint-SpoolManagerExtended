@@ -2658,17 +2658,22 @@ class DatabaseManager:
         methodeNameForLogging,
         defaultReturnValue=None,
     ):
+        connected = None
         try:
             if withReusedConnection:
                 if not self._isConnected:
                     self._logger.error("Database not connected. Check database-settings!")
                     return defaultReturnValue
             else:
-                self.connectoToDatabase()
+                connected = self.connectoToDatabase()
             return databaseCallMethode()
         except Exception:
             errorMessage = "Database call error in method " + methodeNameForLogging
             self._logger.exception(errorMessage)
+
+            if connected is False:
+                # connectoToDatabase() told the user the reason already
+                return defaultReturnValue
 
             # the startup check goes stale when the database is replaced at runtime, so
             # re-evaluate; the connection from this call is still open at this point
