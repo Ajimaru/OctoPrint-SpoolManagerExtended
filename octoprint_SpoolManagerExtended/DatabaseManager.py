@@ -1355,25 +1355,7 @@ class DatabaseManager:
             # a nested connect in the same thread keeps the connection it already has
             database.connect(reuse_if_open=True)
             if self.sqlLoggingEnabled:
-                self._logger.info(
-                    "Database connection successful. Checking Scheme versions"
-                )
-            # TODO do I really need to check the meta-infos in the connect function
-            # schemeVersionFromPlugin = str(CURRENT_DATABASE_SCHEME_VERSION)
-            # schemeVersionFromDatabaseModel =
-            #     str(PluginMetaDataModel.get(PluginMetaDataModel.key ==
-            #     PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION).value)
-            # if (schemeVersionFromPlugin != schemeVersionFromDatabaseModel):
-            # 	errorMessage = "Plugin needs database scheme version:
-            # 	    "+str(schemeVersionFromPlugin)+", but database has version:
-            # 	    "+str(schemeVersionFromDatabaseModel);
-            # 	self._storeErrorMessage("error", "database scheme version", errorMessage ,
-            # 	    False)
-            # 	self._logger.error(errorMessage)
-            # 	self._isConnected = False
-            # else:
-            # 	self._logger.info("...successful connected")
-            # 	self._isConnected = True
+                self._logger.info("Database connection successful")
             self._isConnected = True
         except Exception as e:
             # _currentErrorMessageDict is shown to the user (connection-problem popup in
