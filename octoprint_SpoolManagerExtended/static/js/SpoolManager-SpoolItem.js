@@ -8,10 +8,8 @@
 // catalogs are passed in explicitly). The model body carries our local features
 // (multi-color, finish, split date/time inputs, QR & tool selection, density
 // autosuggest via SpoolmanDB-derived mapping).
-// TODO: Figure out better way to export things from closure
-let SpoolItem;
-
-(function () {
+// eslint-disable-next-line no-unused-vars -- used by the plugin's other JS files
+const SpoolItem = (function () {
     /**
      * Note: depends on sources concatenation order as defined in __init__.py & performed by Octoprint.
      * If it ever fails because of architectural change in Octoprint,
@@ -49,7 +47,7 @@ let SpoolItem;
      * @param {Object} spoolData - Spool as sent by the server.
      * @param {Object} params - `catalogs` for the vendor, material and color lists.
      */
-    SpoolItem = function (spoolData, params) {
+    function SpoolItem(spoolData, params) {
         var isEditable = params != null && params.isEditable == true;
         var catalogs = params != null ? params.catalogs : null;
 
@@ -417,7 +415,7 @@ let SpoolItem;
 
         // Fill Item with data
         this.update(spoolData, {catalogs: catalogs});
-    };
+    }
 
     /**
      * Fills the observables from a server answer.
@@ -569,4 +567,6 @@ let SpoolItem;
                 _getValueOrZero(updateData.spoolWeight)
         );
     };
+
+    return SpoolItem;
 })();
