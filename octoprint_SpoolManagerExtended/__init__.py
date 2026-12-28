@@ -1887,9 +1887,13 @@ class SpoolmanagerPlugin(
                             filamentLength, diameter, density
                         )
 
-                        # Vorhanden Gewicht = Gesamtgewicht - Verbrauchtes Gewicht
-                        # TODO don't calculate here use the value from the database
-                        remainingWeight = totalWeight - usedWeight
+                        # saveSpool() stores what is left with every save; only a row
+                        # nobody saved since that column exists has none
+                        remainingWeight = selectedSpool.remainingWeight
+                        if remainingWeight is None:
+                            remainingWeight = Transformer.calculateRemainingWeight(
+                                usedWeight, totalWeight
+                            )
 
                         safetyLengthInMM = self._settings.get_int(
                             [SettingsKeys.SETTINGS_KEY_SAFETY_LENGTH]
