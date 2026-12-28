@@ -2943,16 +2943,10 @@ class SpoolmanagerPlugin(
             self.clear_temp_offsets()
 
     def _on_clientOpened(self, payload):
-        # start-workaround https://github.com/foosel/OctoPrint/issues/3400
-        # TODO remove workaround
-        import time
-
-        time.sleep(3)
+        # Sent right away: OctoPrint keeps messages back until the socket has logged in,
+        # and the browser until its own login is done (OctoPrint issue 3400, fixed in
+        # 1.4.0).
         selectedSpoolsAsDicts = []
-
-        # Check if database is available
-        # connected = self._databaseManager.reConnectToDatabase()
-        # self._logger.info("ClientOpened. Database connected:"+str(connected))
 
         # sends a popup with the reason itself when the database cannot be reached
         connectionErrorResult = self._databaseManager.testDatabaseConnection()

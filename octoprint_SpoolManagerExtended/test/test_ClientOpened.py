@@ -12,9 +12,8 @@ from octoprint_SpoolManagerExtended.models.SpoolModel import SpoolModel
 
 
 @pytest.fixture
-def plugin(tmp_path, monkeypatch):
+def plugin(tmp_path):
     """The plugin with a local database, `messages` are what the browser gets."""
-    monkeypatch.setattr("time.sleep", lambda seconds: None)
     plugin = SpoolmanagerPlugin.__new__(SpoolmanagerPlugin)
     plugin._logger = logging.getLogger("test.clientOpened")
     plugin._identifier = "SpoolManagerExtended"
@@ -52,6 +51,15 @@ def test_the_browser_gets_the_selected_spools(plugin):
     empty, red = initialData["selectedSpools"]
     assert empty is None
     assert red["displayName"] == "Red"
+
+
+def test_the_data_is_sent_without_waiting(plugin, monkeypatch):
+    # events are handled one after the other, waiting here holds up every other plugin
+    monkeypatch.setattr("time.sleep", mock.Mock(side_effect=AssertionError("waits")))
+
+    plugin._on_clientOpened({})
+
+    assert [data["action"] for data in plugin.messages] == ["initialData"]
 
 
 def test_an_unreachable_database_is_reported_once(plugin, tmp_path):
