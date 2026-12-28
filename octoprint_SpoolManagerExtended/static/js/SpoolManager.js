@@ -2905,6 +2905,16 @@ $(function () {
             });
         };
 
+        /**
+         * Loads the table if lazy loading still holds it back. The dialogs take their
+         * suggestions and templates from its answer.
+         */
+        self._ensureTableLoaded = function () {
+            if (self.spoolItemTableHelper.isLoadingEnabled == false) {
+                self.spoolItemTableHelper.enableLoadingAndReload();
+            }
+        };
+
         /** Opens the classic edit dialog for a new spool. */
         self.addNewSpool = function () {
             if (self.schemeUpgradeNeeded() == true) {
@@ -2912,6 +2922,7 @@ $(function () {
                 self._notifySchemeUpgradeNeeded();
                 return;
             }
+            self._ensureTableLoaded();
             self.spoolDialog.showDialog(null, closeDialogHandler);
         };
 
@@ -2921,6 +2932,7 @@ $(function () {
                 self._notifySchemeUpgradeNeeded();
                 return;
             }
+            self._ensureTableLoaded();
             self.addSpoolWizard.showDialog(closeDialogHandler);
         };
 
@@ -3034,6 +3046,7 @@ $(function () {
                             self._notifySchemeUpgradeNeeded();
                             return;
                         }
+                        self._ensureTableLoaded();
                         self.addSpoolWizard.showDialog(closeDialogHandler, rfidContext);
                     }
                 },
@@ -3045,6 +3058,7 @@ $(function () {
                             self._notifySchemeUpgradeNeeded();
                             return;
                         }
+                        self._ensureTableLoaded();
                         self.spoolDialog.showDialog(
                             null,
                             closeDialogHandler,
@@ -3098,6 +3112,7 @@ $(function () {
                 });
             }
             spoolItem.selectedForTool(toolIndex);
+            self._ensureTableLoaded();
             self.spoolDialog.showDialog(spoolItem, closeDialogHandler, true, null, {
                 assignU1Tag: tagEntry
             });
@@ -3262,7 +3277,7 @@ $(function () {
                     observableTableModel(dataRows);
                 });
             },
-            10,
+            browserSettings.pageSize(),
             "displayName",
             "all",
             "spoolmanager.spooltable."
@@ -3307,6 +3322,7 @@ $(function () {
                     }
                 }
             }
+            self._ensureTableLoaded();
             self.spoolDialog.showDialog(
                 selectedSpoolItem,
                 closeDialogHandler,
@@ -3746,22 +3762,20 @@ $(function () {
                 return ko.toJSON(self.buildDatabaseSettings());
             }).subscribe(forgetDatabaseResult);
 
-            // Lazy table loading (issue mdziekon#5): defer the first table fetch until the
-            // SpoolManager tab is shown. Must be set before the page size is restored,
-            // which already triggers a table load.
-            if (
-                self.pluginSettings.performanceLazyLoadSpoolTable &&
-                self.pluginSettings.performanceLazyLoadSpoolTable() == true
-            ) {
-                self.spoolItemTableHelper.isLoadingEnabled = false;
-            }
-
             // what this browser remembers of the table
             browserSettings.bindColumnVisibility(self.tableAttributeVisibility);
-            self.spoolItemTableHelper.selectedPageSize(browserSettings.pageSize());
             self.spoolItemTableHelper.selectedPageSize.subscribe(
                 browserSettings.storePageSize
             );
+
+            // Lazy table loading (issue mdziekon#5): the first table fetch waits until the
+            // SpoolManager tab or a dialog needs it.
+            if (
+                !self.pluginSettings.performanceLazyLoadSpoolTable ||
+                self.pluginSettings.performanceLazyLoadSpoolTable() != true
+            ) {
+                self.spoolItemTableHelper.enableLoadingAndReload();
+            }
 
             // resetSettings-Stuff
             new SpoolManagerExtendedResetSettingsUtilV3(
