@@ -3713,6 +3713,7 @@ class SpoolmanagerPlugin(
                 "js/SpoolManager-mqtt.js",
                 # Shared Export / Import tab
                 "js/SpoolManager-transfer.js",
+                "js/SpoolManager-BrowserSettings.js",
                 "js/SpoolManager.js",
                 "js/SpoolManager-APIClient.js",
                 "js/SpoolManager-SpoolSelectionTableComp.js",

@@ -162,39 +162,11 @@ $(function () {
         self.apiClient = new SpoolManagerExtendedAPIClient(PLUGIN_ID, BASEURL);
         self.spoolDialog = new SpoolManagerExtendedEditSpoolDialog();
         self.addSpoolWizard = new SpoolManagerAddSpoolWizard();
+        var browserSettings = new SpoolManagerExtendedBrowserSettings(
+            Modernizr.localstorage ? localStorage : null
+        );
 
         //////////////////////////////////////////////////////////////////////////////////////////////// HELPER FUNCTION
-
-        /**
-         * Load the table settings stored in the browser.
-         *
-         * @returns {boolean} False without local storage.
-         */
-        var loadSettingsFromBrowserStore = function () {
-            // TODO maybe in a separate js-file
-            // load all settings from browser storage
-            if (!Modernizr.localstorage) {
-                // damn!!!
-                return false;
-            }
-            // Table visibility
-            self.initTableVisibilities();
-
-            var storageKey = "spoolmanager.table.selectedPageSize";
-            if (localStorage[storageKey] == null) {
-                localStorage[storageKey] = "25"; // default page size
-            } else {
-                // localStorage only stores strings; the page-size options are numbers
-                // (except "all"), so convert back or the select shows the default (PR #8 fix)
-                var storedPageSize = localStorage[storageKey];
-                self.spoolItemTableHelper.selectedPageSize(
-                    storedPageSize == "all" ? "all" : Number(storedPageSize)
-                );
-            }
-            self.spoolItemTableHelper.selectedPageSize.subscribe(function (newValue) {
-                localStorage[storageKey] = newValue;
-            });
-        };
 
         // Modal while the plugin downloads/analyzes a printer-storage file.
         // The bambu library reports no download progress (its ftpsclient.download_file
@@ -3229,46 +3201,6 @@ $(function () {
         };
         self.tableAttributeVisibility = new TableAttributeVisibility();
 
-        /** Restores the table's visible columns from the browser storage. */
-        self.initTableVisibilities = function () {
-            // load all settings from browser storage
-            if (!Modernizr.localstorage) {
-                // damn!!!
-                return false;
-            }
-
-            /**
-             * Load the visibility of a table column, default visible.
-             *
-             * @param {string} attributeName - Column attribute.
-             */
-            var assignVisibility = function (attributeName) {
-                var storageKey = "spoolmanager.table.visible." + attributeName;
-                if (localStorage[storageKey] == null) {
-                    // localStorage[storageKey] = true; // default value
-                    localStorage[storageKey] =
-                        self.tableAttributeVisibility[attributeName](); // default value
-                } else {
-                    self.tableAttributeVisibility[attributeName](
-                        "true" == localStorage[storageKey]
-                    );
-                }
-                self.tableAttributeVisibility[attributeName].subscribe(
-                    function (newValue) {
-                        localStorage[storageKey] = newValue;
-                    }
-                );
-            };
-
-            assignVisibility("databaseId");
-            assignVisibility("displayName");
-            assignVisibility("material");
-            assignVisibility("lastFirstUse");
-            assignVisibility("weight");
-            assignVisibility("used");
-            assignVisibility("note");
-        };
-
         ///////////////////////////////////////////////////////////////////////////////////////////////// TABLE BEHAVIOR
         /* needed for Filter-Search dropdown-menu */
         $(".dropdown-menu.keep-open").click(function (e) {
@@ -3815,8 +3747,8 @@ $(function () {
             }).subscribe(forgetDatabaseResult);
 
             // Lazy table loading (issue mdziekon#5): defer the first table fetch until the
-            // SpoolManager tab is shown. Must be set before loadSettingsFromBrowserStore(),
-            // because restoring the page size already triggers a table load.
+            // SpoolManager tab is shown. Must be set before the page size is restored,
+            // which already triggers a table load.
             if (
                 self.pluginSettings.performanceLazyLoadSpoolTable &&
                 self.pluginSettings.performanceLazyLoadSpoolTable() == true
@@ -3824,8 +3756,12 @@ $(function () {
                 self.spoolItemTableHelper.isLoadingEnabled = false;
             }
 
-            // load browser stored settings (includes TabelVisibility and pageSize, ...)
-            loadSettingsFromBrowserStore();
+            // what this browser remembers of the table
+            browserSettings.bindColumnVisibility(self.tableAttributeVisibility);
+            self.spoolItemTableHelper.selectedPageSize(browserSettings.pageSize());
+            self.spoolItemTableHelper.selectedPageSize.subscribe(
+                browserSettings.storePageSize
+            );
 
             // resetSettings-Stuff
             new SpoolManagerExtendedResetSettingsUtilV3(
