@@ -82,7 +82,8 @@ the scale and **Use this value** takes the reading.
 The edit dialog opens in the **Simple view** (switchable in
 [Configuration](Configuration.md#general)): name, color (with rainbow and transparent
 options), vendor, material and variant, density, diameter, finish, the filament amount and
-the note. **Preview Label** prints a QR label.
+the note. **Variant** suggests common names such as Silk or Matte and takes any other text.
+**Preview Label** prints a QR label.
 
 The **Full view** adds temperatures and offsets, flow rate compensation, drying, the QR
 code and database ID, use and purchase dates, cost, serial and batch number, and the weight

@@ -2,6 +2,23 @@
 
 <span id="spmx-modal-dialogs-spoolManager" style="display:none">
 
+    {# Suggestions for the "Variant" field of the edit dialog and the wizard. They are data,
+       like the names a tag brings along, and therefore not translated. #}
+    <datalist id="spmx-material-characteristics">
+        <option value="Basic"></option>
+        <option value="Matte"></option>
+        <option value="Silk"></option>
+        <option value="High Speed"></option>
+        <option value="Tough"></option>
+        <option value="Translucent"></option>
+        <option value="Wood"></option>
+        <option value="Marble"></option>
+        <option value="Metal"></option>
+        <option value="Glow"></option>
+        <option value="Carbon Fiber"></option>
+        <option value="Glass Fiber"></option>
+    </datalist>
+
     <!--###############################################################  CSV Import Status-Dialog: id="spmx-dialog_spoolManager_csvImportStatus" -->
     {% include "SpoolManager_dialog_csvImportStatus.jinja2" %}
 
