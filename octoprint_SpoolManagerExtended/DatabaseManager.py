@@ -140,7 +140,7 @@ class DatabaseManager:
     # The connection error of the calling thread's last connect. Every connect and close
     # resets it, and every request connects and closes - with a single shared value,
     # another request cleared or replaced an error between its writer storing it and
-    # reading it back (connection-problem dialog, dump export/import, scheme upgrade).
+    # reading it back (connection test, dump export/import, scheme upgrade).
     # Every reader runs in the thread that stored the error, so nothing needs to see
     # another thread's value.
     @property
@@ -1358,10 +1358,9 @@ class DatabaseManager:
                 self._logger.info("Database connection successful")
             self._isConnected = True
         except Exception as e:
-            # _currentErrorMessageDict is shown to the user (connection-problem popup in
-            # __init__.py) and appended to several API error bodies, so the raw driver
-            # text - host, port, user, internals - must not go in. The full exception is
-            # in the log.
+            # _currentErrorMessageDict is shown to the user (as a popup) and appended to
+            # several API error bodies, so the raw driver text - host, port, user,
+            # internals - must not go in. The full exception is in the log.
             errorMessage = ErrorMessages.classifyConnectionError(e)
             self._logger.exception("connectoToDatabase")
             self.closeDatabase()

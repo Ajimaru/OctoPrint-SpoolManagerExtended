@@ -262,7 +262,6 @@ class SpoolmanagerPlugin(
         self._printJobUsagePerTool = {}
 
         # DATABASE
-        self.databaseConnectionProblemConfirmed = False
         sqlLoggingEnabled = self._settings.get_boolean(
             [SettingsKeys.SETTINGS_KEY_SQL_LOGGING_ENABLED]
         )
@@ -2955,25 +2954,8 @@ class SpoolmanagerPlugin(
         # connected = self._databaseManager.reConnectToDatabase()
         # self._logger.info("ClientOpened. Database connected:"+str(connected))
 
+        # sends a popup with the reason itself when the database cannot be reached
         connectionErrorResult = self._databaseManager.testDatabaseConnection()
-
-        # Don't show already shown message
-        if (
-            not self.databaseConnectionProblemConfirmed
-            and connectionErrorResult is not None
-        ):
-            databaseErrorMessageDict = self._databaseManager.getCurrentErrorMessageDict()
-            # The databaseErrorMessages should always be present in that case.
-            if databaseErrorMessageDict is not None:
-                self._logger.error(databaseErrorMessageDict)
-                self._sendDataToClient(
-                    dict(
-                        action="showConnectionProblem",
-                        type=databaseErrorMessageDict["type"],
-                        title=databaseErrorMessageDict["title"],
-                        message=databaseErrorMessageDict["message"],
-                    )
-                )
 
         # Send plugin storage information
         ## Storage
@@ -3017,9 +2999,6 @@ class SpoolmanagerPlugin(
         # data for the sidebar
         self.checkRemainingFilament(shouldWarn=False)
         pass
-
-    def _on_clientClosed(self, payload):
-        self.databaseConnectionProblemConfirmed = False
 
     def _on_file_selectionChanged(self, payload):
         self.checkRemainingFilament()
@@ -3289,9 +3268,6 @@ class SpoolmanagerPlugin(
 
         if Events.CLIENT_OPENED == event:
             self._on_clientOpened(payload)
-            return
-        if Events.CLIENT_CLOSED == event:
-            self._on_clientClosed(payload)
             return
 
         # The U1 reader derives its host from the active printer connection, so a
@@ -3721,7 +3697,6 @@ class SpoolmanagerPlugin(
                 "js/SpoolManager-EditSpoolDialog.js",
                 "js/SpoolManager-AddSpoolWizard.js",
                 "js/SpoolManager-ImportDialog.js",
-                "js/SpoolManager-DatabaseConnectionProblemDialog.js",
                 "js/settings_help.js",
             ],
             css=[

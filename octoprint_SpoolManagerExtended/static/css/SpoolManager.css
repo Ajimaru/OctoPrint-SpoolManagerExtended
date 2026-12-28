@@ -245,12 +245,6 @@
     cursor: pointer;
 }
 
-/* Error text inside a dialog body (replaces the obsolete <font color="red">) */
-.spm-dialog-error {
-    color: #b94a48;
-    text-align: center;
-}
-
 .spm-dialog-icon-warning {
     color: #e0a049;
 }

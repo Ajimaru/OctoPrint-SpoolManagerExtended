@@ -362,8 +362,6 @@ $(function () {
         self.schemeUpgradeNeeded = ko.observable(false);
 
         self.downloadDatabaseUrl = ko.observable();
-        self.databaseConnectionProblemDialog =
-            new SpoolManagerExtendedDatabaseConnectionProblemDialog();
 
         self.databaseMetaData = {
             localSchemeVersionFromDatabaseModel: ko.observable(),
@@ -3809,8 +3807,6 @@ $(function () {
             self.addSpoolWizard.initBinding(self.apiClient, self.pluginSettings);
             // Import Dialog
             self.csvImportDialog.init(self.apiClient);
-            // Database connection problem dialog
-            self.databaseConnectionProblemDialog.init(self.apiClient);
             // Select Spool Dialog (no special binding)
             self.selectionSpoolDialog = $("#spmx-dialog_spool_selection");
 
@@ -4017,22 +4013,6 @@ $(function () {
             }
             if ("extrusionValuesChanged" == data.action) {
                 self.updateExtrusionValues(data.extrusionValues);
-                return;
-            }
-
-            if ("showConnectionProblem" == data.action) {
-                // TODO enable problem dialog again
-                //                new PNotify({
-                //                    title: 'ERROR:' + data.title,
-                //                    text: data.message,
-                //                    type: "error",
-                //                    hide: false
-                //                    });
-
-                //                self.databaseConnectionProblemDialog.showDialog(data, function(){
-                //                    // nothing special here, everything is done in the dialog
-                //                });
-
                 return;
             }
         };

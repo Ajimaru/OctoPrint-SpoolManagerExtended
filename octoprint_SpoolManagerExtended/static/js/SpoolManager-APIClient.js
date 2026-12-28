@@ -460,18 +460,6 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
-    //////////////////////////////////////////////////////////////////////////////// CONFIRM DatabaseConnectionPoblem
-    /** Confirms the database problem message. */
-    this.confirmDatabaseProblemMessage = function (responseHandler) {
-        _callApi(
-            _buildPluginUrl("confirmDatabaseProblemMessage"),
-            {method: "PUT"},
-            function (data) {
-                responseHandler(data);
-            }
-        );
-    };
-
     //////////////////////////////////////////////////////////////////////////////// LOAD FILTERED/SORTED PrintJob-Items
     /**
      * Loads one page of spools with the catalogs.

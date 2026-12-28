@@ -62,7 +62,7 @@ loads the plugin.
 | `common/` | Settings keys, CSV import and export, names of downloaded files, inventory report, OctoScale URL/firmware/weight parsing, NFC tag formats and parsers (OpenSpool, OpenPrintTag, TigerTag, vendor tags), SpoolmanDB and TigerTag id services. |
 | `templates/` | Tab, sidebar, settings, MQTT tab, edit dialog, wizard and the other dialogs. |
 | `static/js/SpoolManager.js` | Main view model: table, sidebar, selection, settings, print start check, plugin messages. |
-| `static/js/SpoolManager-*.js` | API client, edit dialog, Add Spool Wizard, OctoScale weighing and tag writer, spool item, selection component, table settings kept in the browser, import and database dialogs, shared MQTT tab and shared Export / Import tab (`SpoolManager-transfer.js`). |
+| `static/js/SpoolManager-*.js` | API client, edit dialog, Add Spool Wizard, OctoScale weighing and tag writer, spool item, selection component, table settings kept in the browser, import dialog, shared MQTT tab and shared Export / Import tab (`SpoolManager-transfer.js`). |
 | `static/js/common/` | Shared constants, dialogs, color picker and utilities. |
 | `static/js/TableItemHelper.js`, `ComponentFactory.js`, `ResetSettingsUtilV3.js` | Table paging/filtering, small components, the settings reset button. |
 | `static/js/settings_help.js`                                                    | The "?" icons with help texts in the settings (`help()` macro in the template). |
@@ -166,7 +166,7 @@ routes need OctoPrint's settings permission.
 | Snapmaker U1 | `/u1Rfid/status`, `/u1Rfid/test`, `/u1Rfid/unknownTags` |
 | SpoolmanDB | `/spoolmanDbVendors`, `/spoolmanDbMaterials`, `/spoolmanDbProducts`, `/spoolmanDbRefresh` |
 | Import and export | `/sampleCSV`, `POST /importCSV` (`file`, `importCSVMode`), `/exportSpools/<type>`, `/exportInventoryReport` |
-| Database | `/downloadDatabase`, `/createDatabaseBackup`, `/downloadDatabaseBackup`, `/createImportBackup`, `/exportDatabaseDump`, `/importDatabaseDump`, `/importDatabaseFile`, `/deleteDatabase/<type>`, `/copyDatabase`, `/loadDatabaseMetaData`, `/databaseInfo`, `/upgradeDatabaseScheme`, `/testDatabaseConnection`, `/confirmDatabaseProblemMessage` |
+| Database | `/downloadDatabase`, `/createDatabaseBackup`, `/downloadDatabaseBackup`, `/createImportBackup`, `/exportDatabaseDump`, `/importDatabaseDump`, `/importDatabaseFile`, `/deleteDatabase/<type>`, `/copyDatabase`, `/loadDatabaseMetaData`, `/databaseInfo`, `/upgradeDatabaseScheme`, `/testDatabaseConnection` |
 | Legacy migration | `/migrateFromLegacySpoolManager`, `/legacyDatabasePreview`, `/legacySettingsComparison`, `/applyLegacySettings`, `/dismissLegacyMigration`, `/undoLegacyMigration/<kind>` |
 
 OctoPrint's simple API (`GET /api/plugin/SpoolManagerExtended?action=...`, settings
@@ -177,8 +177,7 @@ for the settings dialog.
 
 The server pushes to the browsers with `send_plugin_message`; `action` names the message:
 `initialData`, `reloadTable`, `extrusionValuesChanged`, `csvImportStatus`,
-`printerFileAnalysisStarted`, `printerFileAnalysisFinished`, `showConnectionProblem` and
-`showPopUp`.
+`printerFileAnalysisStarted`, `printerFileAnalysisFinished` and `showPopUp`.
 
 ## Translations
 

@@ -4558,21 +4558,6 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         return flask.jsonify({"metadata": metaDataResult})
 
-    #################################################  CONFIRM DATABASE CONNECTION PROBLEM
-    @octoprint.plugin.BlueprintPlugin.route(
-        "/confirmDatabaseProblemMessage", methods=["PUT"]
-    )
-    @no_firstrun_access
-    def confirmDatabaseConnectionProblem(self):
-        """Remember that the user saw the database connection problem."""
-
-        self.databaseConnectionProblemConfirmed = True
-
-        # return flask.jsonify({
-        #   "metadata": metaDataResult
-        # })
-        return flask.jsonify()
-
     ################################################   WHAT ALL IMPORTS HAVE IN COMMON
     def _refusedWhilePrinting(self):
         # The answer to an import that must not run now, else None: a print books its
