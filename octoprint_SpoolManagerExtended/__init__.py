@@ -3244,15 +3244,12 @@ class SpoolmanagerPlugin(
     ):
         """G-code sent hook: feed the command to the filament odometer."""
 
-        # TODO maybe later via a queue
-        # self._filamentOdometer.parse(gcode, cmd)
+        # Counted right here and not through a queue: a line takes about a microsecond,
+        # and what is booked at the end of a print, on a pause or on a spool change has
+        # to hold every line sent so far.
         if self.PRINT_START_TAG in (kwargs.get("tags") or ()):
             self._countFromFirstLine()
         self.myFilamentOdometer.processGCodeLine(cmd)
-        # if self.pauseEnabled and self.check_threshold():
-        #   self._logger.info("Filament is running out, pausing print")
-        #   self._printer.pause_print()
-        pass
 
     # Listen to what the printer answers (thread: comm.monitoring_thread). Only the SD
     # status report is of interest, so the check is a cheap substring test.
