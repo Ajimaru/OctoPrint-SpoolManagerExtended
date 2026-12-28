@@ -234,6 +234,17 @@
     line-height: 1.5;
 }
 
+/* Labels of a spool in the edit dialog, below the input for a new one */
+.spm-labels .label {
+    margin: 4px 2px 0 0;
+    white-space: normal;
+    word-break: break-word;
+}
+
+.spm-labels .fa-times {
+    cursor: pointer;
+}
+
 /* Error text inside a dialog body (replaces the obsolete <font color="red">) */
 .spm-dialog-error {
     color: #b94a48;

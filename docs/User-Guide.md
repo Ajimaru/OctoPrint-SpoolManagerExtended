@@ -86,11 +86,13 @@ the note. **Variant** suggests common names such as Silk or Matte and takes any 
 **Preview Label** prints a QR label.
 
 The **Full view** adds temperatures and offsets, flow rate compensation, drying, the QR
-code and database ID, use and purchase dates, cost, serial and batch number, and the weight
-calculation:
+code and database ID, use and purchase dates, cost, serial and batch number, labels, and the
+weight calculation:
 
 ![Edit dialog in the full view](../assets/img/edit-spool-full.png)
 
+- **Labels** take any text; Enter adds the label, labels of other spools are suggested, and the
+  x removes one again.
 - **Auto calculation for** picks which value follows from the others (for example the
   combined weight of spool and filament); that field cannot be edited.
 - **OctoScale**: **Read weight** shows the live reading; use it as the **total weight**

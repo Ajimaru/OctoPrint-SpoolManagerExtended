@@ -370,6 +370,53 @@ const SpoolItem = (function () {
                     "purchasedOn-date-picker",
                     false
                 );
+            // Labels are chips with an input next to them. What is still in the input when it
+            // loses the focus counts as well, so a click on "Save" does not drop it.
+            this.newLabel = ko.observable("");
+            this.visibleLabels = ko.pureComputed(function () {
+                return SPOOLMANAGER_UTILS.visibleLabels(spoolItemInstance.labels());
+            });
+            this.suggestedLabels = ko.pureComputed(function () {
+                var usedLabels = spoolItemInstance.labels();
+                return SPOOLMANAGER_UTILS.visibleLabels(
+                    spoolItemInstance.allLabels()
+                ).filter(function (label) {
+                    return usedLabels.indexOf(label) < 0;
+                });
+            });
+            /** Turns the typed text into a label. */
+            this.addNewLabel = function () {
+                spoolItemInstance.labels(
+                    SPOOLMANAGER_UTILS.addLabel(
+                        spoolItemInstance.labels(),
+                        spoolItemInstance.newLabel()
+                    )
+                );
+                spoolItemInstance.newLabel("");
+            };
+            /**
+             * Enter adds the label instead of sending the form.
+             *
+             * @param {Object} viewModel - Bound view model.
+             * @param {KeyboardEvent} event - Pressed key.
+             * @returns {boolean} True for every other key, which then does what it always does.
+             */
+            this.onNewLabelKeydown = function (viewModel, event) {
+                if (event.key !== "Enter") {
+                    return true;
+                }
+                spoolItemInstance.addNewLabel();
+                return false;
+            };
+            /**
+             * Takes a label off the spool.
+             *
+             * @param {string} label - Label.
+             */
+            this.removeLabel = function (label) {
+                spoolItemInstance.labels.remove(label);
+            };
+
             this.firstUse = firstUseViewModel.currentDateTime;
             this.lastUse = lastUseViewModel.currentDateTime;
             this.purchasedOn = purchasedOnViewModel.currentDateTime;
@@ -431,9 +478,8 @@ const SpoolItem = (function () {
         // (vendors/materials are no longer mirrored here: the edit dialog's datalists bind
         //  straight to the dialog-level spoolDialog.allVendors / allMaterials arrays)
         if (catalogs != null) {
-            // labels
-            this.allLabels.removeAll();
-            ko.utils.arrayPushAll(this.allLabels, catalogs.labels);
+            // a copy, the catalog itself is shared by all spools
+            this.allLabels(catalogs.labels.slice());
         }
 
         this.selectedFromQRCode(updateData.selectedFromQRCode);
@@ -532,14 +578,11 @@ const SpoolItem = (function () {
         this.cost(updateData.cost);
         this.costUnit(updateData.costUnit);
 
-        // update label selections
-        if (updateData.labels != null) {
-            this.labels.removeAll();
-            var selectedLabels = updateData.labels;
-            if (Array.isArray(updateData.labels) == false) {
-                selectedLabels = JSON.parse(updateData.labels);
-            }
-            ko.utils.arrayPushAll(this.labels, selectedLabels);
+        // always replaced: the dialogs reuse one item, and the labels of the spool before
+        // must not end up on a spool that has none
+        this.labels(SPOOLMANAGER_UTILS.parseLabels(updateData.labels));
+        if (this.newLabel != null) {
+            this.newLabel("");
         }
 
         // assign content to the Note-Section

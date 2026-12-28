@@ -63,6 +63,57 @@ SPOOLMANAGER_UTILS = {
     },
 
     /**
+     * Labels of a spool as the server sends them: a list, or the JSON text of one.
+     *
+     * @param {?(Array<string>|string)} value - Labels.
+     * @returns {Array<string>} New list, empty without labels.
+     */
+    parseLabels: function (value) {
+        if (Array.isArray(value)) {
+            return value.slice();
+        }
+        if (typeof value !== "string" || value === "") {
+            return [];
+        }
+        try {
+            var parsed = JSON.parse(value);
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (error) {
+            // plain text is one label, as on the server
+            return [value];
+        }
+    },
+
+    /**
+     * Labels to show. The marker for an estimated weight has its own icon in the table and
+     * goes away with the first weighing.
+     *
+     * @param {Array<string>} labels - All labels of a spool.
+     * @returns {Array<string>} Labels without the marker.
+     */
+    visibleLabels: function (labels) {
+        return labels.filter(function (label) {
+            return label !== SPOOLMANAGER_CONSTANTS.LABEL_WEIGHT_ESTIMATED;
+        });
+    },
+
+    /**
+     * Adds a typed label, unless it is empty or there already.
+     *
+     * @param {Array<string>} labels - All labels of a spool.
+     * @param {?string} text - Typed text.
+     * @returns {Array<string>} New list.
+     */
+    addLabel: function (labels, text) {
+        var label = (text || "").trim();
+        var isNew =
+            label !== "" &&
+            label !== SPOOLMANAGER_CONSTANTS.LABEL_WEIGHT_ESTIMATED &&
+            labels.indexOf(label) < 0;
+        return isNew ? labels.concat([label]) : labels.slice();
+    },
+
+    /**
      * Tells whether an answer still describes the current state, for data that is loaded
      * and changed by requests running at the same time.
      *
