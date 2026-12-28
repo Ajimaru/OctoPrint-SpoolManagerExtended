@@ -63,6 +63,28 @@ SPOOLMANAGER_UTILS = {
     },
 
     /**
+     * Tells whether an answer still describes the current state, for data that is loaded
+     * and changed by requests running at the same time.
+     *
+     * @returns {Object} `begin()` before loading, which returns a function telling whether
+     *     the answer is still current, and `invalidate()` after a change.
+     */
+    createRequestGuard: function () {
+        var changes = 0;
+        return {
+            begin: function () {
+                var changesAtStart = changes;
+                return function () {
+                    return changes === changesAtStart;
+                };
+            },
+            invalidate: function () {
+                changes++;
+            }
+        };
+    },
+
+    /**
      * Replaces a filter's selection array with every entry of its catalog, mapped through
      * idMapper when the selection stores something other than the raw catalog entry (colors
      * are selected by colorId, materials/vendors by their plain value - pass idMapper only

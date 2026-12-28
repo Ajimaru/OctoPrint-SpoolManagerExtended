@@ -2340,13 +2340,23 @@ $(function () {
             }
         };
 
+        // answers with the selection against changes of it, see loadCurrentSelectedSpoolsData()
+        var spoolSelectionRequests = SPOOLMANAGER_UTILS.createRequestGuard();
+
         /**
          * fetch the current spool selection via the dedicated endpoint.
          * `doneHandler` is optional and fires once the slots have been filled, for callers
          * that need to read selectedSpoolsForSidebar() afterwards (e.g. the QR-Code path).
          */
         self.loadCurrentSelectedSpoolsData = function (doneHandler) {
+            var isCurrent = spoolSelectionRequests.begin();
             self.apiClient.callLoadSelectedSpools(function (responseData) {
+                if (!isCurrent()) {
+                    // A spool was selected in the meantime. This answer may be from before
+                    // that and would bring the old selection back.
+                    self.loadCurrentSelectedSpoolsData(doneHandler);
+                    return;
+                }
                 var spoolsData =
                     responseData != null ? responseData["selectedSpools"] : null;
                 if (spoolsData != null) {
@@ -2799,6 +2809,7 @@ $(function () {
                         self.loadCurrentSelectedSpoolsData();
                         return;
                     }
+                    spoolSelectionRequests.invalidate();
                     var spoolData = responseData["selectedSpool"];
                     if (spoolData != null) {
                         spoolItem = self.spoolDialog.createSpoolItemForTable(spoolData);
@@ -3354,7 +3365,6 @@ $(function () {
 
             if (shouldTableReload == true) {
                 self.spoolItemTableHelper.reloadItems();
-                // TODO auto reload of sidebar spools without losing selection
                 self.loadSidebarSpoolWidgetsData();
             }
         };
