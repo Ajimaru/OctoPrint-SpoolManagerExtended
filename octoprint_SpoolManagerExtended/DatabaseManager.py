@@ -325,68 +325,14 @@ class DatabaseManager:
     def _createOrUpgradeSchemeIfNecessary(self):
 
         self._logger.info("Check if database-scheme upgrade needed...")
-        schemeVersionFromDatabase = None
-        try:
-            cursor = PluginMetaDataModel.get(
-                PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
-            )
-            result = cursor.value
-            if result is not None:
-                # int(result[0]) - only the FIRST CHARACTER - used to stand here, which
-                # read every two-digit version as 1 ("13" -> 1). The auto-upgrade below
-                # then saw a version 1 database and would have replayed every migration
-                # from the start, so the startup path has been effectively unusable since
-                # version 10. Visible in the log as "Current databasescheme: 1" on a
-                # database that is long past that. The other two readers of this row
-                # (recheckSchemeUpgradeNeeded, upgradeExternalDatabaseScheme) always
-                # parsed the whole value.
-                #
-                # A value that is not a number at all is treated like a missing one rather
-                # than allowed to raise: the except branch below is there to recognize a
-                # missing *table*, and a ValueError falling into it would close the
-                # database and leave the caller with no scheme version and no explanation.
-                try:
-                    schemeVersionFromDatabase = int(str(result).strip())
-                except (TypeError, ValueError):
-                    self._logger.warning(
-                        "Database scheme version '"
-                        + str(result)
-                        + "' is not a number. Recreating the db-scheme."
-                    )
-                    self.backupDatabaseFile()  # safety first
-                    self._createDatabaseTables()
-                    return
-                self._logger.info(
-                    "Current databasescheme: " + str(schemeVersionFromDatabase)
-                )
-            else:
-                self._logger.warning(
-                    "Strange, table is found (maybe), but there is no result of the "
-                    "scheme version. Try to recreate a new db-scheme"
-                )
-                self.backupDatabaseFile()  # safety first
-                self._createDatabaseTables()
-                return
-            pass
-        except Exception as e:
-            self.closeDatabase()
-            errorMessage = str(e)
-            if (
-                # - SQLite
-                errorMessage.startswith("no such table")
-                or
-                # - Postgres
-                "does not exist" in errorMessage
-                or
-                # - mySQL errorcode=1146
-                "doesn't exist" in errorMessage
-            ):
-                # A new database has no tables yet.
-                self._logger.info("Database has no tables yet, creating them")
-                self._createDatabaseTables()
-                return
-            else:
-                self._logger.exception(e)
+        # Asked of the database, not read from the error text of a failed query: a server
+        # answers in its own language, and "... does not exist" is also what peewee says
+        # about a missing version row. The spools next to that one were deleted here.
+        if not self._tableExists(self._database, SpoolModel):
+            self._logger.info("Database has no tables yet, creating them")
+            self._createTables(self._database)
+
+        schemeVersionFromDatabase = self._readOrRestoreSchemeVersion()
 
         if schemeVersionFromDatabase is not None:
             currentDatabaseSchemeVersion = schemeVersionFromDatabase
@@ -424,11 +370,47 @@ class DatabaseManager:
             else:
                 self._logger.info("...Database-scheme upgraded not needed.")
                 self._schemeUpgradeNeeded = False
-        else:
-            self._logger.warning(
-                "...something was strange. Should not be shown in log. Check full log"
+
+    def _readOrRestoreSchemeVersion(self):
+        # The scheme version of the active database. Without a readable one the table
+        # decides: one with every column of the current version is of that version, and
+        # the number is stored again. Any other database stays as it is - creating its
+        # tables anew would delete the spools - and the answer is None.
+        storedVersion = None
+        if self._tableExists(self._database, PluginMetaDataModel):
+            row = PluginMetaDataModel.get_or_none(
+                PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
             )
-        pass
+            storedVersion = None if row is None else row.value
+        try:
+            # The whole value: its first character alone made every version from 10 on a
+            # version 1.
+            schemeVersion = int(str(storedVersion).strip())
+            self._logger.info("Current databasescheme: " + str(schemeVersion))
+            return schemeVersion
+        except ValueError:
+            self._logger.warning(
+                "The database has no readable scheme version: " + repr(storedVersion)
+            )
+
+        missingColumns = set(SpoolModel._meta.columns) - self._columnNames(
+            self._database, SpoolModel
+        )
+        if missingColumns:
+            self._logger.error(
+                "The database is not upgraded: its scheme version is unknown, and it "
+                "lacks the columns " + ", ".join(sorted(missingColumns))
+            )
+            return None
+        with self._database.atomic():
+            SchemaManager(PluginMetaDataModel, database=self._database).create_table(
+                safe=True
+            )
+            self._storeSchemeVersion(self._database)
+        self._logger.info(
+            "Stored scheme version " + str(CURRENT_DATABASE_SCHEME_VERSION) + " again"
+        )
+        return CURRENT_DATABASE_SCHEME_VERSION
 
     def _upgradeDatabase(self, currentDatabaseSchemeVersion, targetDatabaseSchemeVersion):
 
@@ -1149,18 +1131,37 @@ class DatabaseManager:
     @staticmethod
     def _createTables(database):
         # see _recreateTables() for the SchemaManager and the guard
-        for model in sort_models(MODELS):
-            tableName = model._meta.table.__name__
-            if not database.safe_create_index and database.table_exists(
-                tableName, model._meta.schema
-            ):
-                continue
-            SchemaManager(model, database=database).create_all(safe=True)
+        #
+        # All of it or nothing, except in MySQL, which cannot take back a CREATE TABLE.
+        with database.atomic():
+            for model in sort_models(MODELS):
+                tableName = model._meta.table.__name__
+                if not database.safe_create_index and database.table_exists(
+                    tableName, model._meta.schema
+                ):
+                    continue
+                SchemaManager(model, database=database).create_all(safe=True)
+            DatabaseManager._storeSchemeVersion(database)
 
+    @staticmethod
+    def _storeSchemeVersion(database):
+        # The version of tables made by this plugin version, in place of any other.
+        PluginMetaDataModel.delete().where(
+            PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
+        ).bind(database).execute()
         PluginMetaDataModel.insert(
             key=PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION,
             value=CURRENT_DATABASE_SCHEME_VERSION,
         ).bind(database).execute()
+
+    @staticmethod
+    def _tableExists(database, model):
+        # Whether a query on the model finds a table.
+        return database.table_exists(model)
+
+    @staticmethod
+    def _columnNames(database, model):
+        return {column.name for column in database.get_columns(model._meta.table_name)}
 
     def _storeErrorMessage(self, type, title, message, sendErrorPopUp):
         # store current error message

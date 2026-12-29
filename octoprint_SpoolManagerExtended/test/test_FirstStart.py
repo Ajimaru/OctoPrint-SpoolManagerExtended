@@ -1,9 +1,8 @@
 """
 Tests that the first start with a new local database logs no error.
 
-A new SQLite file has no tables yet, so reading the scheme version fails with
-"no such table"; that is the expected way to find out the tables must be created and
-belongs in an info line, not in an ERROR with a traceback.
+A new SQLite file has no tables yet. That is nothing unexpected: creating them belongs in
+an info line, not in an ERROR with a traceback.
 """
 
 import logging
