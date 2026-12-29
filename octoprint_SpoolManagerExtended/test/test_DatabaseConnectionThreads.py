@@ -332,6 +332,41 @@ class TestSaveOutcome(_DatabaseManagerTestCase):
         self.assertEqual(manager.getLastSaveOutcome(), SAVE_OUTCOME_DATABASE_ERROR)
         self.assertEqual(manager.loadSpool(databaseId).version, versionInDatabase)
 
+    def test_aFailedCommitIsNotReportedAsSaved(self):
+        manager = self.databaseManager
+        spoolModel = manager.loadSpool(self._createSpool())
+        spoolModel.displayName = "Renamed"
+        failure = peewee.OperationalError("disk I/O error")
+
+        with mock.patch.object(SpoolModel._meta.database, "commit", side_effect=failure):
+            self.assertIsNone(manager.saveSpool(spoolModel))
+
+        self.assertEqual(manager.getLastSaveOutcome(), SAVE_OUTCOME_DATABASE_ERROR)
+        self.assertEqual(len(self.clientMessages), 1, self.clientMessages)
+        stored = manager.loadSpool(spoolModel.databaseId)
+        self.assertEqual(stored.displayName, "Test spool")
+
+    def test_aConnectionLostAfterTheCommitDoesNotUndoTheSave(self):
+        # The save began another transaction after its commit. When that failed, a stored
+        # spool was reported as not saved, and the filament of a print booked twice.
+        manager = self.databaseManager
+        spoolModel = manager.loadSpool(self._createSpool())
+        spoolModel.displayName = "Renamed"
+        database = SpoolModel._meta.database
+        commit = database.commit
+
+        def commitAndLoseTheConnection():
+            commit()
+            database.connection().close()
+
+        with mock.patch.object(database, "commit", commitAndLoseTheConnection):
+            savedDatabaseId = manager.saveSpool(spoolModel)
+
+        self.assertEqual(savedDatabaseId, spoolModel.databaseId)
+        self.assertEqual(manager.getLastSaveOutcome(), SAVE_OUTCOME_SAVED)
+        self.assertEqual(self.clientMessages, [])
+        self.assertEqual(manager.loadSpool(savedDatabaseId).displayName, "Renamed")
+
 
 class TestErrorMessagePerThread(_DatabaseManagerTestCase):
     # A failed connect stores its error, and the caller reads it back afterwards (the

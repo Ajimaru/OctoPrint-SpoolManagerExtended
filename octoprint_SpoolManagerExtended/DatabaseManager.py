@@ -3438,12 +3438,6 @@ class DatabaseManager:
                     spoolModel.updated = datetime.datetime.now()
                     spoolModel.save()
                     databaseId = spoolModel.get_id()
-                    # do explicit commit
-                    transaction.commit()
-                    self._threadState.lastSaveOutcome = SAVE_OUTCOME_SAVED
-                    # not a new one: its creation time is not yet as the database has it
-                    if self._lastKnownSpools.get(databaseId) is not None:
-                        self._rememberSpool(databaseId, spoolModel)
                 except Exception:
                     # Because this block of code is wrapped with "atomic", a
                     # new transaction will begin automatically after the call
@@ -3460,9 +3454,15 @@ class DatabaseManager:
                     # Nothing was written. Answering with the id - still set from the
                     # update check above - reported the failed save as stored, and the
                     # caller adopted the version bumped above for its next save.
-                    databaseId = None
-                pass
+                    return None
 
+            # Committed by the end of the block and nowhere else: a commit inside it
+            # begins another transaction, and when that failed, a stored spool counted as
+            # not saved and the filament of a print was booked again.
+            self._threadState.lastSaveOutcome = SAVE_OUTCOME_SAVED
+            # not a new one: its creation time is not yet as the database has it
+            if self._lastKnownSpools.get(databaseId) is not None:
+                self._rememberSpool(databaseId, spoolModel)
             return databaseId
 
         # always recalculate the remaining weight (total - used)
