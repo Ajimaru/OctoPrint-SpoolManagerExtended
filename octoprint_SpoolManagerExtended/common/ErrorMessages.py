@@ -53,6 +53,44 @@ _CONNECTION_PATTERNS = (
     (("timeout expired",), N_("The database server did not answer in time.")),
     (("connection refused",), N_("The database server refused the connection.")),
     (
+        ("password authentication failed",),
+        N_("Access denied. Check the user name and password."),
+    ),
+    (
+        # with the quote: a failed query names columns such as "databaseId"
+        ('database "', "does not exist"),
+        N_("The database does not exist on the server. Check the database name."),
+    ),
+    (
+        ("could not translate host name",),
+        N_("The database server could not be reached. Check the host name and port."),
+    ),
+    (
+        ("no route to host",),
+        N_("The database server could not be reached. Check the host name and port."),
+    ),
+    # not a PostgreSQL server, such as the port of a MySQL one
+    (
+        ("invalid response to ssl negotiation",),
+        N_("The database server could not be reached. Check the host name and port."),
+    ),
+    # before "ssl": the text ends with "SSL off" or "no encryption"
+    (
+        ("no pg_hba.conf entry",),
+        N_(
+            "The database server does not accept this computer. Allow its address in the "
+            "server's pg_hba.conf."
+        ),
+    ),
+    # see DatabaseManager._requireRightToCreateTables()
+    (
+        ("no right to create tables",),
+        N_(
+            "The user may not create tables in this database. Make the user its owner, "
+            "or grant CREATE on the schema."
+        ),
+    ),
+    (
         ("ssl",),
         N_(
             "The secure connection to the database server failed. Check the SSL settings."

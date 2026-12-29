@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OctoPrint-SpoolManagerExtended 2.0.0a4.dev396\n"
 "Report-Msgid-Bugs-To: i18n@octoprint.org\n"
-"POT-Creation-Date: 2026-12-29 08:51+0100\n"
+"POT-Creation-Date: 2026-12-29 18:36+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,8 +18,8 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: octoprint_SpoolManagerExtended/DatabaseManager.py:1299
-#: octoprint_SpoolManagerExtended/DatabaseManager.py:1369
+#: octoprint_SpoolManagerExtended/DatabaseManager.py:1393
+#: octoprint_SpoolManagerExtended/DatabaseManager.py:1463
 msgid "connection problem"
 msgstr ""
 
@@ -80,16 +80,21 @@ msgid "plain text"
 msgstr ""
 
 #: octoprint_SpoolManagerExtended/common/ErrorMessages.py:34
+#: octoprint_SpoolManagerExtended/common/ErrorMessages.py:57
 msgid "Access denied. Check the user name and password."
 msgstr ""
 
 #: octoprint_SpoolManagerExtended/common/ErrorMessages.py:37
+#: octoprint_SpoolManagerExtended/common/ErrorMessages.py:62
 msgid "The database does not exist on the server. Check the database name."
 msgstr ""
 
 #: octoprint_SpoolManagerExtended/common/ErrorMessages.py:41
 #: octoprint_SpoolManagerExtended/common/ErrorMessages.py:45
 #: octoprint_SpoolManagerExtended/common/ErrorMessages.py:49
+#: octoprint_SpoolManagerExtended/common/ErrorMessages.py:66
+#: octoprint_SpoolManagerExtended/common/ErrorMessages.py:70
+#: octoprint_SpoolManagerExtended/common/ErrorMessages.py:75
 msgid "The database server could not be reached. Check the host name and port."
 msgstr ""
 
@@ -102,13 +107,25 @@ msgstr ""
 msgid "The database server refused the connection."
 msgstr ""
 
-#: octoprint_SpoolManagerExtended/common/ErrorMessages.py:58
+#: octoprint_SpoolManagerExtended/common/ErrorMessages.py:81
+msgid ""
+"The database server does not accept this computer. Allow its address in "
+"the server's pg_hba.conf."
+msgstr ""
+
+#: octoprint_SpoolManagerExtended/common/ErrorMessages.py:89
+msgid ""
+"The user may not create tables in this database. Make the user its owner,"
+" or grant CREATE on the schema."
+msgstr ""
+
+#: octoprint_SpoolManagerExtended/common/ErrorMessages.py:96
 msgid ""
 "The secure connection to the database server failed. Check the SSL "
 "settings."
 msgstr ""
 
-#: octoprint_SpoolManagerExtended/common/ErrorMessages.py:64
+#: octoprint_SpoolManagerExtended/common/ErrorMessages.py:102
 msgid "Could not connect to the database. Check the connection settings."
 msgstr ""
 

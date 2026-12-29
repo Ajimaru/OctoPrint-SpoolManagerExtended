@@ -11,6 +11,7 @@ from unittest import mock
 
 import peewee
 
+from octoprint_SpoolManagerExtended.common import ErrorMessages
 from octoprint_SpoolManagerExtended.DatabaseManager import (
     CURRENT_DATABASE_SCHEME_VERSION,
     MODELS,
@@ -77,6 +78,20 @@ class TestTables(_PostgresInUseTestCase):
                 sql, parameters = execute.call_args.args
                 self.assertIn("to_regclass(", sql)
                 self.assertEqual(parameters, ('"spo_spoolmodel"',))
+
+    def test_aUserWithoutTheRightToCreateTablesIsTold(self):
+        for answer in (False, None):
+            with self.subTest(answer), self._answering((answer,)):
+                with self.assertRaises(PermissionError) as raised:
+                    DatabaseManager._requireRightToCreateTables(self.postgres)
+                self.assertEqual(
+                    ErrorMessages.classifyConnectionError(raised.exception),
+                    "The user may not create tables in this database. Make the user its "
+                    "owner, or grant CREATE on the schema.",
+                )
+
+        with self._answering((True,)):
+            DatabaseManager._requireRightToCreateTables(self.postgres)
 
 
 class TestIdSequence(_PostgresInUseTestCase):

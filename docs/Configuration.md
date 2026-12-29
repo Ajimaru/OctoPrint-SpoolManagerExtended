@@ -143,7 +143,9 @@ original SpoolManager database is found, **Migrate database from SpoolManager** 
 
 ### PostgreSQL
 
-- PostgreSQL 10 or newer.
+- PostgreSQL 10 or newer. The user must be allowed to create tables: make it the owner of the
+  database, or grant it `CREATE` on the schema. From PostgreSQL 15 on, other users are not
+  allowed to by default.
 - The tables are created in the first schema of the user's `search_path`, usually `public`.
 
 ## MQTT

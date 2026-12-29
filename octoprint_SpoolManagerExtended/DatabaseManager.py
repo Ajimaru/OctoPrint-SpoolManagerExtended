@@ -1196,6 +1196,19 @@ class DatabaseManager:
         ).fetchone()[0]
 
     @staticmethod
+    def _requireRightToCreateTables(database):
+        # From PostgreSQL 15 on only the owner of a database may create tables in it,
+        # unless told otherwise. Any other user passed the connection test, and then no
+        # spool could be saved.
+        if not isinstance(database, PostgresqlDatabase):
+            return
+        # NULL without any schema in the search path
+        if not database.execute_sql(
+            "SELECT has_schema_privilege(current_schema(), 'CREATE')"
+        ).fetchone()[0]:
+            raise PermissionError("no right to create tables in the current schema")
+
+    @staticmethod
     def _columnNames(database, model):
         if isinstance(database, PostgresqlDatabase):
             cursor = database.execute_sql(
@@ -2808,6 +2821,7 @@ class DatabaseManager:
             return "-", "-"
         with self._separateDatabase(databaseSettings, limitWaiting=True) as database:
             if not self._tableExists(database, PluginMetaDataModel):
+                self._requireRightToCreateTables(database)
                 return "-", "-"
             schemeVersion = self._readSchemeVersion(database)
             spoolItemCount = SpoolModel.select().bind(database).count()
