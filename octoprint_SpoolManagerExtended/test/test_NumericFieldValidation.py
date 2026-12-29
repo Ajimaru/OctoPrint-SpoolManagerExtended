@@ -131,6 +131,32 @@ class TestFloatRangeValidation(unittest.TestCase):
         self.assertAlmostEqual(12345.6, value)
         self.assertEqual([], errors)
 
+    def test_nan_and_infinity_are_no_numbers(self):
+        # Python reads both from JSON and writes them back, but the browser cannot read
+        # them: with one stored, the whole table of the spools stayed empty.
+        for number in (float("nan"), float("inf"), "nan", "-Infinity"):
+            with self.subTest(number):
+                errors = []
+                value = self.api._toFloatFromJSONOrNone(
+                    "density", {"density": number}, errors, minValue=0
+                )
+
+                self.assertIsNone(value)
+                self.assertEqual(1, len(errors))
+                self.assertIn("must be a number", errors[0])
+
+
+class TestText(unittest.TestCase):
+    def test_nul_characters_are_left_out(self):
+        # PostgreSQL cannot store them and refused the whole spool
+        errors = []
+        value = _Coercions()._toStringFromJSONOrNone(
+            "vendor", {"vendor": "\x00Acme\x00\x00"}, errors
+        )
+
+        self.assertEqual("Acme", value)
+        self.assertEqual([], errors)
+
 
 if __name__ == "__main__":
     unittest.main()

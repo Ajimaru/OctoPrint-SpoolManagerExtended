@@ -4,6 +4,7 @@ RFID/NFC tags, QR codes and the legacy migration.
 
 import base64
 import json
+import math
 import os
 import re
 import shutil
@@ -511,6 +512,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             return None
         if not isinstance(value, str):
             value = str(value)
+        # PostgreSQL has no text with NUL characters and refused the whole spool
+        value = value.replace("\x00", "")
         if (
             maxLength is not None
             and len(value) > maxLength
@@ -532,6 +535,10 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             if StringUtils.isNotEmpty(value):
                 try:
                     value = float(value)
+                    # NaN and Infinity are no JSON: with one of them stored, the browser
+                    # could not read the list of the spools any more
+                    if not math.isfinite(value):
+                        raise ValueError("not a finite number")
                 except Exception as e:
                     errorMessage = str(e)
                     self._logger.error(
@@ -702,8 +709,13 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 self._databaseManager.closeDatabase()
                 if spoolModel is None:
                     self._logger.warning(
-                        "Last selected Spool for Tool %d from plugin-settings not found "
-                        "in database. Maybe deleted in the meantime." % toolIndex
+                        "Last selected Spool for Tool %d from plugin-settings %s"
+                        % (
+                            toolIndex,
+                            "could not be read."
+                            if self._isSpoolUnreadable(databaseId)
+                            else "not found in database. Maybe deleted in the meantime.",
+                        )
                     )
             spoolModelList.append(spoolModel)
             # No event fired here on purpose: this is a pure read, called on every
@@ -714,6 +726,11 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             # via _announceSpoolSelectionChange().
 
         return spoolModelList
+
+    def _isSpoolUnreadable(self, databaseId):
+        # Why loadSpool() has just returned None: the database could not be asked, or it
+        # does not have the spool (any more).
+        return self._databaseManager.lastKnownSpool(databaseId) is not None
 
     def _createSpoolModelFromLegacy(self, allSpoolLegacyList):
         allSpoolModels = list()
@@ -834,6 +851,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                             break
                         i += 1
                     pass
+            elif self._isSpoolUnreadable(databaseId):
+                # not known to be deleted, so it stays in its tool
+                return None
             else:
                 self._logger.warning(
                     "Selected Spool with id %d for tool %d not in database anymore. "
@@ -1120,6 +1140,14 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         databaseId = self._toIntFromJSONOrNone("databaseId", jsonData)
         toolIndex = self._toIntFromJSONOrNone("toolIndex", jsonData)
 
+        if (
+            databaseId != -1
+            and self._databaseManager.loadSpool(databaseId) is None
+            and self._isSpoolUnreadable(databaseId)
+        ):
+            # already here, before anything is booked for a change that cannot be made
+            abort(503)
+
         if self._printer.is_printing():
             # changing a spool mid-print? we want to know
             commitCurrentSpoolValues = self._getValueFromJSONOrNone(
@@ -1137,6 +1165,13 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 self.commitOdometerData()
 
         spoolModel = self._selectSpool(toolIndex, databaseId)
+        if (
+            databaseId != -1
+            and spoolModel is None
+            and self._isSpoolUnreadable(databaseId)
+        ):
+            # the database was lost since the look at the start
+            abort(503)
 
         spoolModelAsDict = None
         if spoolModel is not None:
@@ -3375,7 +3410,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         spoolModel = self._selectSpool(toolIndex, databaseId)
 
         if spoolModel is None:
-            # spool existed a moment ago but is gone now (deleted between check and here)
+            # spool existed a moment ago but was deleted between check and here, or the
+            # database cannot be read any more and the selection stays as it is
             return {"status": "notfound", "spoolModel": None, "toolIndex": toolIndex}
 
         # Push a live update to all connected OctoPrint clients so an already-open
@@ -4096,7 +4132,12 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             # warn here and let the import proceed - no scary full traceback for an
             # expected best-effort miss.
             try:
-                allSpoolModels = list(self._databaseManager.loadAllSpoolsByQuery(None))
+                try:
+                    allSpoolModels = list(
+                        self._databaseManager.loadAllSpoolsByQuery(None)
+                    )
+                finally:
+                    self._databaseManager.closeDatabase()  # see loadAllSpoolsByQuery()
                 csvFileName = FileNames.unusedFileName(
                     baseFolder, FileNames.exportFileName("backup-before-import", "csv")
                 )
@@ -4698,7 +4739,10 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         # loadAllSpoolsByQuery returns a lazy peewee query; materialize it now, while the
         # request/DB context is still valid, so the formatters get a plain list.
-        allSpoolModels = list(self._databaseManager.loadAllSpoolsByQuery(tableQuery))
+        try:
+            allSpoolModels = list(self._databaseManager.loadAllSpoolsByQuery(tableQuery))
+        finally:
+            self._databaseManager.closeDatabase()  # see loadAllSpoolsByQuery()
 
         databaseSettings = self._databaseManager.getDatabaseSettings()
         instanceName = self._settings.global_get(["appearance", "name"])
@@ -4801,6 +4845,11 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                     "schemeUpgradeNeeded": schemeUpgradeNeeded,
                 }
             )
+        finally:
+            # The query of the spools runs when it is read, after the database was closed.
+            # peewee connects again for that, and every thread of the web server kept
+            # such a connection open.
+            self._databaseManager.closeDatabase()
 
     ###############################################################   LOAD SELECTED SPOOLS
     # Attribution @mdziekon, PR #8: selected spools are fetched separately from the spools

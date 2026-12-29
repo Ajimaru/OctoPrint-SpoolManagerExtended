@@ -135,6 +135,8 @@ flowchart TD
     sliced --> finish
     early --> finish
     finish --> book["Used length and weight<br/>booked on each tool's spool"]
+    book -.->|"database not reachable"| later["Kept, and tried again<br/>every minute"]
+    later -.-> book
     book --> update["Spool: used and remaining amount,<br/>last use"]
     update --> ui["Sidebar and table updated"]
     update --> mqtt["MQTT / Home Assistant<br/>(if enabled)"]
@@ -147,6 +149,11 @@ for several. Prints that run from the printer's own storage use the sliced figur
 such a print fails or is canceled, only the part printed so far is booked, an estimate: a
 serial printer's SD print up to the last reported file position, any other (a Bambu printer,
 for example) the sliced figures times the progress the printer reported.
+
+If the database cannot be reached when a print ends, the used filament is not lost: the
+plugin keeps it, also across a restart of OctoPrint, and books it on the spool within a
+minute after the database is back. Print Job History Extended gets its report at the end of
+the print all the same, as long as the plugin could read the spool before.
 
 ## RFID, NFC and QR codes
 
@@ -192,7 +199,7 @@ happen before anything is written:
 - **Spools**: *Storage* → *Migrate database from SpoolManager*. Previews the spools in the
   old database, then lets you pick which files to copy.
 - **Settings**: *General* → *Migrate settings*. Compares every setting side by side and
-  preselects the ones that differ.
+  preselects the ones that differ, also an external database the old plugin used.
 
 Files are **copied**, never moved, so the old installation stays usable as a fallback. Each
 migration can be reversed with its own *Undo* button.
@@ -200,15 +207,18 @@ migration can be reversed with its own *Undo* button.
 - Afterwards, **disable the old SpoolManager plugin**: with both active they work on the
   same data.
 - The migrated database uses an older scheme, so *Storage* asks for a scheme upgrade. That is
-  expected, and a separate step with its own backup.
+  expected, and a separate step with its own backup. With PostgreSQL you do it
+  [by hand](Configuration.md#upgrade-a-postgresql-database).
 
 ## Troubleshooting
 
 | Symptom | Cause and fix |
 | --- | --- |
 | No usage booked after a print | no spool was selected for the tool, or the connection reports no usage and the file has no sliced figures |
+| "Filament not booked yet" after a print | the database could not be reached; the filament is booked once it can be, see [How usage is booked](#how-usage-is-booked) |
 | "Needed filament could not be calculated" | the file is not processed yet, not sliced, or the spool lacks diameter, density or total weight |
 | A serial print books far too much or too little | OctoPrint's setting *G90/G91 overrides relative extruder mode* (Settings > Features) does not match the printer's firmware; Marlin 2 and Smoothieware need it on. Upload files on the SD card again after changing it |
+| A connection problem is still shown although the database server is back | a server that did not answer is asked again after 30 seconds at the latest; a successful *Test Connection* in the Storage tab ends the wait |
 | OctoScale shows no reading | wrong address, scale offline, or firmware older than 0.0.6; use *Test connection* in the RFID tab |
 | Writing a tag is refused | the tag looks like a manufacturer tag; allow overwriting in the RFID tab only if you mean it |
 | Temperature offsets have no effect | the Bambu connector does not transfer them; reselect the spool or reconnect after changing the setting |

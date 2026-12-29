@@ -59,6 +59,7 @@ class FakePlugin:
     """
 
     _selectSpool = SpoolManagerAPI._selectSpool
+    _isSpoolUnreadable = SpoolManagerAPI._isSpoolUnreadable
     loadSelectedSpools = SpoolManagerAPI.loadSelectedSpools
     _sendPayload2EventBus = SpoolmanagerPlugin._sendPayload2EventBus
     _announceSpoolSelectionChange = SpoolmanagerPlugin._announceSpoolSelectionChange

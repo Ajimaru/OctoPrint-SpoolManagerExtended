@@ -11,10 +11,12 @@ import re
 import sqlite3
 import tempfile
 import threading
+from time import monotonic
 
 from peewee import (
     DoesNotExist,
     MySQLDatabase,
+    OperationalError,
     PostgresqlDatabase,
     SchemaManager,
     SqliteDatabase,
@@ -53,9 +55,24 @@ DATABASE_FILE_NAME = "spoolmanager.db"
 # List all Models
 MODELS = [PluginMetaDataModel, SpoolModel]
 
+# Seconds to wait for a connection to a PostgreSQL server; the MySQL driver has the same
+# default.
+CONNECT_TIMEOUT = 10
+
+# Seconds to wait for a single answer of a MySQL server; the driver of PostgreSQL has no
+# such limit.
+READ_TIMEOUT = 30
+
+# Seconds a server that did not answer is left alone at most, see _DeadServerMixin.
+LONGEST_PAUSE = 30
+
 # Seconds to wait for a database that is only looked at, e.g. by the connection test.
 LOOK_CONNECT_TIMEOUT = 5
 LOOK_READ_TIMEOUT = 15
+
+# Seconds to wait at most for a booking that is under way: before other database settings
+# take effect, see DatabaseManager.keepDatabase(), and at the end of OctoPrint.
+LONGEST_BOOKING = 10
 
 # Why the calling thread's last DatabaseManager.saveSpool() returned what it did - see
 # getLastSaveOutcome(). saveSpool() itself keeps answering "databaseId or None" for all of
@@ -66,12 +83,45 @@ SAVE_OUTCOME_DELETED = "deleted"
 SAVE_OUTCOME_DATABASE_ERROR = "databaseError"
 
 
-class _ReconnectingMySQLDatabase(ReconnectMixin, MySQLDatabase):
+class _DeadServerMixin:
+    # Leaves a server that did not answer alone for three times as long as it kept the
+    # connection waiting. A request needs the database several times, and peewee lets one
+    # thread after the other connect: each of them waited for the whole time limit, which
+    # took minutes for the table, and 90 seconds until a print could start.
+    # A server that refuses at once, such as one that is starting, is asked again at once.
+    _pause = (0, ())
+
+    def _connect(self):
+        # peewee holds its lock here, so the threads after the first one see the pause
+        end, reason = self._pause
+        if monotonic() < end:
+            raise OperationalError(*reason)
+        start = monotonic()
+        try:
+            return super()._connect()
+        except Exception as e:
+            now = monotonic()
+            self._pause = (now + min(3 * (now - start), LONGEST_PAUSE), e.args)
+            raise
+
+    def endPause(self):
+        self._pause = (0, ())
+
+
+class _ExternalPostgresqlDatabase(_DeadServerMixin, PostgresqlDatabase):
+    pass
+
+
+class _ReconnectingMySQLDatabase(_DeadServerMixin, ReconnectMixin, MySQLDatabase):
     # A thread's connection now stays open until that thread closes it, so a pool thread
     # that idles longer than the server's wait_timeout can come back to a connection the
     # server has dropped. ReconnectMixin reopens it on "server has gone away" instead of
     # failing the request - never inside a transaction, where it re-raises.
     pass
+
+
+def _lowerCase(value):
+    return value.lower() if isinstance(value, str) else value
 
 
 class DatabaseManager:
@@ -118,6 +168,8 @@ class DatabaseManager:
         self._databaseSignature = None
         self._databaseBuildLock = threading.Lock()
         self._importLock = threading.Lock()
+        # Held while other settings must not take effect - see keepDatabase()
+        self._databaseChangeLock = threading.RLock()
         self._databaseSettings = None
         self._sendDataToClient = None
         self._isConnected = False
@@ -125,6 +177,13 @@ class DatabaseManager:
         # True when an external database still has an old scheme (auto-upgrade only runs
         # for local SQLite)
         self._schemeUpgradeNeeded = False
+        # Whether the tables of the database in use are known to exist: not after a start
+        # or a change of the settings that could not reach it or not create them.
+        self._tablesExist = False
+        # Whether the first connection to the database in use still has to check that
+        self._isCheckPending = False
+        # What loadSpool() found last, by id - see lastKnownSpool()
+        self._lastKnownSpools = {}
 
     # Whether the calling thread holds a connection it opened through connectoToDatabase()
     # - see _threadState in __init__. Tests set it directly to hand the manager a
@@ -171,6 +230,8 @@ class DatabaseManager:
         if not databaseSettings.useExternal:
             # local database`
             database = SqliteDatabase(databaseSettings.fileLocation)
+            # The one of SQLite leaves umlauts as they are: "öl" did not find "Öl-Grün".
+            database.register_function(_lowerCase, "LOWER", 1)
         else:
             databaseType = databaseSettings.type
             databaseName = databaseSettings.name
@@ -179,14 +240,27 @@ class DatabaseManager:
             user = databaseSettings.user
             password = databaseSettings.password
             if "postgres" == databaseType:
-                # Connect to a Postgres database.
-                database = PostgresqlDatabase(
-                    databaseName, user=user, password=password, host=host, port=port
+                # Connect to a Postgres database. Its driver has no limit of its own: a
+                # server that does not answer held up every request, the end of a print
+                # and the start of OctoPrint for minutes, or for ever.
+                database = _ExternalPostgresqlDatabase(
+                    databaseName,
+                    user=user,
+                    password=password,
+                    host=host,
+                    port=port,
+                    connect_timeout=CONNECT_TIMEOUT,
                 )
             else:
-                # Connect to a MySQL database on network.
+                # Connect to a MySQL database on network. Its driver only limits the wait
+                # for the connection, not for the first answer.
                 database = _ReconnectingMySQLDatabase(
-                    databaseName, user=user, password=password, host=host, port=port
+                    databaseName,
+                    user=user,
+                    password=password,
+                    host=host,
+                    port=port,
+                    read_timeout=READ_TIMEOUT,
                 )
 
         return database
@@ -225,6 +299,7 @@ class DatabaseManager:
                 database.bind(MODELS)
                 self._database = database
                 self._databaseSignature = signature
+                self._lastKnownSpools = {}
                 if previousDatabase is not None:
                     # only this thread's connection can be closed from here; other threads
                     # drop theirs with the object
@@ -263,6 +338,10 @@ class DatabaseManager:
         if limitWaiting:
             self._limitWaiting(database)
         database.connect()
+        if isinstance(self._database, _DeadServerMixin) and self.isActiveDatabase(
+            databaseSettings
+        ):
+            self._database.endPause()  # it answers again
         try:
             yield database
         finally:
@@ -325,68 +404,21 @@ class DatabaseManager:
     def _createOrUpgradeSchemeIfNecessary(self):
 
         self._logger.info("Check if database-scheme upgrade needed...")
-        schemeVersionFromDatabase = None
-        try:
-            cursor = PluginMetaDataModel.get(
-                PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
-            )
-            result = cursor.value
-            if result is not None:
-                # int(result[0]) - only the FIRST CHARACTER - used to stand here, which
-                # read every two-digit version as 1 ("13" -> 1). The auto-upgrade below
-                # then saw a version 1 database and would have replayed every migration
-                # from the start, so the startup path has been effectively unusable since
-                # version 10. Visible in the log as "Current databasescheme: 1" on a
-                # database that is long past that. The other two readers of this row
-                # (recheckSchemeUpgradeNeeded, upgradeExternalDatabaseScheme) always
-                # parsed the whole value.
-                #
-                # A value that is not a number at all is treated like a missing one rather
-                # than allowed to raise: the except branch below is there to recognize a
-                # missing *table*, and a ValueError falling into it would close the
-                # database and leave the caller with no scheme version and no explanation.
-                try:
-                    schemeVersionFromDatabase = int(str(result).strip())
-                except (TypeError, ValueError):
-                    self._logger.warning(
-                        "Database scheme version '"
-                        + str(result)
-                        + "' is not a number. Recreating the db-scheme."
-                    )
-                    self.backupDatabaseFile()  # safety first
-                    self._createDatabaseTables()
-                    return
+        # Asked of the database, not read from the error text of a failed query: a server
+        # answers in its own language, and "... does not exist" is also what peewee says
+        # about a missing version row. The spools next to that one were deleted here.
+        if not self._tableExists(self._database, SpoolModel):
+            self._logger.info("Database has no tables yet, creating them")
+            try:
+                self._createTables(self._database)
+            except Exception:
+                if not self._tableExists(self._database, SpoolModel):
+                    raise
                 self._logger.info(
-                    "Current databasescheme: " + str(schemeVersionFromDatabase)
+                    "Another OctoPrint has created the tables at the same moment"
                 )
-            else:
-                self._logger.warning(
-                    "Strange, table is found (maybe), but there is no result of the "
-                    "scheme version. Try to recreate a new db-scheme"
-                )
-                self.backupDatabaseFile()  # safety first
-                self._createDatabaseTables()
-                return
-            pass
-        except Exception as e:
-            self.closeDatabase()
-            errorMessage = str(e)
-            if (
-                # - SQLite
-                errorMessage.startswith("no such table")
-                or
-                # - Postgres
-                "does not exist" in errorMessage
-                or
-                # - mySQL errorcode=1146
-                "doesn't exist" in errorMessage
-            ):
-                # A new database has no tables yet.
-                self._logger.info("Database has no tables yet, creating them")
-                self._createDatabaseTables()
-                return
-            else:
-                self._logger.exception(e)
+
+        schemeVersionFromDatabase = self._readOrRestoreSchemeVersion()
 
         if schemeVersionFromDatabase is not None:
             currentDatabaseSchemeVersion = schemeVersionFromDatabase
@@ -394,9 +426,8 @@ class DatabaseManager:
                 # auto upgrade done only for local database
                 if self._databaseSettings.useExternal:
                     self._logger.warning(
-                        "Scheme upgrade is only done for local database. Use the "
-                        "'Upgrade database scheme' button in the plugin settings "
-                        "(Storage tab)."
+                        "Scheme upgrade is only done for local database. The Storage tab "
+                        "in the plugin settings has the upgrade of an external one."
                     )
                     self._schemeUpgradeNeeded = True
                     return
@@ -424,11 +455,47 @@ class DatabaseManager:
             else:
                 self._logger.info("...Database-scheme upgraded not needed.")
                 self._schemeUpgradeNeeded = False
-        else:
-            self._logger.warning(
-                "...something was strange. Should not be shown in log. Check full log"
+
+    def _readOrRestoreSchemeVersion(self):
+        # The scheme version of the active database. Without a readable one the table
+        # decides: one with every column of the current version is of that version, and
+        # the number is stored again. Any other database stays as it is - creating its
+        # tables anew would delete the spools - and the answer is None.
+        storedVersion = None
+        if self._tableExists(self._database, PluginMetaDataModel):
+            row = PluginMetaDataModel.get_or_none(
+                PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
             )
-        pass
+            storedVersion = None if row is None else row.value
+        try:
+            # The whole value: its first character alone made every version from 10 on a
+            # version 1.
+            schemeVersion = int(str(storedVersion).strip())
+            self._logger.info("Current databasescheme: " + str(schemeVersion))
+            return schemeVersion
+        except ValueError:
+            self._logger.warning(
+                "The database has no readable scheme version: " + repr(storedVersion)
+            )
+
+        missingColumns = set(SpoolModel._meta.columns) - self._columnNames(
+            self._database, SpoolModel
+        )
+        if missingColumns:
+            self._logger.error(
+                "The database is not upgraded: its scheme version is unknown, and it "
+                "lacks the columns " + ", ".join(sorted(missingColumns))
+            )
+            return None
+        with self._database.atomic():
+            SchemaManager(PluginMetaDataModel, database=self._database).create_table(
+                safe=True
+            )
+            self._storeSchemeVersion(self._database)
+        self._logger.info(
+            "Stored scheme version " + str(CURRENT_DATABASE_SCHEME_VERSION) + " again"
+        )
+        return CURRENT_DATABASE_SCHEME_VERSION
 
     def _upgradeDatabase(self, currentDatabaseSchemeVersion, targetDatabaseSchemeVersion):
 
@@ -501,21 +568,23 @@ class DatabaseManager:
         # migration: iterate all spools and rewrite the field in place.
         with self._database.atomic() as transaction:  # Opens new transaction.
             try:
-                allSpoolModels = self.loadAllSpoolsByQuery(None)
-                if allSpoolModels is not None:
-                    for spoolModel in allSpoolModels:
-                        colorName = spoolModel.colorName
-                        if colorName:
-                            titleCased = re.sub(
-                                r"\S+",
-                                lambda match: (
-                                    match.group(0)[0].upper() + match.group(0)[1:]
-                                ),
-                                colorName,
-                            )
-                            if titleCased != colorName:
-                                spoolModel.colorName = titleCased
-                                spoolModel.save()
+                # Only the columns needed, see _recalculateRemainingWeights(): no name was
+                # ever normalized.
+                spoolRows = list(
+                    SpoolModel.select(SpoolModel.databaseId, SpoolModel.colorName)
+                    .where(SpoolModel.colorName.is_null(False))
+                    .tuples()
+                )
+                for databaseId, colorName in spoolRows:
+                    titleCased = re.sub(
+                        r"\S+",
+                        lambda match: match.group(0)[0].upper() + match.group(0)[1:],
+                        colorName,
+                    )
+                    if titleCased != colorName:
+                        SpoolModel.update(colorName=titleCased).where(
+                            SpoolModel.databaseId == databaseId
+                        ).execute()
 
                 localSchemeVersionFromDatabaseModel = PluginMetaDataModel.get(
                     PluginMetaDataModel.key
@@ -688,6 +757,25 @@ class DatabaseManager:
 
         self._logger.info(" Successfully 7 -> 8")
 
+    @staticmethod
+    def _recalculateRemainingWeights():
+        # Only the columns needed: a table of the versions that call this lacks those
+        # added later, and reading whole spools failed on them - no weight was ever
+        # calculated.
+        spoolRows = list(
+            SpoolModel.select(
+                SpoolModel.databaseId, SpoolModel.totalWeight, SpoolModel.usedWeight
+            ).tuples()
+        )
+        for databaseId, totalWeight, usedWeight in spoolRows:
+            remainingWeight = Transformer.calculateRemainingWeight(
+                usedWeight, totalWeight
+            )
+            if remainingWeight is not None:
+                SpoolModel.update(remainingWeight=remainingWeight).where(
+                    SpoolModel.databaseId == databaseId
+                ).execute()
+
     def _upgradeFrom6To7(self):
         self._logger.info(" Starting 6 -> 7")
         # What is changed:
@@ -698,17 +786,7 @@ class DatabaseManager:
         #  Calculate the remaining weight for all current spools
         with self._database.atomic() as transaction:  # Opens new transaction.
             try:
-                allSpoolModels = self.loadAllSpoolsByQuery(None)
-                if allSpoolModels is not None:
-                    for spoolModel in allSpoolModels:
-                        totalWeight = spoolModel.totalWeight
-                        usedWeight = spoolModel.usedWeight
-                        remainingWeight = Transformer.calculateRemainingWeight(
-                            usedWeight, totalWeight
-                        )
-                        if remainingWeight is not None:
-                            spoolModel.remainingWeight = remainingWeight
-                            spoolModel.save()
+                self._recalculateRemainingWeights()
 
                 localSchemeVersionFromDatabaseModel = PluginMetaDataModel.get(
                     PluginMetaDataModel.key
@@ -764,17 +842,7 @@ class DatabaseManager:
         #  Calculate the remaining weight for all current spools
         with self._database.atomic() as transaction:  # Opens new transaction.
             try:
-                allSpoolModels = self.loadAllSpoolsByQuery(None)
-                if allSpoolModels is not None:
-                    for spoolModel in allSpoolModels:
-                        totalWeight = spoolModel.totalWeight
-                        usedWeight = spoolModel.usedWeight
-                        remainingWeight = Transformer.calculateRemainingWeight(
-                            usedWeight, totalWeight
-                        )
-                        if remainingWeight is not None:
-                            spoolModel.remainingWeight = remainingWeight
-                            spoolModel.save()
+                self._recalculateRemainingWeights()
                 # do explicit commit
                 transaction.commit()
             except Exception as e:
@@ -1079,17 +1147,7 @@ class DatabaseManager:
         #  Calculate the remaining weight for all current spools
         with self._database.atomic() as transaction:  # Opens new transaction.
             try:
-                allSpoolModels = self.loadAllSpoolsByQuery(None)
-                if allSpoolModels is not None:
-                    for spoolModel in allSpoolModels:
-                        totalWeight = spoolModel.totalWeight
-                        usedWeight = spoolModel.usedWeight
-                        remainingWeight = Transformer.calculateRemainingWeight(
-                            usedWeight, totalWeight
-                        )
-                        if remainingWeight is not None:
-                            spoolModel.remainingWeight = remainingWeight
-                            spoolModel.save()
+                self._recalculateRemainingWeights()
 
                 # do explicit commit
                 transaction.commit()
@@ -1149,18 +1207,102 @@ class DatabaseManager:
     @staticmethod
     def _createTables(database):
         # see _recreateTables() for the SchemaManager and the guard
-        for model in sort_models(MODELS):
-            tableName = model._meta.table.__name__
-            if not database.safe_create_index and database.table_exists(
-                tableName, model._meta.schema
-            ):
-                continue
-            SchemaManager(model, database=database).create_all(safe=True)
+        #
+        # All of it or nothing, except in MySQL, which cannot take back a CREATE TABLE.
+        with database.atomic():
+            for model in sort_models(MODELS):
+                tableName = model._meta.table.__name__
+                if not database.safe_create_index and database.table_exists(
+                    tableName, model._meta.schema
+                ):
+                    continue
+                SchemaManager(model, database=database).create_all(safe=True)
+            DatabaseManager._storeSchemeVersion(database)
 
-        PluginMetaDataModel.insert(
-            key=PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION,
-            value=CURRENT_DATABASE_SCHEME_VERSION,
+    @staticmethod
+    def _storeSchemeVersion(database):
+        # The version of tables made by this plugin version, in place of any other.
+        PluginMetaDataModel.delete().where(
+            PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
         ).bind(database).execute()
+        DatabaseManager._insertRow(
+            database,
+            PluginMetaDataModel,
+            {
+                "key": PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION,
+                "value": CURRENT_DATABASE_SCHEME_VERSION,
+            },
+        )
+
+    @staticmethod
+    def _insertRow(database, model, fieldData):
+        # insert() asks for the new id the way of the database the model is bound to. With
+        # PostgreSQL in use that is a RETURNING clause, which MySQL rejects and SQLite
+        # answers in a way peewee does not expect there; returning() without columns
+        # takes it out again.
+        model.insert(**fieldData).returning().bind(database).execute()
+
+    @staticmethod
+    def _tableExists(database, model):
+        # Whether a query on the model finds a table. PostgreSQL searches all schemas of
+        # the search path, peewee's table_exists() only one of them ("public", from 4.5
+        # on the first): tables in another one were taken for missing, and copying the
+        # local spools replaced them.
+        if isinstance(database, PostgresqlDatabase):
+            return DatabaseManager._postgresTable(database, model) is not None
+        # by its name: before 3.14.10 peewee does not find the table of a model
+        return database.table_exists(model._meta.table_name)
+
+    @staticmethod
+    def _postgresTable(database, model):
+        # The id of the table a query on the model finds, None if there is none.
+        return database.execute_sql(
+            "SELECT to_regclass(%s)::oid", ('"' + model._meta.table_name + '"',)
+        ).fetchone()[0]
+
+    @staticmethod
+    def _requireRightToCreateTables(database):
+        # From PostgreSQL 15 on only the owner of a database may create tables in it,
+        # unless told otherwise. Any other user passed the connection test, and then no
+        # spool could be saved.
+        if not isinstance(database, PostgresqlDatabase):
+            return
+        # NULL without any schema in the search path
+        if not database.execute_sql(
+            "SELECT has_schema_privilege(current_schema(), 'CREATE')"
+        ).fetchone()[0]:
+            raise PermissionError("no right to create tables in the current schema")
+
+    @staticmethod
+    def _columnNames(database, model):
+        if isinstance(database, PostgresqlDatabase):
+            cursor = database.execute_sql(
+                "SELECT attname FROM pg_attribute "
+                "WHERE attrelid = %s AND attnum > 0 AND NOT attisdropped",
+                (DatabaseManager._postgresTable(database, model),),
+            )
+            return {row[0] for row in cursor.fetchall()}
+        return {column.name for column in database.get_columns(model._meta.table_name)}
+
+    @staticmethod
+    def _advanceIdSequence(database):
+        # PostgreSQL takes the id of a new spool from a sequence, and rows stored with
+        # their own id do not move it: after copying the local spools it began at 1 again,
+        # and no new spool could be saved until it had passed the copied ones.
+        if not isinstance(database, PostgresqlDatabase):
+            return
+        tableName = '"' + SpoolModel._meta.table_name + '"'
+        idColumn = SpoolModel._meta.primary_key.column_name
+        # The condition keeps it off a sequence that is fine, which another OctoPrint may
+        # be using right now.
+        database.execute_sql(
+            "SELECT setval(ids.sequence, ids.highest) FROM ("
+            "SELECT pg_get_serial_sequence(%s, %s)::regclass AS sequence, "
+            '(SELECT MAX("' + idColumn + '") FROM ' + tableName + ") AS highest"
+            ") AS ids "
+            "WHERE ids.highest > COALESCE(pg_sequence_last_value(ids.sequence), 0)",
+            (tableName, idColumn),
+        )
 
     def _storeErrorMessage(self, type, title, message, sendErrorPopUp):
         # store current error message
@@ -1227,12 +1369,27 @@ class DatabaseManager:
                 logger.removeHandler(handler)
         logger.addHandler(WrappedLoggingHandler(self._sqlLogger))
 
-        connected = self.connectoToDatabase(sendErrorPopUp=False)
-        if connected:
-            self._createDatabase(FORCE_CREATE_TABLES)
+        self._tablesExist = False
+        self._isCheckPending = True
+        if self.connectoToDatabase(sendErrorPopUp=False):
             self.closeDatabase()
 
         return self._currentErrorMessageDict
+
+    def _checkDatabase(self):
+        # Creates or upgrades the tables of the database in use, on the first connection
+        # to it: usually at the start, but the server may not be up by then. Only once,
+        # also if it fails: a missing right does not turn up from one call to the next.
+        self._isCheckPending = False
+        try:
+            self._createDatabase(FORCE_CREATE_TABLES)
+            self._tablesExist = True
+            self._advanceIdSequence(self._database)
+        except Exception:
+            # E.g. a user without the right to create tables. OctoPrint disables a plugin
+            # that fails at its start, and with it the settings that could name another
+            # database.
+            self._logger.exception("Could not prepare the database")
 
     def createMissingTables(self, databaseSettings):
         """Create the plugin's tables in a database that has none of them yet."""
@@ -1240,11 +1397,14 @@ class DatabaseManager:
         # could be stored in it until the next start. Never drops or changes a table that
         # is there, another OctoPrint may be using it. An error is only logged: the
         # settings are saved, whether or not the database can be reached right now.
+        self._tablesExist = False
         try:
             with self._separateDatabase(databaseSettings, limitWaiting=True) as database:
-                if not any(database.table_exists(model) for model in MODELS):
+                if not any(self._tableExists(database, model) for model in MODELS):
                     self._logger.info("Creating the tables of the selected database")
                     self._createTables(database)
+                self._tablesExist = True
+                self._advanceIdSequence(database)
         except Exception as e:
             self._logger.error("Could not check the tables of the selected database")
             self._logger.exception(e)
@@ -1254,7 +1414,23 @@ class DatabaseManager:
         # For a change of the configured database (settings saved) only. Work on another
         # database goes through _separateDatabase() instead: the active settings apply to
         # every request of this instance at once.
+        # A server that does not answer may be the reason for the change, so the wait for
+        # a booking that is under way has an end.
+        isLocked = self._databaseChangeLock.acquire(timeout=LONGEST_BOOKING)
         self._databaseSettings = databaseSettings
+        self._isCheckPending = not self._tablesExist
+        if isLocked:
+            self._databaseChangeLock.release()
+
+    @contextlib.contextmanager
+    def keepDatabase(self):
+        """Keep the database in use; other settings wait for the end of the block.
+
+        For a spool that is read, checked and saved again. If the database changed in
+        between, it would be saved over the spool with the same id in the other one.
+        """
+        with self._databaseChangeLock:
+            yield
 
     def getDatabaseSettings(self):
         """Return a copy of the database settings, or None."""
@@ -1280,6 +1456,23 @@ class DatabaseManager:
         return self._connectionSignature(databaseSettings) == self._connectionSignature(
             self._databaseSettings
         )
+
+    def activeDatabaseAddress(self):
+        """Return kind and place of the database in use as a list, without the login."""
+        return list(self._connectionSignature(self._databaseSettings)[:4])
+
+    def isReachable(self):
+        """Return whether the database in use answers, without telling the user."""
+        try:
+            with self._separateDatabase(self._databaseSettings, limitWaiting=True):
+                return True
+        except Exception as e:
+            self._logger.debug("The database cannot be reached: " + str(e))
+            return False
+
+    def isActiveDatabaseReady(self, databaseSettings):
+        """Return whether the settings point to the database in use, and it has tables."""
+        return self._tablesExist and self.isActiveDatabase(databaseSettings)
 
     def testDatabaseConnection(self, databaseSettings=None):
         """Try to connect with the given settings and return any error."""
@@ -1369,6 +1562,8 @@ class DatabaseManager:
                 "error", N_("connection problem"), errorMessage, sendErrorPopUp
             )
             return False
+        if self._isCheckPending:
+            self._checkDatabase()
         return self._isConnected
 
     def closeDatabase(
@@ -1561,13 +1756,18 @@ class DatabaseManager:
     @staticmethod
     def _countSpools(database):
         # Spools and templates; none in a database without the plugin's tables.
-        if not database.table_exists(SpoolModel):
+        if not DatabaseManager._tableExists(database, SpoolModel):
             return 0
         return SpoolModel.select().bind(database).count()
 
     @staticmethod
     def _insertSpool(database, fieldData):
-        SpoolModel.insert(**fieldData).bind(database).execute()
+        # PostgreSQL has no text with NUL characters: one of them stopped a whole copy
+        fieldData = {
+            name: value.replace("\x00", "") if isinstance(value, str) else value
+            for name, value in fieldData.items()
+        }
+        DatabaseManager._insertRow(database, SpoolModel, fieldData)
 
     def insertSpools(self, spoolModels, databaseSettings, onProgress=None, replace=False):
         """Insert spools under new ids into the given database.
@@ -1636,7 +1836,8 @@ class DatabaseManager:
                     self._createDatabaseTables(externalDatabase)
                     with externalDatabase.atomic():
                         for spoolJson in allSpoolDicts:
-                            SpoolModel.insert(spoolJson).bind(externalDatabase).execute()
+                            self._insertSpool(externalDatabase, spoolJson)
+                        self._advanceIdSequence(externalDatabase)
                 copySpoolCount = len(allSpoolDicts)
                 loadResult = True
             except Exception as e:
@@ -2689,8 +2890,8 @@ class DatabaseManager:
                     "error",
                     "DatabaseManager",
                     "The database scheme is outdated. "
-                    "Open Plugin Settings -> Spool Manager Extended -> Storage and press "
-                    "'Upgrade database scheme'!",
+                    "Open Plugin Settings -> Spool Manager Extended -> Storage to "
+                    "upgrade it!",
                 )
             else:
                 self._passMessageToClient(
@@ -2720,7 +2921,8 @@ class DatabaseManager:
         ):
             return "-", "-"
         with self._separateDatabase(databaseSettings, limitWaiting=True) as database:
-            if not database.table_exists(PluginMetaDataModel):
+            if not self._tableExists(database, PluginMetaDataModel):
+                self._requireRightToCreateTables(database)
                 return "-", "-"
             schemeVersion = self._readSchemeVersion(database)
             spoolItemCount = SpoolModel.select().bind(database).count()
@@ -2804,18 +3006,34 @@ class DatabaseManager:
         }
 
     def loadSpool(self, databaseId, withReusedConnection=False):
-        """Return a spool by id, or None."""
+        """Return a spool by id, or None; ``lastKnownSpool`` tells why it is None."""
 
         def databaseCallMethode():
             try:
                 result = SpoolModel.get_by_id(databaseId)
             except DoesNotExist:
-                return None
+                result = None
+            self._rememberSpool(databaseId, result)
             return result
 
         return self._handleReusableConnection(
             databaseCallMethode, withReusedConnection, "loadSpool"
         )
+
+    def _rememberSpool(self, databaseId, spoolModel):
+        # A copy: callers change the spool they work with, and what the browser gets has
+        # texts in place of the numbers.
+        self._lastKnownSpools[databaseId] = copy.deepcopy(spoolModel)
+
+    def lastKnownSpool(self, databaseId):
+        """Return a spool as ``loadSpool`` found it the last time it could read it.
+
+        Returns:
+            The spool, or None if the database did not have it. A spool that was never
+            read has nothing but its id.
+        """
+        unknownSpool = SpoolModel(databaseId=databaseId, created=None, updated=None)
+        return self._lastKnownSpools.get(databaseId, unknownSpool)
 
     def loadSpoolByCode(self, code, withReusedConnection=False):
         """Return the spool with the given code (such as an RFID tag UID), or None."""
@@ -2965,7 +3183,12 @@ class DatabaseManager:
         """Return the spools marked as templates."""
 
         def databaseCallMethode():
-            return SpoolModel.select().where(SpoolModel.isTemplate == True)
+            # PostgreSQL moves a changed row to the end without an order
+            return (
+                SpoolModel.select()
+                .where(SpoolModel.isTemplate == True)
+                .order_by(SpoolModel.databaseId)
+            )
 
         return self._handleReusableConnection(
             databaseCallMethode, withReusedConnection, "loadSpoolTemplates"
@@ -3026,39 +3249,7 @@ class DatabaseManager:
                 if "hideInactiveSpools" in filterName:
                     myQuery = myQuery.where(SpoolModel.isActive == True)
 
-            if "displayName" == sortColumn:
-                if "desc" == sortOrder:
-                    myQuery = myQuery.order_by(fn.Lower(SpoolModel.displayName).desc())
-                else:
-                    myQuery = myQuery.order_by(fn.Lower(SpoolModel.displayName).asc())
-            if "databaseId" == sortColumn:
-                if "desc" == sortOrder:
-                    myQuery = myQuery.order_by(SpoolModel.databaseId.desc())
-                else:
-                    myQuery = myQuery.order_by(SpoolModel.databaseId.asc())
-            if "lastUse" == sortColumn:
-                if "desc" == sortOrder:
-                    myQuery = myQuery.order_by(SpoolModel.lastUse.desc())
-                else:
-                    myQuery = myQuery.order_by(SpoolModel.lastUse.asc())
-            if "firstUse" == sortColumn:
-                if "desc" == sortOrder:
-                    myQuery = myQuery.order_by(SpoolModel.firstUse.desc())
-                else:
-                    myQuery = myQuery.order_by(SpoolModel.firstUse.asc())
-            if "remaining" == sortColumn:
-                if "desc" == sortOrder:
-                    myQuery = myQuery.order_by(SpoolModel.remainingWeight.desc())
-                else:
-                    myQuery = myQuery.order_by(SpoolModel.remainingWeight.asc())
-            if "material" == sortColumn:
-                if "desc" == sortOrder:
-                    myQuery = myQuery.order_by(SpoolModel.material.desc())
-                else:
-                    myQuery = myQuery.order_by(SpoolModel.material.asc())
-
-                    self._logger.info("Querying spools: %s" % myQuery)
-            return myQuery
+            return myQuery.order_by(*self._tableOrder(sortColumn, sortOrder))
 
         if databaseSettings is not None:
             with self._separateDatabase(databaseSettings) as database:
@@ -3067,6 +3258,29 @@ class DatabaseManager:
         return self._handleReusableConnection(
             databaseCallMethode, withReusedConnection, "loadAllSpoolsByQuery"
         )
+
+    @staticmethod
+    def _tableOrder(sortColumn, sortOrder):
+        # The id last makes the order of the spools unambiguous. PostgreSQL may put equal
+        # ones in another order for every page: some spools were on two pages, others on
+        # none.
+        order = [SpoolModel.databaseId.asc()]
+        sortField = {
+            "displayName": fn.Lower(SpoolModel.displayName),
+            "databaseId": SpoolModel.databaseId,
+            "lastUse": SpoolModel.lastUse,
+            "firstUse": SpoolModel.firstUse,
+            "remaining": SpoolModel.remainingWeight,
+            "material": SpoolModel.material,
+        }.get(sortColumn)
+        if sortField is not None:
+            # No value counts as the smallest one, as in SQLite and MySQL. PostgreSQL has
+            # it the other way round: the spools never used were the last used ones.
+            if "desc" == sortOrder:
+                order.insert(0, sortField.desc(nulls="LAST"))
+            else:
+                order.insert(0, sortField.asc(nulls="FIRST"))
+        return order
 
     def _applyTableQueryFilters(self, myQuery, tableQuery):
         if tableQuery is None:
@@ -3194,9 +3408,7 @@ class DatabaseManager:
                         versionFromUI = None
                         # we need to update and we need to make sure nobody else modify
                         # the data
-                        currentSpoolModel = self.loadSpool(
-                            databaseId, withReusedConnection
-                        )
+                        currentSpoolModel = self._loadSpoolForUpdate(databaseId)
                         if currentSpoolModel is None:
                             self._threadState.lastSaveOutcome = SAVE_OUTCOME_DELETED
                             if not suppressConflictMessage:
@@ -3247,9 +3459,6 @@ class DatabaseManager:
                     spoolModel.updated = datetime.datetime.now()
                     spoolModel.save()
                     databaseId = spoolModel.get_id()
-                    # do explicit commit
-                    transaction.commit()
-                    self._threadState.lastSaveOutcome = SAVE_OUTCOME_SAVED
                 except Exception:
                     # Because this block of code is wrapped with "atomic", a
                     # new transaction will begin automatically after the call
@@ -3266,9 +3475,15 @@ class DatabaseManager:
                     # Nothing was written. Answering with the id - still set from the
                     # update check above - reported the failed save as stored, and the
                     # caller adopted the version bumped above for its next save.
-                    databaseId = None
-                pass
+                    return None
 
+            # Committed by the end of the block and nowhere else: a commit inside it
+            # begins another transaction, and when that failed, a stored spool counted as
+            # not saved and the filament of a print was booked again.
+            self._threadState.lastSaveOutcome = SAVE_OUTCOME_SAVED
+            # not a new one: its creation time is not yet as the database has it
+            if self._lastKnownSpools.get(databaseId) is not None:
+                self._rememberSpool(databaseId, spoolModel)
             return databaseId
 
         # always recalculate the remaining weight (total - used)
@@ -3288,6 +3503,16 @@ class DatabaseManager:
         return self._handleReusableConnection(
             databaseCallMethode, withReusedConnection, "saveSpool"
         )
+
+    def _loadSpoolForUpdate(self, databaseId):
+        # The stored spool or None, locked until the end of the transaction. Without the
+        # lock two OctoPrints saving the same spool both read the version before the
+        # other's save: one of the changes was lost in PostgreSQL, and MariaDB answered
+        # with a database error. SQLite has no such lock and lets one writer in at a time.
+        query = SpoolModel.select().where(SpoolModel.databaseId == databaseId)
+        if self._database.for_update:
+            query = query.for_update()
+        return query.first()
 
     def getLastSaveOutcome(self):
         """Return the outcome of this thread's last ``saveSpool`` call."""

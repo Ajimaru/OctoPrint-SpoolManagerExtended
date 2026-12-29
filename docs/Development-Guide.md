@@ -18,6 +18,15 @@ node --test tests/js/*.test.js   # JavaScript unit tests
 pre-commit run --all-files
 ```
 
+The tests in `test_PostgreSQLServer.py` need a PostgreSQL server and are skipped without
+one. The *PostgreSQL* workflow runs them for every pull request. To run them yourself:
+
+```bash
+docker run --rm -d -p 5432:5432 -e POSTGRES_PASSWORD=postgres postgres:18-alpine
+export SPOOLMANAGER_TEST_POSTGRES=postgresql://postgres:postgres@localhost:5432/postgres
+pytest -q octoprint_SpoolManagerExtended/test/test_PostgreSQLServer.py
+```
+
 `pre-commit run --all-files` reports `don't commit to branch` as **Failed** while `main`,
 `master`, `dev` or `testing` is checked out: the `no-commit-to-branch` hook blocks direct
 commits to those branches on purpose. Work on a feature branch, or skip that hook for a
@@ -56,6 +65,7 @@ loads the plugin.
 | `DatabaseManager.py`, `models/` | peewee database (SQLite, PostgreSQL, MySQL), scheme upgrades, backups; tables `spo_<model>`. |
 | `newodometer.py` | Extrusion per tool from the G-code sent to serial printers. |
 | `PrinterUploadAnalysis.py` | Filament figures of files uploaded to or stored on the printer. |
+| `PendingUsage.py` | Filament that could not be booked on its spool yet, tried again every minute. |
 | `U1RfidManager.py` | Snapmaker U1 RFID channels through Moonraker. |
 | `MqttManager.py`, `mqttcore.py` | Publishing through OctoPrint-MQTT and Home Assistant discovery (shared MQTT core). |
 | `common/` | Settings keys, CSV import and export, names of downloaded files, inventory report, OctoScale URL/firmware/weight parsing, NFC tag formats and parsers (OpenSpool, OpenPrintTag, TigerTag, vendor tags), SpoolmanDB and TigerTag id services. |
@@ -125,6 +135,12 @@ flowchart LR
   end of the print before as the end of the new one. A print that started on an idle printer
   and ends before `PRINTING` was reported books counted filament only, neither its sliced
   length nor a share of it (`_endedBeforePrinting()`, for up to ten minutes after the start).
+- **Database gone at the end of a print:** the events go out as always, with the spools as
+  they were last read. Only the booking is kept (`pendingUsage.json` in the plugin's data
+  folder) and done later, without another event: by then the tool may have another spool.
+  It goes to the spool with the same id and creation time, never to that of another
+  database: other database settings wait until a booking that is under way is done
+  (`DatabaseManager.keepDatabase()`).
 - **Files in folders:** the Bambu connector reports a job by its file name only, so a print
   started from a folder loses that folder once it runs, and a file moved into one is still
   named at its old place. The plugin therefore keeps the place a print was started from

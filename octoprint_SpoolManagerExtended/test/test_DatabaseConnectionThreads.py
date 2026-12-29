@@ -28,8 +28,10 @@ import threading
 import unittest
 from unittest import mock
 
+import flask
 import peewee
 
+from octoprint_SpoolManagerExtended.api.SpoolManagerAPI import SpoolManagerAPI
 from octoprint_SpoolManagerExtended.DatabaseManager import (
     SAVE_OUTCOME_DATABASE_ERROR,
     SAVE_OUTCOME_DELETED,
@@ -330,6 +332,41 @@ class TestSaveOutcome(_DatabaseManagerTestCase):
         self.assertEqual(manager.getLastSaveOutcome(), SAVE_OUTCOME_DATABASE_ERROR)
         self.assertEqual(manager.loadSpool(databaseId).version, versionInDatabase)
 
+    def test_aFailedCommitIsNotReportedAsSaved(self):
+        manager = self.databaseManager
+        spoolModel = manager.loadSpool(self._createSpool())
+        spoolModel.displayName = "Renamed"
+        failure = peewee.OperationalError("disk I/O error")
+
+        with mock.patch.object(SpoolModel._meta.database, "commit", side_effect=failure):
+            self.assertIsNone(manager.saveSpool(spoolModel))
+
+        self.assertEqual(manager.getLastSaveOutcome(), SAVE_OUTCOME_DATABASE_ERROR)
+        self.assertEqual(len(self.clientMessages), 1, self.clientMessages)
+        stored = manager.loadSpool(spoolModel.databaseId)
+        self.assertEqual(stored.displayName, "Test spool")
+
+    def test_aConnectionLostAfterTheCommitDoesNotUndoTheSave(self):
+        # The save began another transaction after its commit. When that failed, a stored
+        # spool was reported as not saved, and the filament of a print booked twice.
+        manager = self.databaseManager
+        spoolModel = manager.loadSpool(self._createSpool())
+        spoolModel.displayName = "Renamed"
+        database = SpoolModel._meta.database
+        commit = database.commit
+
+        def commitAndLoseTheConnection():
+            commit()
+            database.connection().close()
+
+        with mock.patch.object(database, "commit", commitAndLoseTheConnection):
+            savedDatabaseId = manager.saveSpool(spoolModel)
+
+        self.assertEqual(savedDatabaseId, spoolModel.databaseId)
+        self.assertEqual(manager.getLastSaveOutcome(), SAVE_OUTCOME_SAVED)
+        self.assertEqual(self.clientMessages, [])
+        self.assertEqual(manager.loadSpool(savedDatabaseId).displayName, "Renamed")
+
 
 class TestErrorMessagePerThread(_DatabaseManagerTestCase):
     # A failed connect stores its error, and the caller reads it back afterwards (the
@@ -457,6 +494,41 @@ class TestFailingQuery(_DatabaseManagerTestCase):
                 )
             ],
         )
+
+
+class TestAfterTheListWasRead(_DatabaseManagerTestCase):
+    # The query of the list runs when it is read, after the database was closed, and
+    # peewee connects again for that. Every thread of the web server kept such a
+    # connection open: 25 per OctoPrint, and a PostgreSQL server allows 100.
+    QUERY = {
+        "selectedPageSize": "all",
+        "sortColumn": "displayName",
+        "sortOrder": "asc",
+        "filterName": "",
+    }
+
+    def _call(self, route, **parameters):
+        plugin = object.__new__(SpoolManagerAPI)
+        plugin._databaseManager = self.databaseManager
+        plugin._logger = logging.getLogger("test.connectionThreads")
+        plugin._settings = mock.Mock()
+        plugin._settings.global_get.return_value = "Workshop"
+        with flask.Flask(__name__).test_request_context(
+            query_string=dict(self.QUERY, **parameters)
+        ):
+            response = getattr(SpoolManagerAPI, route).__wrapped__(plugin)
+            return response.get_data(as_text=True)
+
+    def test_noConnectionStaysOpen(self):
+        self._createSpool("Listed")
+
+        for route, parameters, expected in (
+            ("loadAllSpoolsByQuery", {}, '"Listed"'),
+            ("exportInventoryReport", {"format": "csv"}, '"PLA"'),
+        ):
+            with self.subTest(route):
+                self.assertIn(expected, self._call(route, **parameters))
+                self.assertTrue(SpoolModel._meta.database.is_closed())
 
 
 class TestDeleteSpool(_DatabaseManagerTestCase):

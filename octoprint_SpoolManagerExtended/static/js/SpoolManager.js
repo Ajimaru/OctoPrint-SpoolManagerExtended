@@ -1048,6 +1048,12 @@ $(function () {
                 localVersion < pluginVersion
             );
         });
+        // The server refuses to upgrade a PostgreSQL database, as it cannot back it up.
+        self.isSchemeUpgradeManual = ko.pureComputed(function () {
+            return (
+                self.isExternalSchemeOutdated() == true && self.isExternalMySQL() == false
+            );
+        });
         self.isSelectedSchemeOutdated = ko.pureComputed(function () {
             return (
                 self.isExternalSchemeOutdated() == true ||
@@ -2907,7 +2913,7 @@ $(function () {
                 title: gettext("Database scheme is outdated"),
                 message: gettext(
                     "Saving would fail. Open Plugin Settings &rarr; Spool Manager Extended &rarr; Storage " +
-                        "and press 'Upgrade database scheme' first."
+                        "and upgrade it first."
                 ),
                 messageIsHtml: true,
                 type: "error"

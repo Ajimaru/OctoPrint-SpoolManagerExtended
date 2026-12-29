@@ -28,7 +28,7 @@ import unittest
 from unittest import mock
 
 import flask
-from peewee import SqliteDatabase
+from peewee import OperationalError, SqliteDatabase
 
 from octoprint_SpoolManagerExtended import SpoolmanagerPlugin
 from octoprint_SpoolManagerExtended.api.SpoolManagerAPI import SpoolManagerAPI
@@ -339,9 +339,9 @@ class TestFailedExport(_TwoDatabasesTestCase):
         self.assertIn(
             "older than version " + str(CURRENT_DATABASE_SCHEME_VERSION), message
         )
-        # not the database in use: the upgrade button would work on the external one
+        # not the database in use: the upgrade would work on the external one
         self.assertIn("select 'Use local SQLite3 database'", message)
-        self.assertIn("'Upgrade database scheme'", message)
+        self.assertIn("then upgrade it there", message)
 
     def test_failureOnACurrentSchemeKeepsTheGenericMessage(self):
         _query(self.localFile, "ALTER TABLE spo_spoolmodel DROP COLUMN dryingTemperature")
@@ -358,7 +358,7 @@ class TestFailedExport(_TwoDatabasesTestCase):
 
 
 class TestOutdatedActiveDatabaseExport(_TwoDatabasesTestCase):
-    def test_outdatedSchemeOfTheDatabaseInUsePointsAtTheButtonOnly(self):
+    def test_outdatedSchemeOfTheDatabaseInUsePointsAtTheUpgradeOnly(self):
         _makeOutdated(self.localFile, 9)
 
         with _app.test_request_context("/?instance=internal"):
@@ -367,7 +367,7 @@ class TestOutdatedActiveDatabaseExport(_TwoDatabasesTestCase):
 
         self.assertEqual(response.status_code, 500)
         self.assertIn("internal database is on scheme version 9,", message)
-        self.assertIn("Press 'Upgrade database scheme' in the Storage tab", message)
+        self.assertIn("Upgrade it in the Storage tab", message)
         self.assertNotIn("select '", message)
 
 
@@ -521,6 +521,29 @@ class TestCopy(_TwoDatabasesTestCase):
             _query(self.externalFile, "SELECT databaseId FROM spo_spoolmodel"), [(47,)]
         )
 
+    def test_newSpoolsGetNumbersAfterTheCopiedOnes(self):
+        # PostgreSQL has to be told; no new spool could be saved after copying
+        _query(self.externalFile, "DELETE FROM spo_spoolmodel")
+        countedAtThatTime = []
+
+        def advance(database):
+            countedAtThatTime.append(SpoolModel.select().bind(database).count())
+
+        with mock.patch.object(self.databaseManager, "_advanceIdSequence", advance):
+            self._copy()
+
+        self.assertEqual(countedAtThatTime, [1])
+
+    def test_textIsCopiedWithoutNulCharacters(self):
+        # PostgreSQL has none, and a single one stopped the whole copy
+        _query(self.externalFile, "DELETE FROM spo_spoolmodel")
+        _query(self.localFile, "UPDATE spo_spoolmodel SET noteText = 'a' || char(0)")
+
+        self.assertTrue(self._copy()["success"])
+
+        (note,) = _query(self.externalFile, "SELECT hex(noteText) FROM spo_spoolmodel")
+        self.assertEqual(note, ("61",))
+
     def test_theSpoolsInTheExternalDatabaseAreNotReplaced(self):
         # Every other OctoPrint using the database would lose them.
         result = self._copy()
@@ -632,6 +655,18 @@ class TestSavingAnotherDatabase(_TwoDatabasesTestCase):
 
         self.assertTrue(self.databaseManager.getDatabaseSettings().useExternal)
 
+    def test_theNextSaveCreatesTablesThatCouldNotBeCreated(self):
+        # such as after the user got the right to do so on the server
+        os.remove(self.externalFile)
+        denied = OperationalError("permission denied")
+        with mock.patch.object(DatabaseManager, "_createTables", side_effect=denied):
+            self._save()
+
+        self._save()
+        self._addSpool("new-1")
+
+        self.assertEqual(_displayNames(self.externalFile), ["new-1"])
+
     def test_theDatabaseInUseIsNotLookedAt(self):
         # Saving anything else in the settings must not wait for the database server.
         self._save()
@@ -719,7 +754,12 @@ class TestSilentServer(unittest.TestCase):
         manager.assignNewDatabaseSettings(settings)
         answers = []
         # psycopg2 waits for whole seconds only, and never less than two
-        limits = {"LOOK_CONNECT_TIMEOUT": 2, "LOOK_READ_TIMEOUT": 0.2}
+        limits = {
+            "CONNECT_TIMEOUT": 2,
+            "READ_TIMEOUT": 0.2,
+            "LOOK_CONNECT_TIMEOUT": 2,
+            "LOOK_READ_TIMEOUT": 0.2,
+        }
         with socket.create_server(("127.0.0.1", 0)) as silent:
             settings.port = silent.getsockname()[1]
             with mock.patch.multiple(databaseModule, **limits):
@@ -742,6 +782,14 @@ class TestSilentServer(unittest.TestCase):
                 self.assertEqual(
                     metadata["errorMessage"],
                     "The database server did not answer in time.",
+                )
+
+    def test_everyOtherConnectionGivesUp(self):
+        # The start of OctoPrint and the end of a print waited for such a server for ever.
+        for databaseType in ("mysql", "postgres"):
+            with self.subTest(databaseType):
+                self.assertIsNone(
+                    self._askSilentServer(databaseType, DatabaseManager.readSchemeVersion)
                 )
 
     def test_savingTheSettingsGivesUp(self):

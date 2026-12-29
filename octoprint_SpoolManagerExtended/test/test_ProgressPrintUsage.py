@@ -89,6 +89,7 @@ class FakeAnalysis:
 class FakePlugin:
     commitOdometerData = SpoolmanagerPlugin.commitOdometerData
     _sendPayload2EventBus = SpoolmanagerPlugin._sendPayload2EventBus
+    _addUsageToSpool = SpoolmanagerPlugin._addUsageToSpool
     _calculateWeight = SpoolmanagerPlugin._calculateWeight
     _moonrakerUsagePerTool = SpoolmanagerPlugin._moonrakerUsagePerTool
     _moonrakerJobFilename = staticmethod(SpoolmanagerPlugin._moonrakerJobFilename)
@@ -136,6 +137,10 @@ class FakePlugin:
 
     def loadSelectedSpools(self):
         return self._selectedSpools
+
+    def _lastKnownSpoolOfTool(self, toolIndex):
+        # a tool without a spool has none selected: the database always answers
+        return None
 
     def _getCurrentJobFileLocation(self):
         return self._printJobStartFileLocation

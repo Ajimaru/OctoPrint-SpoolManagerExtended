@@ -1,4 +1,4 @@
-# Tests for the material/vendor/colour filters of the spool table query
+# Tests for the filters and the text search of the spool table query
 # (DatabaseManager._applyTableQueryFilters, used by loadAllSpoolsByQuery and
 # countSpoolsByQuery).
 #
@@ -11,6 +11,8 @@
 #                octoprint_SpoolManagerExtended/test/test_TableQueryFilters.py -v
 
 import logging
+import shutil
+import tempfile
 import unittest
 
 import peewee
@@ -107,6 +109,47 @@ class TestMaterialFilter(unittest.TestCase):
 
         self.assertEqual(names, ["Blue PETG", "No material", "Red ABS", "Red PLA"])
         self.assertEqual(count, 4)
+
+
+class TestLocalDatabaseIgnoresTheCaseOfUmlauts(unittest.TestCase):
+    # SQLite's own LOWER() only knows the letters of ASCII, while the text searched for
+    # is made lower case by Python: "Öl" and "öl" did not find "Öl-Grün".
+
+    def setUp(self):
+        baseFolder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, baseFolder, True)
+        settings = DatabaseManager.DatabaseSettings()
+        settings.useExternal = False
+        settings.baseFolder = baseFolder
+        self.databaseManager = DatabaseManager(logging.getLogger("test.umlauts"), False)
+        self.addCleanup(self.databaseManager.closeDatabase)
+        self.databaseManager.initDatabase(settings, lambda *args: None)
+        for displayName in ("Öl-Grün", "äpfel", "Zebra", "ÄHRE", None):
+            self.databaseManager.saveSpool(SpoolModel(displayName=displayName))
+
+    def _names(self, textFilter):
+        tableQuery = {
+            "selectedPageSize": "all",
+            "sortColumn": "displayName",
+            "sortOrder": "asc",
+            "filterName": "",
+            "textFilter": textFilter,
+        }
+        spools = self.databaseManager.loadAllSpoolsByQuery(tableQuery)
+        return [spool.displayName for spool in spools]
+
+    def test_whenSearching(self):
+        for textFilter, expected in (
+            ("Öl", ["Öl-Grün"]),
+            ("öl-GRÜN", ["Öl-Grün"]),
+            ("ä", ["ÄHRE", "äpfel"]),
+            ("eb", ["Zebra"]),
+        ):
+            with self.subTest(textFilter):
+                self.assertEqual(self._names(textFilter), expected)
+
+    def test_whenSorting(self):
+        self.assertEqual(self._names(""), [None, "Zebra", "ÄHRE", "äpfel", "Öl-Grün"])
 
 
 if __name__ == "__main__":

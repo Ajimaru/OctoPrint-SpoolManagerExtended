@@ -174,6 +174,7 @@ class TestImportBackup(_RoutesTestCase):
         self.assertRegex(
             csvBackup, f"^SpoolManagerExtended-backup-before-import-{STAMP}\\.csv$"
         )
+        self.assertTrue(self.databaseManager._database.is_closed())
 
     def test_half_a_backup_does_not_pass_for_one(self):
         def fails(_source, target):
@@ -416,7 +417,7 @@ class TestDumpAllOrNothing(_TwoDatabasesTestCase):
 
     def test_a_database_of_another_scheme_version_is_not_touched(self):
         for version, advice in (
-            (CURRENT_DATABASE_SCHEME_VERSION - 1, "Press 'Upgrade database scheme'"),
+            (CURRENT_DATABASE_SCHEME_VERSION - 1, "Upgrade it in the Storage tab"),
             (CURRENT_DATABASE_SCHEME_VERSION + 1, "Update the plugin first."),
         ):
             _setSchemeVersion(self.externalFile, version)

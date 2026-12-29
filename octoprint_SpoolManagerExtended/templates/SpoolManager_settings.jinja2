@@ -885,13 +885,19 @@ FPE;	2.16
                         </div>
                         <button type="button"
                                 class="btn btn-warning"
-                                data-bind="disable: schemeUpgradeInProgress, click: upgradeDatabaseSchemeAction">
+                                data-bind="visible: !isSchemeUpgradeManual(), disable: schemeUpgradeInProgress, click: upgradeDatabaseSchemeAction">
                             <i class="fa fa-spinner fa-spin"
                                data-bind="visible: schemeUpgradeInProgress"></i> {{ _("Upgrade database scheme") }}
                         </button>
                         <span class="help-inline"
-                              data-bind="visible: isExternalSchemeOutdated">{{ _("A SQL dump backup is downloaded first.") }}</span>
+                              data-bind="visible: isExternalSchemeOutdated() && !isSchemeUpgradeManual()">{{ _("A SQL dump backup is downloaded first.") }}</span>
                         <span class="help-inline" data-bind="visible: isLocalSchemeOutdated">{{ _("A backup of the database file is downloaded.") }}</span>
+                        <div data-bind="visible: isSchemeUpgradeManual">
+                            {{ _("The plugin cannot do this with PostgreSQL, because no backup can be made before it. The documentation has the SQL statements:") }}
+                            <a href="https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/wiki/Configuration#upgrade-a-postgresql-database"
+                               target="_blank"
+                               rel="noopener noreferrer">{{ _("Upgrade a PostgreSQL database") }}</a>
+                        </div>
                     </div>
                 </div>
                 <!-- The upgrade works on the database in use only: a selection that is not saved yet has to be saved first -->

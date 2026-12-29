@@ -57,8 +57,22 @@ _UNKNOWN_HOST = (
     'not known)")'
 )
 _TIMEOUT = "(2013, 'Lost connection to MySQL server during query (timed out)')"
-_POSTGRES_TIMEOUT = (
-    'connection to server at "192.0.2.50", port 5432 failed: timeout expired'
+_POSTGRES = 'connection to server at "192.0.2.50", port 5432 failed: '
+_POSTGRES_TIMEOUT = _POSTGRES + "timeout expired"
+_POSTGRES_PASSWORD = (
+    _POSTGRES + 'FATAL:  password authentication failed for user "spooluser"\n'
+)
+_POSTGRES_DATABASE = _POSTGRES + 'FATAL:  database "spoolmanager_secret" does not exist\n'
+_POSTGRES_HOST = (
+    'could not translate host name "db.internal.example" to address: Name or service '
+    "not known\n"
+)
+_POSTGRES_ROUTE = _POSTGRES + "No route to host\n\tIs the server running on that host?\n"
+_POSTGRES_OTHER_SERVER = _POSTGRES + "received invalid response to SSL negotiation: J\n"
+_POSTGRES_ADDRESS = (
+    _POSTGRES
+    + 'FATAL:  no pg_hba.conf entry for host "192.0.2.60", user "spooluser", database '
+    '"spoolmanager_secret", SSL off\n'
 )
 
 _SECRET_MARKERS = (
@@ -105,6 +119,41 @@ class TestClassifyConnectionError(unittest.TestCase):
                 ErrorMessages.classifyConnectionError(Exception(text)),
             )
 
+    def test_the_errors_of_postgres_are_reported_like_those_of_mysql(self):
+        for text, expected in (
+            (_POSTGRES_PASSWORD, _ACCESS_DENIED),
+            (_POSTGRES_DATABASE, _UNKNOWN_DATABASE),
+            (_POSTGRES_HOST, _UNKNOWN_HOST),
+            (_POSTGRES_ROUTE, _CANT_CONNECT),
+            (_POSTGRES_OTHER_SERVER, _CANT_CONNECT),
+        ):
+            with self.subTest(text):
+                self.assertEqual(
+                    ErrorMessages.classifyConnectionError(Exception(expected)),
+                    ErrorMessages.classifyConnectionError(Exception(text)),
+                )
+
+    def test_an_address_the_server_does_not_accept_is_no_ssl_problem(self):
+        # although the text ends with "SSL off"
+        self.assertIn(
+            "pg_hba.conf",
+            ErrorMessages.classifyConnectionError(Exception(_POSTGRES_ADDRESS)),
+        )
+
+    def test_a_missing_row_or_table_is_no_missing_database(self):
+        # both name the column "databaseId"
+        for text in (
+            "<Model: SpoolModel> instance matching query does not exist:\nSQL: SELECT "
+            '"t1"."databaseId" FROM "spo_spoolmodel" AS "t1"',
+            'relation "spo_spoolmodel" does not exist\nLINE 1: SELECT "t1"."databaseId" '
+            'FROM "spo_spoolmodel" AS "t1"',
+        ):
+            with self.subTest(text):
+                self.assertEqual(
+                    "Could not connect to the database. Check the connection settings.",
+                    ErrorMessages.classifyConnectionError(Exception(text)),
+                )
+
     def test_unrecognized_error_falls_back_to_generic_message(self):
         self.assertEqual(
             "Could not connect to the database. Check the connection settings.",
@@ -121,6 +170,12 @@ class TestClassifyConnectionError(unittest.TestCase):
             _UNKNOWN_HOST,
             _TIMEOUT,
             _POSTGRES_TIMEOUT,
+            _POSTGRES_PASSWORD,
+            _POSTGRES_DATABASE,
+            _POSTGRES_HOST,
+            _POSTGRES_ROUTE,
+            _POSTGRES_OTHER_SERVER,
+            _POSTGRES_ADDRESS,
         ):
             result = ErrorMessages.classifyConnectionError(Exception(text))
             for marker in _SECRET_MARKERS:
@@ -146,7 +201,7 @@ class TestClassifyConnectionError(unittest.TestCase):
         reasons.add(ErrorMessages._GENERIC_CONNECTION_MESSAGE)
         # the title of the popup with the reason
         reasons.add("connection problem")
-        self.assertEqual(8, len(reasons))
+        self.assertEqual(10, len(reasons))
         for reason in reasons:
             with self.subTest(reason):
                 message = messages.get(reason)

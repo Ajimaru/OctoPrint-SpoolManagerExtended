@@ -106,12 +106,16 @@ class FakePlugin:
         self._identifier = "SpoolManagerExtended"
         self._databaseManager = FakeDatabaseManager()
         self._defaults = {}
+        self.useExternalInUse = None
 
     def get_plugin_data_folder(self):
         return self._newDataFolder
 
     def get_settings_defaults(self):
         return dict(self._defaults)
+
+    def _applyDatabaseSettings(self):
+        self.useExternalInUse = self._settings.get(["useExternal"])
 
 
 class TestLegacyMigration(unittest.TestCase):
@@ -512,6 +516,17 @@ class TestLegacyMigration(unittest.TestCase):
         self.assertTrue(result["success"], result["errorMessage"])
         self.assertEqual(result["appliedCount"], 1)
         self.assertEqual(plugin._settings.ownSettings["currencySymbol"], "EUR")
+
+    def test_theDatabaseOfTheMigratedSettingsIsInUseAtOnce(self):
+        # Until the next start new spools still went to the previous database, and then
+        # they were missing.
+        plugin = self._plugin(legacySettings={"useExternal": True})
+
+        plugin._applyLegacySettings(["useExternal"])
+        self.assertTrue(plugin.useExternalInUse)
+
+        plugin._undoLegacyMigration("settings")
+        self.assertIsNone(plugin.useExternalInUse)
 
     ############################################################ undo
 

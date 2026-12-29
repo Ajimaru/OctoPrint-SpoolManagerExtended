@@ -136,10 +136,53 @@ database. To add spools to those already there, use **CSV Import** in the
 [Export / Import](#export--import) tab.
 
 With an external database you are responsible for your own backups. A database with an
-older scheme asks for an upgrade here; the upgrade makes its own backup first. Before a
-scheme upgrade and before an import the local database file is copied in its folder, named
-by scheme version, date and time, like `spoolmanager-backup-V14-20200812-0924.db`. While an
-original SpoolManager database is found, **Migrate database from SpoolManager** appears here.
+older scheme asks for an upgrade here; the upgrade makes its own backup first (not with
+PostgreSQL, see below). Before a scheme upgrade and before an import the local database file
+is copied in its folder, named by scheme version, date and time, like
+`spoolmanager-backup-V14-20200812-0924.db`. While an original SpoolManager database is found,
+**Migrate database from SpoolManager** appears here.
+
+### PostgreSQL
+
+- PostgreSQL 10 or newer. The user must be allowed to create tables: make it the owner of the
+  database, or grant it `CREATE` on the schema. From PostgreSQL 15 on, other users are not
+  allowed to by default.
+- The tables are created in the first schema of the user's `search_path`, usually `public`.
+- The plugin makes no backup of a PostgreSQL database. Therefore imports and the scheme upgrade
+  are not available with it. Back it up yourself, for example with `pg_dump`.
+
+### Upgrade a PostgreSQL database
+
+Stop every OctoPrint that uses the database, back it up, and run these statements in it, for
+example with `psql`. They bring every scheme version from 4 on to version 14, also that of an
+original SpoolManager; there was never an older one with PostgreSQL:
+
+```sql
+BEGIN;
+ALTER TABLE spo_spoolmodel
+  ADD COLUMN IF NOT EXISTS "offsetTemperature" INTEGER,
+  ADD COLUMN IF NOT EXISTS "offsetBedTemperature" INTEGER,
+  ADD COLUMN IF NOT EXISTS "offsetEnclosureTemperature" INTEGER,
+  ADD COLUMN IF NOT EXISTS "batchNumber" VARCHAR(255),
+  ADD COLUMN IF NOT EXISTS "finish" VARCHAR(255),
+  ADD COLUMN IF NOT EXISTS "rfidTagKey" VARCHAR(255),
+  ADD COLUMN IF NOT EXISTS "minTemperature" INTEGER,
+  ADD COLUMN IF NOT EXISTS "maxTemperature" INTEGER,
+  ADD COLUMN IF NOT EXISTS "minBedTemperature" INTEGER,
+  ADD COLUMN IF NOT EXISTS "maxBedTemperature" INTEGER,
+  ADD COLUMN IF NOT EXISTS "dryingTemperature" INTEGER,
+  ADD COLUMN IF NOT EXISTS "dryingTime" INTEGER,
+  ADD COLUMN IF NOT EXISTS "td" REAL,
+  ADD COLUMN IF NOT EXISTS "rfidTagKeySource" VARCHAR(255);
+UPDATE spo_spoolmodel SET "remainingWeight" = "totalWeight" - "usedWeight"
+  WHERE "totalWeight" IS NOT NULL AND "usedWeight" IS NOT NULL;
+UPDATE spo_spoolmodel SET "colorName" = (
+  SELECT string_agg(upper(left(word, 1)) || substr(word, 2), ' ' ORDER BY nr)
+  FROM regexp_split_to_table("colorName", ' ') WITH ORDINALITY AS words (word, nr)
+) WHERE "colorName" IS NOT NULL;
+UPDATE spo_pluginmetadatamodel SET value = '14' WHERE key = 'databaseSchemeVersion';
+COMMIT;
+```
 
 ## MQTT
 
