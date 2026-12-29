@@ -3592,8 +3592,8 @@ class SpoolmanagerPlugin(
             self.get_plugin_data_folder()
         )
         settings[SettingsKeys.SETTINGS_KEY_DATABASE_LOCAL_FILELOCATION] = databaseLocation
-        settings[SettingsKeys.SETTINGS_KEY_DATABASE_TYPE] = "sqlite"
-        # settings[SettingsKeys.SETTINGS_KEY_DATABASE_TYPE] = "postgres"
+        # Type of the external database, the local one is always SQLite.
+        settings[SettingsKeys.SETTINGS_KEY_DATABASE_TYPE] = "postgres"
         settings[SettingsKeys.SETTINGS_KEY_DATABASE_HOST] = "localhost"
         settings[SettingsKeys.SETTINGS_KEY_DATABASE_PORT] = 5432
         settings[SettingsKeys.SETTINGS_KEY_DATABASE_NAME] = "SpoolDatabase"

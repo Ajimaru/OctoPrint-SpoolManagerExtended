@@ -26,6 +26,17 @@ def read_buttons(label):
     return [button for button in buttons if f'{{{{ _("{label}") }}}}' in button]
 
 
+def test_default_database_type_can_be_selected():
+    """Otherwise the browser picks another one and the first save stores that."""
+    plugin = plugin_module.SpoolmanagerPlugin()
+    plugin._plugin_version = "2.0.0"
+    plugin.get_plugin_data_folder = lambda: "/tmp"
+    select = read_storage_tab().split('data-bind="value: pluginSettings.databaseType">')
+    options = re.findall(r'<option value="([^"]+)"', select[1].split("</select>")[0])
+
+    assert plugin.get_settings_defaults()["databaseType"] in options
+
+
 def test_each_database_is_selected_in_its_own_section():
     tab = read_storage_tab()
 
