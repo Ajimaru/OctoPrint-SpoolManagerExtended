@@ -1,4 +1,4 @@
-"""Filament that could not be booked on its spool yet."""
+"""Filament that could not be booked on its spool yet."""  # noqa: N999
 
 import contextlib
 import json
@@ -71,7 +71,7 @@ class PendingUsage:
             try:
                 isDone = self._bookUsage(usage)
             except Exception:
-                self._logger.exception("Could not book the pending usage %s" % usage)
+                self._logger.exception("Could not book the pending usage %s", usage)
                 isDone = False
             if isDone:
                 with self._lock:
@@ -83,12 +83,12 @@ class PendingUsage:
             with open(self._storePath, encoding="utf-8") as storeFile:
                 usages = json.load(storeFile)
             if not isinstance(usages, list):
-                raise ValueError("not a list")
+                raise TypeError("not a list")
             return usages
         except FileNotFoundError:
             pass
         except Exception:
-            self._logger.exception("Could not read '%s'" % self._storePath)
+            self._logger.exception("Could not read '%s'", self._storePath)
         return []
 
     def _save(self):
