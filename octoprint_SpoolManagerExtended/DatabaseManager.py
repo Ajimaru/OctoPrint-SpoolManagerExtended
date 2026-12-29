@@ -70,8 +70,8 @@ LONGEST_PAUSE = 30
 LOOK_CONNECT_TIMEOUT = 5
 LOOK_READ_TIMEOUT = 15
 
-# Seconds other database settings wait for a booking that is under way at most, see
-# DatabaseManager.keepDatabase().
+# Seconds to wait at most for a booking that is under way: before other database settings
+# take effect, see DatabaseManager.keepDatabase(), and at the end of OctoPrint.
 LONGEST_BOOKING = 10
 
 # Why the calling thread's last DatabaseManager.saveSpool() returned what it did - see

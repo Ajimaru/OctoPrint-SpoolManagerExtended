@@ -14,6 +14,7 @@ import sqlite3
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from datetime import datetime, timedelta
 from types import SimpleNamespace
@@ -34,8 +35,9 @@ NOT_BOOKED_YET = "Filament not booked yet"
 
 LOGGER = logging.getLogger("test.pendingUsage")
 
-# The package has the class under the name of the module.
+# The package has the classes under the names of their modules.
 databaseModule = sys.modules[DatabaseManager.__module__]
+pendingUsageModule = sys.modules[PendingUsage.__module__]
 
 
 def _weightOf(length):
@@ -609,6 +611,62 @@ class TestPendingUsage(unittest.TestCase):
 
         self._start().bookAll()
         self.assertEqual(self.booked, [{"usedLength": 1.5}])
+
+    def test_onAFullDiskItIsBookedOnlyOnceAsWell(self):
+        # it stayed in the file, and was booked again after a restart
+        self._start().add({"usedLength": 1.5})
+        pending = self._start()
+        with self._fullDisk():
+            pending.bookAll()
+
+        self._start().bookAll()
+
+        self.assertEqual(self.booked, [{"usedLength": 1.5}])
+
+    def test_aRestartInTheMiddleOfABookingDoesNotRepeatIt(self):
+        isStored = threading.Event()
+
+        def book(usage):
+            self._book(usage)
+            isStored.set()
+            time.sleep(0.2)  # still in the file
+            return True
+
+        pending = self._start(book)
+        pending.add({"usedLength": 1.5})
+        pending.start()
+        self.assertTrue(isStored.wait(10))
+
+        pending.shutdown()
+        self._start().bookAll()
+
+        self.assertEqual(self.booked, [{"usedLength": 1.5}])
+
+    def test_aBookingThatHangsDoesNotHoldUpTheEndOfOctoPrint(self):
+        isBooking, isOver = threading.Event(), threading.Event()
+        self.addCleanup(isOver.set)
+        pending = self._start(lambda usage: isBooking.set() or isOver.wait(10))
+        pending.add({"usedLength": 1.5})
+        pending.start()
+        self.assertTrue(isBooking.wait(10))
+
+        start = time.monotonic()
+        with mock.patch.object(pendingUsageModule, "LONGEST_BOOKING", 0.05):
+            pending.shutdown()
+
+        self.assertLess(time.monotonic() - start, 5)
+
+    def test_noFileIsLeftBehind(self):
+        # neither the file nor what was written of it until the disk was full
+        pending = self._start()
+        pending.add({"usedLength": 1.5})
+        with mock.patch("json.dump", side_effect=OSError(errno.ENOSPC, "No space")):
+            pending.add({"usedLength": 2.5})
+
+        pending.bookAll()
+
+        self.assertEqual(len(self.booked), 2)
+        self.assertEqual(os.listdir(self.folder), [])
 
     def test_whatIsBookedIsTakenOutOfTheFileOnceThereIsSpaceAgain(self):
         def book(usage):

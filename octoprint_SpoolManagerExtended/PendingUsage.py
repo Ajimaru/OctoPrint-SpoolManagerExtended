@@ -1,10 +1,13 @@
 """Filament that could not be booked on its spool yet."""
 
+import contextlib
 import json
 import os
 import threading
 
 from octoprint.util import RepeatedTimer
+
+from octoprint_SpoolManagerExtended.DatabaseManager import LONGEST_BOOKING
 
 
 class PendingUsage:
@@ -38,9 +41,11 @@ class PendingUsage:
         self._timer.start()
 
     def shutdown(self):
-        """Stop trying."""
+        """Stop trying, after a booking that is under way."""
         if self._timer is not None:
             self._timer.cancel()
+            # What is booked by now but still in the file would be booked again.
+            self._timer.join(LONGEST_BOOKING)
         with self._lock:
             self._saveAgain()
 
@@ -90,9 +95,15 @@ class PendingUsage:
         # caller holds the lock
         temporaryPath = self._storePath + ".tmp"
         try:
-            with open(temporaryPath, "w", encoding="utf-8") as storeFile:
-                json.dump(self._usages, storeFile, indent=1)
-            os.replace(temporaryPath, self._storePath)
+            if self._usages:
+                with open(temporaryPath, "w", encoding="utf-8") as storeFile:
+                    json.dump(self._usages, storeFile, indent=1)
+                os.replace(temporaryPath, self._storePath)
+            else:
+                # unlike writing an empty list, this works on a full disk as well
+                for path in (self._storePath, temporaryPath):
+                    with contextlib.suppress(FileNotFoundError):
+                        os.remove(path)
             self._isUnsaved = False
         except Exception:
             if not self._isUnsaved:  # only once, not every minute
