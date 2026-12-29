@@ -53,6 +53,10 @@ DATABASE_FILE_NAME = "spoolmanager.db"
 # List all Models
 MODELS = [PluginMetaDataModel, SpoolModel]
 
+# Seconds to wait for a connection to a PostgreSQL server; the MySQL driver has the same
+# default.
+CONNECT_TIMEOUT = 10
+
 # Seconds to wait for a database that is only looked at, e.g. by the connection test.
 LOOK_CONNECT_TIMEOUT = 5
 LOOK_READ_TIMEOUT = 15
@@ -182,9 +186,16 @@ class DatabaseManager:
             user = databaseSettings.user
             password = databaseSettings.password
             if "postgres" == databaseType:
-                # Connect to a Postgres database.
+                # Connect to a Postgres database. Its driver has no limit of its own: a
+                # server that does not answer held up every request, the end of a print
+                # and the start of OctoPrint for minutes, or for ever.
                 database = PostgresqlDatabase(
-                    databaseName, user=user, password=password, host=host, port=port
+                    databaseName,
+                    user=user,
+                    password=password,
+                    host=host,
+                    port=port,
+                    connect_timeout=CONNECT_TIMEOUT,
                 )
             else:
                 # Connect to a MySQL database on network.

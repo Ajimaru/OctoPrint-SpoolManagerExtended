@@ -744,7 +744,11 @@ class TestSilentServer(unittest.TestCase):
         manager.assignNewDatabaseSettings(settings)
         answers = []
         # psycopg2 waits for whole seconds only, and never less than two
-        limits = {"LOOK_CONNECT_TIMEOUT": 2, "LOOK_READ_TIMEOUT": 0.2}
+        limits = {
+            "CONNECT_TIMEOUT": 2,
+            "LOOK_CONNECT_TIMEOUT": 2,
+            "LOOK_READ_TIMEOUT": 0.2,
+        }
         with socket.create_server(("127.0.0.1", 0)) as silent:
             settings.port = silent.getsockname()[1]
             with mock.patch.multiple(databaseModule, **limits):
@@ -768,6 +772,12 @@ class TestSilentServer(unittest.TestCase):
                     metadata["errorMessage"],
                     "The database server did not answer in time.",
                 )
+
+    def test_everyOtherConnectionToPostgreSQLGivesUp(self):
+        # The start of OctoPrint and the end of a print waited for such a server for ever.
+        self.assertIsNone(
+            self._askSilentServer("postgres", DatabaseManager.readSchemeVersion)
+        )
 
     def test_savingTheSettingsGivesUp(self):
         self._askSilentServer("mysql", DatabaseManager.createMissingTables)
