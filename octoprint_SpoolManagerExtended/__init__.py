@@ -223,6 +223,9 @@ class SpoolmanagerPlugin(
         # own wall clock per print job - connectors may report time=0.0 in the PRINT_DONE
         # payload
         self._printJobStartedTimestamp = None
+        # since when the filament that is booked next has been counted, None if unknown -
+        # the first use of a spool that has none yet
+        self._usageCountedSince = None
         # from PRINT_STARTED to the job's end event, and whether the printer did anything
         # else than print since then - see _isRunningPrintJobStartedAgain()
         self._printJobRunning = False
@@ -2047,22 +2050,11 @@ class SpoolmanagerPlugin(
         self._printJobUsageReported = False
         self._printJobUsagePerTool = {}
 
-        reloadTable = False
-        selectedSpools = self.loadSelectedSpools()
+        # Both are kept for the end of the print: the database may be out of reach by
+        # then, and a file missing from the printer's listing is only read while it
+        # prints.
+        self.loadSelectedSpools()
         self._readingFilamentMetaData()
-        for toolIndex, _filamentLength in enumerate(self.metaDataFilamentLengths):
-            spoolModel = (
-                selectedSpools[toolIndex] if toolIndex < len(selectedSpools) else None
-            )
-
-            if spoolModel is not None:
-                if StringUtils.isEmpty(spoolModel.firstUse):
-                    firstUse = datetime.now()
-                    spoolModel.firstUse = firstUse
-                    self._databaseManager.saveSpool(spoolModel)
-                    reloadTable = True
-        if reloadTable:
-            self._sendDataToClient(dict(action="reloadTable"))
 
     # a print reported as started again this soon, before it printed, is the same print
     SECOND_START_SECONDS = 600.0
@@ -2133,6 +2125,17 @@ class SpoolmanagerPlugin(
         canceled during a pause. Such a print is booked here: any other connector goes
         through CANCELLING and reports the end before the printer is OPERATIONAL again.
         """
+        wasPrinting = self._printerState in self.PRINTING_STATES
+        if (
+            stateId in ("STARTING", "PRINTING")
+            and (not wasPrinting or self._usageCountedSince is None)
+        ) or (stateId == "PAUSED" and not wasPrinting and not self._printJobRunning):
+            # A new print, one that goes on after its pause was booked, or one that is
+            # paused already when OctoPrint connects. The events do not tell: the
+            # Moonraker connector sends no PRINT_STARTED for a print that was started at
+            # the printer, the bambu connector also sends it for one that goes on, and so
+            # does OctoPrint for one that is restarted out of a pause.
+            self._usageCountedSince = time.time()
         self._printerState = stateId
         wasPaused = self._printerPaused
         self._printerPaused = stateId == "PAUSED"
@@ -2567,6 +2570,9 @@ class SpoolmanagerPlugin(
             ),
             None,
         )
+        usedSince = None
+        if self._usageCountedSince is not None:
+            usedSince = datetime.fromtimestamp(self._usageCountedSince)
         # per-tool snapshot for api_getLastPrintJobUsage(), taken here because it's the
         # last point where the odometer still holds this job's data -
         # reset_extruded_length() below wipes it, and a second plugin's PRINT_DONE handler
@@ -2650,7 +2656,12 @@ class SpoolmanagerPlugin(
                 % (toolIndex, str(currentExtrusionLength))
             )
             toolSnapshot = self._addUsageToSpool(
-                spoolModel, toolIndex, currentExtrusionLength, usageSource, datetime.now()
+                spoolModel,
+                toolIndex,
+                currentExtrusionLength,
+                usageSource,
+                usedSince,
+                datetime.now(),
             )
             isBooked = (
                 isReadable
@@ -2660,7 +2671,7 @@ class SpoolmanagerPlugin(
                 is not None
             )
             if not isBooked and currentExtrusionLength > 0.0:
-                self._keepUsageForLater(spoolModel, toolSnapshot)
+                self._keepUsageForLater(spoolModel, toolSnapshot, usedSince)
                 isEverythingBooked = False
             if not isReadable and spoolModel.created is None:
                 # never read since the start, so there is nothing to tell about it
@@ -2746,6 +2757,12 @@ class SpoolmanagerPlugin(
                 "report stands"
             )
 
+        if any(length > 0.0 for length in self.myFilamentOdometer.getExtrusionAmount()):
+            # Booked, so a spool that is changed now is used from here on, or from where
+            # the print goes on after a pause. Where the odometer counts nothing, the end
+            # books the job from its start.
+            self._usageCountedSince = time.time() if printStatus is None else None
+
         # the snapshot above must be taken before this reset - it discards the odometer's
         # per-tool data that a second plugin's own PRINT_DONE handler could otherwise race
         # us for
@@ -2777,11 +2794,19 @@ class SpoolmanagerPlugin(
             return None
         return self._databaseManager.lastKnownSpool(databaseId)
 
-    def _addUsageToSpool(self, spoolModel, toolIndex, usedLength, usageSource, usedAt):
-        # Adds filament to what the spool has used. Returns it as the snapshot of the tool
-        # for the job's usage.
-        if not isinstance(spoolModel.lastUse, datetime) or spoolModel.lastUse < usedAt:
-            spoolModel.lastUse = usedAt
+    def _addUsageToSpool(
+        self, spoolModel, toolIndex, usedLength, usageSource, usedSince, usedAt
+    ):
+        # Adds filament to what the spool has used, from usedSince (None if unknown) to
+        # usedAt. Returns it as the snapshot of the tool for the job's usage.
+        if usedLength > 0.0:
+            if StringUtils.isEmpty(spoolModel.firstUse):
+                spoolModel.firstUse = usedSince or usedAt
+            if (
+                not isinstance(spoolModel.lastUse, datetime)
+                or spoolModel.lastUse < usedAt
+            ):
+                spoolModel.lastUse = usedAt
         # - Used length
         spoolUsedLength = (
             0.0 if StringUtils.isEmpty(spoolModel.usedLength) else spoolModel.usedLength
@@ -2847,7 +2872,7 @@ class SpoolmanagerPlugin(
             "source": usageSource,
         }
 
-    def _keepUsageForLater(self, spoolModel, toolSnapshot):
+    def _keepUsageForLater(self, spoolModel, toolSnapshot, usedSince):
         self._logger.warning(
             "Tool %d: the usage could not be booked, trying again every minute"
             % toolSnapshot["toolIndex"]
@@ -2860,6 +2885,7 @@ class SpoolmanagerPlugin(
                 "toolIndex": toolSnapshot["toolIndex"],
                 "usedLength": toolSnapshot["usedLength"],
                 "source": toolSnapshot["source"],
+                "usedSince": usedSince and usedSince.isoformat(),
                 "usedAt": datetime.now().isoformat(),
             }
         )
@@ -2897,16 +2923,16 @@ class SpoolmanagerPlugin(
             self._logger.info(
                 "Booking the usage from %s on spool %s" % (usage["usedAt"], databaseId)
             )
-            usedAt = datetime.fromisoformat(usage["usedAt"])
+            # an earlier version did not keep it
+            usedSince = usage.get("usedSince")
             self._addUsageToSpool(
                 spoolModel,
                 usage["toolIndex"],
                 usage["usedLength"],
                 usage["source"],
-                usedAt,
+                usedSince and datetime.fromisoformat(usedSince),
+                datetime.fromisoformat(usage["usedAt"]),
             )
-            if StringUtils.isEmpty(spoolModel.firstUse):
-                spoolModel.firstUse = usedAt
             if (
                 self._databaseManager.saveSpool(spoolModel, suppressConflictMessage=True)
                 is None

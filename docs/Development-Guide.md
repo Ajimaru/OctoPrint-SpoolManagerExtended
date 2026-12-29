@@ -126,6 +126,14 @@ flowchart LR
 - **Lines sent again:** when a serial printer asks for a line again, OctoPrint calls the G-code
   sent hook for it once more. Such a line is told by its `tags` only: they are `None`, while
   every other line has at least an empty set. It is skipped, as it was counted the first time.
+- **First and last use:** `_addUsageToSpool()` sets both, and only for more than 0 mm. The
+  first use is the time since when the booked filament has been counted
+  (`_usageCountedSince`). `_notePrinterState()` sets it when a print begins, when OctoPrint
+  connects to one that is paused, and when one goes on after a pause that booked what the
+  odometer had counted. The events do not tell: the Moonraker connector sends no
+  `PrintStarted` for a print that was started at the printer, the Bambu connector also sends
+  it for a resumed one. A change of a spool without a pause sets it as well. If it is
+  unknown, the time of the booking is taken.
 - **`G90`/`G91` and the extruder:** whether they switch it as well is OctoPrint's own setting
   (`feature.g90InfluencesExtruder`), read from the global settings and again after every
   change of the settings (`_applyG90Setting()`).

@@ -137,7 +137,7 @@ flowchart TD
     finish --> book["Used length and weight<br/>booked on each tool's spool"]
     book -.->|"database not reachable"| later["Kept, and tried again<br/>every minute"]
     later -.-> book
-    book --> update["Spool: used and remaining amount,<br/>last use"]
+    book --> update["Spool: used and remaining amount,<br/>first and last use"]
     update --> ui["Sidebar and table updated"]
     update --> mqtt["MQTT / Home Assistant<br/>(if enabled)"]
     update --> pjh["Event for Print Job History Extended"]
@@ -150,6 +150,11 @@ own storage use the sliced figures. When such a print fails or is canceled, only
 printed so far is booked, an estimate: a serial printer's SD print up to the last reported
 file position, any other (a Bambu printer, for example) the sliced figures times the
 progress the printer reported.
+
+The first and last use of a spool change only when filament is booked on it: not for a tool
+the print does not use, nor for a print canceled before it extrudes. The first use is the
+start of the print. For a spool loaded in the middle of a print over the serial connection,
+it is the moment the print resumes or, without a pause, the change.
 
 If the database cannot be reached when a print ends, the used filament is not lost: the
 plugin keeps it, also across a restart of OctoPrint, and books it on the spool within a

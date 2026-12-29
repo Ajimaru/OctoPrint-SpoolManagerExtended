@@ -120,6 +120,7 @@ class FakePlugin:
         self._lastPrintJobUsage = None
         self._slicedUsageAlreadyBooked = False
         self._printJobStartedTimestamp = None
+        self._usageCountedSince = None
         self._printJobStartFileLocation = ("printer", JOB_PATH)
         self._moonrakerUsageBooked = 0.0
         self._moonrakerFilamentCache = {}

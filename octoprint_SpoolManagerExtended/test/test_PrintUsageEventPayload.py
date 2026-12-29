@@ -106,6 +106,7 @@ class FakePlugin:
         self._lastPrintJobUsage = None
         self._slicedUsageAlreadyBooked = False
         self._printJobStartedTimestamp = None
+        self._usageCountedSince = None
         self._printJobStartFileLocation = (None, None)
         self._moonrakerUsageBooked = 0.0
         self._printerUploadAnalysis = None

@@ -94,6 +94,7 @@ def _pluginWith(databaseManager, dataFolder, selectedSpools):
     plugin._lastPrintJobUsage = None
     plugin._countedPrint = None
     plugin._on_printJobStarted()
+    plugin._usageCountedSince = plugin._printJobStartedTimestamp
     plugin._pendingUsage = PendingUsage(
         LOGGER, dataFolder, databaseManager, plugin._bookPendingUsage
     )
@@ -184,6 +185,20 @@ class TestPrintDuringAnOutage(_DatabaseTestCase):
         self.assertEqual((before.version, spool.version), (None, 2))
         self.assertLessEqual(spool.lastUse, endOfPrint)
         self.assertGreater(spool.lastUse, endOfPrint - timedelta(minutes=1))
+        startOfPrint = datetime.fromtimestamp(plugin._printJobStartedTimestamp)
+        self.assertEqual(spool.firstUse, startOfPrint)
+
+    def test_anEarlierVersionDidNotKeepTheStartOfThePrint(self):
+        plugin = self._pluginThatPrints(self.databaseId)
+        with self._outage():
+            self._print(plugin, 2000.0)
+        for usage in plugin._pendingUsage._usages:
+            del usage["usedSince"]
+
+        plugin._pendingUsage.bookAll()
+
+        spool = self._spool()
+        self.assertEqual(spool.usedLength, 35000)
         self.assertEqual(spool.firstUse, spool.lastUse)
 
     def test_itIsBookedOnlyOnce(self):
