@@ -3056,7 +3056,12 @@ class DatabaseManager:
         """Return the spools marked as templates."""
 
         def databaseCallMethode():
-            return SpoolModel.select().where(SpoolModel.isTemplate == True)
+            # PostgreSQL moves a changed row to the end without an order
+            return (
+                SpoolModel.select()
+                .where(SpoolModel.isTemplate == True)
+                .order_by(SpoolModel.databaseId)
+            )
 
         return self._handleReusableConnection(
             databaseCallMethode, withReusedConnection, "loadSpoolTemplates"
@@ -3117,39 +3122,7 @@ class DatabaseManager:
                 if "hideInactiveSpools" in filterName:
                     myQuery = myQuery.where(SpoolModel.isActive == True)
 
-            if "displayName" == sortColumn:
-                if "desc" == sortOrder:
-                    myQuery = myQuery.order_by(fn.Lower(SpoolModel.displayName).desc())
-                else:
-                    myQuery = myQuery.order_by(fn.Lower(SpoolModel.displayName).asc())
-            if "databaseId" == sortColumn:
-                if "desc" == sortOrder:
-                    myQuery = myQuery.order_by(SpoolModel.databaseId.desc())
-                else:
-                    myQuery = myQuery.order_by(SpoolModel.databaseId.asc())
-            if "lastUse" == sortColumn:
-                if "desc" == sortOrder:
-                    myQuery = myQuery.order_by(SpoolModel.lastUse.desc())
-                else:
-                    myQuery = myQuery.order_by(SpoolModel.lastUse.asc())
-            if "firstUse" == sortColumn:
-                if "desc" == sortOrder:
-                    myQuery = myQuery.order_by(SpoolModel.firstUse.desc())
-                else:
-                    myQuery = myQuery.order_by(SpoolModel.firstUse.asc())
-            if "remaining" == sortColumn:
-                if "desc" == sortOrder:
-                    myQuery = myQuery.order_by(SpoolModel.remainingWeight.desc())
-                else:
-                    myQuery = myQuery.order_by(SpoolModel.remainingWeight.asc())
-            if "material" == sortColumn:
-                if "desc" == sortOrder:
-                    myQuery = myQuery.order_by(SpoolModel.material.desc())
-                else:
-                    myQuery = myQuery.order_by(SpoolModel.material.asc())
-
-                    self._logger.info("Querying spools: %s" % myQuery)
-            return myQuery
+            return myQuery.order_by(*self._tableOrder(sortColumn, sortOrder))
 
         if databaseSettings is not None:
             with self._separateDatabase(databaseSettings) as database:
@@ -3158,6 +3131,29 @@ class DatabaseManager:
         return self._handleReusableConnection(
             databaseCallMethode, withReusedConnection, "loadAllSpoolsByQuery"
         )
+
+    @staticmethod
+    def _tableOrder(sortColumn, sortOrder):
+        # The id last makes the order of the spools unambiguous. PostgreSQL may put equal
+        # ones in another order for every page: some spools were on two pages, others on
+        # none.
+        order = [SpoolModel.databaseId.asc()]
+        sortField = {
+            "displayName": fn.Lower(SpoolModel.displayName),
+            "databaseId": SpoolModel.databaseId,
+            "lastUse": SpoolModel.lastUse,
+            "firstUse": SpoolModel.firstUse,
+            "remaining": SpoolModel.remainingWeight,
+            "material": SpoolModel.material,
+        }.get(sortColumn)
+        if sortField is not None:
+            # No value counts as the smallest one, as in SQLite and MySQL. PostgreSQL has
+            # it the other way round: the spools never used were the last used ones.
+            if "desc" == sortOrder:
+                order.insert(0, sortField.desc(nulls="LAST"))
+            else:
+                order.insert(0, sortField.asc(nulls="FIRST"))
+        return order
 
     def _applyTableQueryFilters(self, myQuery, tableQuery):
         if tableQuery is None:

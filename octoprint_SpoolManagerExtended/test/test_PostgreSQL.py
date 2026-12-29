@@ -5,6 +5,7 @@ PostgreSQL is in use. The models are bound to the database in use, and peewee bu
 statements the way of that one, whichever database they are then sent to.
 """
 
+import logging
 import unittest
 from unittest import mock
 
@@ -27,6 +28,8 @@ class _PostgresInUseTestCase(unittest.TestCase):
             self.addCleanup(model.bind, model._meta.database)
         self.postgres = peewee.PostgresqlDatabase("unused")
         self.postgres.bind(MODELS)
+        self.manager = DatabaseManager(logging.getLogger("test.postgres"), False)
+        self.manager._database = self.postgres
 
     def _answering(self, row, columns=("answer",)):
         # stands in for the server: every statement gets this row
@@ -90,6 +93,36 @@ class TestIdSequence(_PostgresInUseTestCase):
             DatabaseManager._advanceIdSequence(peewee.SqliteDatabase(":memory:"))
 
         execute.assert_not_called()
+
+
+class TestStatements(_PostgresInUseTestCase):
+    def _orderOf(self, query):
+        return query.sql()[0].partition(" ORDER BY ")[2]
+
+    def test_theOrderOfTheTableIsUnambiguous(self):
+        # Without the number at the end, equal spools were on two pages or on none.
+        # Without the place of the NULLs, those never used were the last used ones.
+        orders = {
+            ("lastUse", "desc"): '"t1"."lastUse" DESC NULLS LAST, ',
+            ("lastUse", "asc"): '"t1"."lastUse" ASC NULLS FIRST, ',
+            ("remaining", "desc"): '"t1"."remainingWeight" DESC NULLS LAST, ',
+            ("material", "asc"): '"t1"."material" ASC NULLS FIRST, ',
+            ("displayName", "asc"): 'Lower("t1"."displayName") ASC NULLS FIRST, ',
+            ("unknown", "asc"): "",
+        }
+        for (sortColumn, sortOrder), expected in orders.items():
+            with self.subTest(sortColumn, sortOrder=sortOrder):
+                query = SpoolModel.select().order_by(
+                    *DatabaseManager._tableOrder(sortColumn, sortOrder)
+                )
+                self.assertEqual(self._orderOf(query), expected + '"t1"."databaseId" ASC')
+
+    def test_theTemplatesKeepTheirOrder(self):
+        self.manager._isConnected = True
+
+        query = self.manager.loadSpoolTemplates(withReusedConnection=True)
+
+        self.assertEqual(self._orderOf(query), '"t1"."databaseId"')
 
 
 if __name__ == "__main__":
