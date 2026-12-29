@@ -157,6 +157,38 @@ class TestSelection(_DatabaseTestCase):
         # nothing was changed, so nothing had to be booked before the change
         api.commitOdometerData.assert_not_called()
 
+    def test_theDatabaseMayGetLostAfterTheFirstLook(self):
+        # the spool is read again once the filament used so far is booked
+        api = _Api(self.manager, [None, self.databaseId])
+        outage = contextlib.ExitStack()
+        api.commitOdometerData.side_effect = lambda: outage.enter_context(self._outage())
+
+        with outage, self.assertRaises(ServiceUnavailable):
+            api.select(1, self.databaseId)
+
+        api.commitOdometerData.assert_called_once_with()
+        self.assertEqual(api._settings.selectedSpools, [None, self.databaseId])
+        api._announceSpoolSelectionChange.assert_not_called()
+        api.set_temp_offsets.assert_not_called()
+
+    def test_aScannedSpoolStaysInItsToolAsWell(self):
+        # by its QR code or RFID tag
+        api = _Api(self.manager, [self.databaseId])
+        api._printer.is_printing.return_value = False
+        outage = contextlib.ExitStack()
+
+        def loseTheDatabase():
+            outage.enter_context(self._outage())
+            return {"extruder": {"count": 1}}
+
+        api._printer_profile_manager = mock.Mock(get_current_or_default=loseTheDatabase)
+
+        with outage:
+            answer = api.selectSpoolForTool(0, self.databaseId)
+
+        self.assertNotEqual(answer["status"], "selected")
+        self.assertEqual(api._settings.selectedSpools, [self.databaseId])
+
     def test_aToolIsClearedWithoutTheDatabase(self):
         api = _Api(self.manager, [None, self.databaseId])
 

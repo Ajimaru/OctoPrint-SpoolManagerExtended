@@ -851,6 +851,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                             break
                         i += 1
                     pass
+            elif self._isSpoolUnreadable(databaseId):
+                # not known to be deleted, so it stays in its tool
+                return None
             else:
                 self._logger.warning(
                     "Selected Spool with id %d for tool %d not in database anymore. "
@@ -1142,7 +1145,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             and self._databaseManager.loadSpool(databaseId) is None
             and self._isSpoolUnreadable(databaseId)
         ):
-            # _selectSpool() would take the spool out of its tool as if it was deleted
+            # already here, before anything is booked for a change that cannot be made
             abort(503)
 
         if self._printer.is_printing():
@@ -1162,6 +1165,13 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 self.commitOdometerData()
 
         spoolModel = self._selectSpool(toolIndex, databaseId)
+        if (
+            databaseId != -1
+            and spoolModel is None
+            and self._isSpoolUnreadable(databaseId)
+        ):
+            # the database was lost since the look at the start
+            abort(503)
 
         spoolModelAsDict = None
         if spoolModel is not None:
@@ -3400,7 +3410,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         spoolModel = self._selectSpool(toolIndex, databaseId)
 
         if spoolModel is None:
-            # spool existed a moment ago but is gone now (deleted between check and here)
+            # spool existed a moment ago but was deleted between check and here, or the
+            # database cannot be read any more and the selection stays as it is
             return {"status": "notfound", "spoolModel": None, "toolIndex": toolIndex}
 
         # Push a live update to all connected OctoPrint clients so an already-open
