@@ -10,9 +10,8 @@ page.
 git clone https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended.git
 cd OctoPrint-SpoolManagerExtended
 python -m venv .venv && source .venv/bin/activate
-pip install "OctoPrint>=2,<3"                              # first: the editable build imports octoprint_setuptools
-pip install --no-build-isolation -r requirements-dev.txt   # the plugin (editable), pytest, pre-commit
-pre-commit install                                         # lint and format hooks, the same ones CI runs
+pip install -r requirements-dev.txt   # OctoPrint, the plugin (editable), pytest, pre-commit
+pre-commit install                    # lint and format hooks, the same ones CI runs
 
 pytest -q octoprint_SpoolManagerExtended/test
 node --test tests/js/*.test.js   # JavaScript unit tests
@@ -36,9 +35,9 @@ JavaScript function, class and method a JSDoc block: they are what the
 without them; anonymous callbacks passed as object properties (`success:`, `read:`, ...)
 are exempt. Check the whole plugin with `python .github/scripts/check_code_docs.py`.
 
-After changing `plugin_version` in `setup.py`, install the plugin again
-(`pip install --no-build-isolation -e .`): an editable install keeps the version it was
-installed with, and the settings dialog shows that one.
+After changing `version` in `pyproject.toml`, install the plugin again (`pip install -e .`):
+an editable install keeps the version it was installed with, and the settings dialog shows
+that one.
 
 The plugin needs OctoPrint 2.x: `__plugin_check__` refuses to load on 1.x. OctoPrint is
 deliberately not a package requirement, so pip never upgrades a 1.x install. Runtime
@@ -206,7 +205,7 @@ English and German are included; the interface follows OctoPrint's language sett
 
 ## Releases
 
-The version lives in `setup.py` (`plugin_version`). Pushing a tag `vX.Y.Z` that matches it
+The version lives only in `pyproject.toml`. Pushing a tag `vX.Y.Z` that matches it
 runs `release.yaml`, which builds wheel, sdist and the plugin zip and creates a draft
 release; publish it by hand. Tags with `a`, `b`, `rc` or `dev` become pre-releases.
 

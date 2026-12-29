@@ -17,13 +17,13 @@ permissions:
 env:
   PLUGIN_PACKAGE: octoprint_SpoolManagerExtended
   # pip arguments for the test run, installed after OctoPrint.
-  TEST_DEPS: "--no-build-isolation -r requirements-dev.txt"
+  TEST_DEPS: "-r requirements-dev.txt"
   TEST_PATH: "octoprint_SpoolManagerExtended/test"
   # "pre-commit" once the repo has a hook config, else "ruff" with RUFF_ARGS.
   LINT: pre-commit
   RUFF_ARGS: ""
   # setup.py imports octoprint_setuptools, so those builds need OctoPrint installed.
-  BUILD_ARGS: "--no-isolation"
+  BUILD_ARGS: ""
 
 jobs:
   lint:
@@ -162,11 +162,10 @@ jobs:
           # shellcheck disable=SC2086
           python -m build $BUILD_ARGS
 
-      # A plugin must never pin an OctoPrint version: pip would then change the
-      # host's OctoPrint, e.g. lift a 1.x instance to 2.x. Minimum versions belong
-      # in __plugin_check__. A bare "OctoPrint" (added by octoprint_setuptools) is
-      # fine, any installed version satisfies it.
-      - name: Check the wheel does not pin OctoPrint
+      # A plugin must never require OctoPrint, not even without a version: pip could
+      # then change the host's OctoPrint, e.g. lift a 1.x instance to 2.x. Minimum
+      # versions belong in __plugin_check__.
+      - name: Check the wheel does not require OctoPrint
         run: |
           python - <<'PY'
           import glob
@@ -179,10 +178,11 @@ jobs:
               meta = next(n for n in zf.namelist() if n.endswith(".dist-info/METADATA"))
               lines = zf.read(meta).decode("utf-8").splitlines()
           reqs = [line.split(":", 1)[1].strip() for line in lines if line.startswith("Requires-Dist:")]
-          bad = [r for r in reqs if re.match(r"octoprint\s*(\[[^\]]*\])?\s*\(?\s*[<>=!~]", r, re.I)]
+          # The exact name only: other packages may be called OctoPrint-Something.
+          bad = [r for r in reqs if re.match(r"octoprint(?![\w.-])", r, re.I)]
           if bad:
-              sys.exit("The plugin must not pin an OctoPrint version: " + ", ".join(bad))
-          print("no OctoPrint version pin among", len(reqs), "dependencies")
+              sys.exit("The plugin must not require OctoPrint: " + ", ".join(bad))
+          print("no OctoPrint requirement among", len(reqs), "dependencies")
           PY
 
       - name: Install the wheel
