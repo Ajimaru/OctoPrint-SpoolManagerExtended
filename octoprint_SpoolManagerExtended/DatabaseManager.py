@@ -174,6 +174,8 @@ class DatabaseManager:
         # Whether the tables of the database in use are known to exist: not after a start
         # or a change of the settings that could not reach it or not create them.
         self._tablesExist = False
+        # Whether the first connection to the database in use still has to check that
+        self._isCheckPending = False
         # What loadSpool() found last, by id - see lastKnownSpool()
         self._lastKnownSpools = {}
 
@@ -1361,21 +1363,26 @@ class DatabaseManager:
         logger.addHandler(WrappedLoggingHandler(self._sqlLogger))
 
         self._tablesExist = False
-        connected = self.connectoToDatabase(sendErrorPopUp=False)
-        if connected:
-            try:
-                self._createDatabase(FORCE_CREATE_TABLES)
-                self._tablesExist = True
-                self._advanceIdSequence(self._database)
-            except Exception:
-                # E.g. a user without the right to create tables. This is the start of
-                # the plugin: OctoPrint disables one that fails there, and with it the
-                # settings that could name another database.
-                self._logger.exception("Could not prepare the database")
-            finally:
-                self.closeDatabase()
+        self._isCheckPending = True
+        if self.connectoToDatabase(sendErrorPopUp=False):
+            self.closeDatabase()
 
         return self._currentErrorMessageDict
+
+    def _checkDatabase(self):
+        # Creates or upgrades the tables of the database in use, on the first connection
+        # to it: usually at the start, but the server may not be up by then. Only once,
+        # also if it fails: a missing right does not turn up from one call to the next.
+        self._isCheckPending = False
+        try:
+            self._createDatabase(FORCE_CREATE_TABLES)
+            self._tablesExist = True
+            self._advanceIdSequence(self._database)
+        except Exception:
+            # E.g. a user without the right to create tables. OctoPrint disables a plugin
+            # that fails at its start, and with it the settings that could name another
+            # database.
+            self._logger.exception("Could not prepare the database")
 
     def createMissingTables(self, databaseSettings):
         """Create the plugin's tables in a database that has none of them yet."""
@@ -1401,6 +1408,7 @@ class DatabaseManager:
         # database goes through _separateDatabase() instead: the active settings apply to
         # every request of this instance at once.
         self._databaseSettings = databaseSettings
+        self._isCheckPending = not self._tablesExist
 
     def getDatabaseSettings(self):
         """Return a copy of the database settings, or None."""
@@ -1532,6 +1540,8 @@ class DatabaseManager:
                 "error", N_("connection problem"), errorMessage, sendErrorPopUp
             )
             return False
+        if self._isCheckPending:
+            self._checkDatabase()
         return self._isConnected
 
     def closeDatabase(

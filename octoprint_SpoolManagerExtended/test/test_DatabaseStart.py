@@ -6,9 +6,14 @@ table. The tables were dropped and created anew, with every spool in them.
 
 An error during the start disabled the whole plugin, and with it the settings that could
 have named another database.
+
+A new database that could not be reached at the start, or when it was selected, stayed
+without tables until the next start.
 """
 
+import contextlib
 import logging
+import os
 import shutil
 import sqlite3
 import tempfile
@@ -127,6 +132,57 @@ class TestTablesThatCannotBeCreated(_StartTestCase):
         self.assertTrue(manager.isActiveDatabaseReady(manager.getDatabaseSettings()))
         self.assertIsNotNone(manager.saveSpool(SpoolModel(displayName="First")))
         self.assertEqual(self.clientMessages, [])
+
+
+class TestDatabaseReachedLater(_StartTestCase):
+    @contextlib.contextmanager
+    def _outage(self):
+        failure = peewee.OperationalError("unable to open database file")
+        with mock.patch.object(peewee.SqliteDatabase, "_connect", side_effect=failure):
+            with self.assertLogs(LOGGER_NAME, "ERROR"):
+                yield
+
+    def _assertUsable(self, manager):
+        with self.assertNoLogs(LOGGER_NAME, "ERROR"):
+            self.assertIsNotNone(manager.saveSpool(SpoolModel(displayName="First")))
+        self.assertEqual(self._spools(), ["First"])
+        self.assertEqual(self.clientMessages, [])
+        self.assertTrue(manager.isActiveDatabaseReady(manager.getDatabaseSettings()))
+
+    def test_afterAStartWithoutItTheTablesAreCreated(self):
+        with self._outage():
+            manager = self._start()
+
+        self._assertUsable(manager)
+
+    def test_soTheyAreIfItWasSelectedMeanwhile(self):
+        manager = self._start()
+        self.baseFolder = os.path.join(self.baseFolder, "other")
+        os.mkdir(self.baseFolder)
+        settings = manager.getDatabaseSettings()
+        settings.baseFolder = self.baseFolder
+        settings.fileLocation = DatabaseManager.buildDefaultDatabaseFileLocation(
+            self.baseFolder
+        )
+
+        with self._outage():
+            manager.createMissingTables(settings)
+        manager.assignNewDatabaseSettings(settings)
+
+        self._assertUsable(manager)
+
+    def test_whatFailedWithTheDatabaseIsNotTriedEveryTime(self):
+        denied = peewee.ProgrammingError("permission denied for schema public")
+
+        with mock.patch.object(
+            DatabaseManager, "_createTables", side_effect=denied
+        ) as createTables:
+            with self.assertLogs(LOGGER_NAME, "ERROR"):
+                manager = self._start()
+                for _ in range(3):
+                    manager.loadSpool(1)
+
+        createTables.assert_called_once()
 
 
 if __name__ == "__main__":
