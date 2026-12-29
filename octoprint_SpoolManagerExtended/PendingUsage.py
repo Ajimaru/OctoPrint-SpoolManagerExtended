@@ -28,6 +28,8 @@ class PendingUsage:
         self._bookUsage = bookUsage
         self._lock = threading.Lock()
         self._usages = self._load()
+        # Whether the file is behind, because it could not be written
+        self._isUnsaved = False
         self._timer = None
 
     def start(self):
@@ -39,6 +41,8 @@ class PendingUsage:
         """Stop trying."""
         if self._timer is not None:
             self._timer.cancel()
+        with self._lock:
+            self._saveAgain()
 
     def add(self, usage):
         """Keep a usage, a dict that fits into JSON, until it is booked."""
@@ -49,6 +53,7 @@ class PendingUsage:
     def bookAll(self):
         """Try to book everything that is pending."""
         with self._lock:
+            self._saveAgain()
             usages = list(self._usages)
         # Asked first, because a failing query tells the user every time.
         if (
@@ -88,5 +93,13 @@ class PendingUsage:
             with open(temporaryPath, "w", encoding="utf-8") as storeFile:
                 json.dump(self._usages, storeFile, indent=1)
             os.replace(temporaryPath, self._storePath)
+            self._isUnsaved = False
         except Exception:
-            self._logger.exception("Could not write '%s'" % self._storePath)
+            if not self._isUnsaved:  # only once, not every minute
+                self._logger.exception("Could not write '%s'", self._storePath)
+            self._isUnsaved = True
+
+    def _saveAgain(self):
+        # Caller holds the lock. What the file does not have is lost with a restart.
+        if self._isUnsaved:
+            self._save()

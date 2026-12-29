@@ -5,6 +5,7 @@ it on, and the odometer was reset all the same.
 """
 
 import contextlib
+import errno
 import logging
 import math
 import os
@@ -548,6 +549,12 @@ class TestPendingUsage(unittest.TestCase):
         self.booked.append(usage)
         return True
 
+    @staticmethod
+    def _fullDisk():
+        # nothing can be written, but files can still be removed
+        failure = OSError(errno.ENOSPC, "No space left on device")
+        return mock.patch("builtins.open", side_effect=failure)
+
     def test_itSurvivesARestart(self):
         self._start().add({"usedLength": 1.5})
 
@@ -578,6 +585,57 @@ class TestPendingUsage(unittest.TestCase):
         self._start().bookAll()
 
         self.assertEqual(self.booked, [{"usedLength": 2}, {"usedLength": 1}])
+
+    def test_itIsWrittenOnceThereIsSpaceAgain(self):
+        # while the database still cannot be reached
+        self.databaseManager.isReachable.return_value = False
+        pending = self._start()
+        with self._fullDisk():
+            pending.add({"usedLength": 1.5})
+
+        pending.bookAll()
+
+        self.databaseManager.isReachable.return_value = True
+        self._start().bookAll()
+        self.assertEqual(self.booked, [{"usedLength": 1.5}])
+
+    def test_itIsWrittenAtTheEndOfOctoPrintAtTheLatest(self):
+        # someone makes space and restarts OctoPrint
+        pending = self._start()
+        with self._fullDisk():
+            pending.add({"usedLength": 1.5})
+
+        pending.shutdown()
+
+        self._start().bookAll()
+        self.assertEqual(self.booked, [{"usedLength": 1.5}])
+
+    def test_whatIsBookedIsTakenOutOfTheFileOnceThereIsSpaceAgain(self):
+        def book(usage):
+            return usage["usedLength"] == 1 and self._book(usage)
+
+        pending = self._start(book)
+        pending.add({"usedLength": 1})
+        pending.add({"usedLength": 2})
+        with self._fullDisk():
+            pending.bookAll()
+        pending.bookAll()
+
+        self._start().bookAll()
+
+        self.assertEqual(self.booked, [{"usedLength": 1}, {"usedLength": 2}])
+
+    def test_aFullDiskIsNotReportedEveryMinute(self):
+        self.databaseManager.isReachable.return_value = False
+        pending = self._start()
+
+        for _ in range(2):
+            with self._fullDisk(), self.assertLogs(LOGGER, "ERROR") as logged:
+                pending.add({"usedLength": 1.5})
+                pending.bookAll()
+                pending.bookAll()
+            self.assertEqual(len(logged.records), 1)
+            pending.bookAll()  # there is space again
 
     def test_theDatabaseIsOnlyAskedWhenThereIsSomethingToBook(self):
         self._start().bookAll()
