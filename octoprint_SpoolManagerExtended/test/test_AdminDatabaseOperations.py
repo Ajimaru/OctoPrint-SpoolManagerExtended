@@ -534,6 +534,16 @@ class TestCopy(_TwoDatabasesTestCase):
 
         self.assertEqual(countedAtThatTime, [1])
 
+    def test_textIsCopiedWithoutNulCharacters(self):
+        # PostgreSQL has none, and a single one stopped the whole copy
+        _query(self.externalFile, "DELETE FROM spo_spoolmodel")
+        _query(self.localFile, "UPDATE spo_spoolmodel SET noteText = 'a' || char(0)")
+
+        self.assertTrue(self._copy()["success"])
+
+        (note,) = _query(self.externalFile, "SELECT hex(noteText) FROM spo_spoolmodel")
+        self.assertEqual(note, ("61",))
+
     def test_theSpoolsInTheExternalDatabaseAreNotReplaced(self):
         # Every other OctoPrint using the database would lose them.
         result = self._copy()

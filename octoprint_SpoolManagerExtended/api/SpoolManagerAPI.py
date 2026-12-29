@@ -512,6 +512,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             return None
         if not isinstance(value, str):
             value = str(value)
+        # PostgreSQL has no text with NUL characters and refused the whole spool
+        value = value.replace("\x00", "")
         if (
             maxLength is not None
             and len(value) > maxLength

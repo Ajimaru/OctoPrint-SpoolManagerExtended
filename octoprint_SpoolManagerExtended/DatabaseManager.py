@@ -1657,6 +1657,11 @@ class DatabaseManager:
 
     @staticmethod
     def _insertSpool(database, fieldData):
+        # PostgreSQL has no text with NUL characters: one of them stopped a whole copy
+        fieldData = {
+            name: value.replace("\x00", "") if isinstance(value, str) else value
+            for name, value in fieldData.items()
+        }
         DatabaseManager._insertRow(database, SpoolModel, fieldData)
 
     def insertSpools(self, spoolModels, databaseSettings, onProgress=None, replace=False):

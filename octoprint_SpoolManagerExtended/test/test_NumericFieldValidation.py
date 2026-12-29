@@ -146,5 +146,17 @@ class TestFloatRangeValidation(unittest.TestCase):
                 self.assertIn("must be a number", errors[0])
 
 
+class TestText(unittest.TestCase):
+    def test_nul_characters_are_left_out(self):
+        # PostgreSQL cannot store them and refused the whole spool
+        errors = []
+        value = _Coercions()._toStringFromJSONOrNone(
+            "vendor", {"vendor": "\x00Acme\x00\x00"}, errors
+        )
+
+        self.assertEqual("Acme", value)
+        self.assertEqual([], errors)
+
+
 if __name__ == "__main__":
     unittest.main()
