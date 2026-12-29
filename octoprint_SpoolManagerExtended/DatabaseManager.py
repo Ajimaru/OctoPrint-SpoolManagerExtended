@@ -11,10 +11,12 @@ import re
 import sqlite3
 import tempfile
 import threading
+from time import monotonic
 
 from peewee import (
     DoesNotExist,
     MySQLDatabase,
+    OperationalError,
     PostgresqlDatabase,
     SchemaManager,
     SqliteDatabase,
@@ -61,6 +63,9 @@ CONNECT_TIMEOUT = 10
 # such limit.
 READ_TIMEOUT = 30
 
+# Seconds a server that did not answer is left alone at most, see _DeadServerMixin.
+LONGEST_PAUSE = 30
+
 # Seconds to wait for a database that is only looked at, e.g. by the connection test.
 LOOK_CONNECT_TIMEOUT = 5
 LOOK_READ_TIMEOUT = 15
@@ -74,7 +79,36 @@ SAVE_OUTCOME_DELETED = "deleted"
 SAVE_OUTCOME_DATABASE_ERROR = "databaseError"
 
 
-class _ReconnectingMySQLDatabase(ReconnectMixin, MySQLDatabase):
+class _DeadServerMixin:
+    # Leaves a server that did not answer alone for three times as long as it kept the
+    # connection waiting. A request needs the database several times, and peewee lets one
+    # thread after the other connect: each of them waited for the whole time limit, which
+    # took minutes for the table, and 90 seconds until a print could start.
+    # A server that refuses at once, such as one that is starting, is asked again at once.
+    _pause = (0, ())
+
+    def _connect(self):
+        # peewee holds its lock here, so the threads after the first one see the pause
+        end, reason = self._pause
+        if monotonic() < end:
+            raise OperationalError(*reason)
+        start = monotonic()
+        try:
+            return super()._connect()
+        except Exception as e:
+            now = monotonic()
+            self._pause = (now + min(3 * (now - start), LONGEST_PAUSE), e.args)
+            raise
+
+    def endPause(self):
+        self._pause = (0, ())
+
+
+class _ExternalPostgresqlDatabase(_DeadServerMixin, PostgresqlDatabase):
+    pass
+
+
+class _ReconnectingMySQLDatabase(_DeadServerMixin, ReconnectMixin, MySQLDatabase):
     # A thread's connection now stays open until that thread closes it, so a pool thread
     # that idles longer than the server's wait_timeout can come back to a connection the
     # server has dropped. ReconnectMixin reopens it on "server has gone away" instead of
@@ -199,7 +233,7 @@ class DatabaseManager:
                 # Connect to a Postgres database. Its driver has no limit of its own: a
                 # server that does not answer held up every request, the end of a print
                 # and the start of OctoPrint for minutes, or for ever.
-                database = PostgresqlDatabase(
+                database = _ExternalPostgresqlDatabase(
                     databaseName,
                     user=user,
                     password=password,
@@ -293,6 +327,10 @@ class DatabaseManager:
         if limitWaiting:
             self._limitWaiting(database)
         database.connect()
+        if isinstance(self._database, _DeadServerMixin) and self.isActiveDatabase(
+            databaseSettings
+        ):
+            self._database.endPause()  # it answers again
         try:
             yield database
         finally:

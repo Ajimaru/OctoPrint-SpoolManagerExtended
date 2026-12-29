@@ -210,6 +210,7 @@ migration can be reversed with its own *Undo* button.
 | No usage booked after a print | no spool was selected for the tool, or the connection reports no usage and the file has no sliced figures |
 | "Needed filament could not be calculated" | the file is not processed yet, not sliced, or the spool lacks diameter, density or total weight |
 | A serial print books far too much or too little | OctoPrint's setting *G90/G91 overrides relative extruder mode* (Settings > Features) does not match the printer's firmware; Marlin 2 and Smoothieware need it on. Upload files on the SD card again after changing it |
+| A connection problem is still shown although the database server is back | a server that did not answer is asked again after 30 seconds at the latest; a successful *Test Connection* in the Storage tab ends the wait |
 | OctoScale shows no reading | wrong address, scale offline, or firmware older than 0.0.6; use *Test connection* in the RFID tab |
 | Writing a tag is refused | the tag looks like a manufacturer tag; allow overwriting in the RFID tab only if you mean it |
 | Temperature offsets have no effect | the Bambu connector does not transfer them; reselect the spool or reconnect after changing the setting |
