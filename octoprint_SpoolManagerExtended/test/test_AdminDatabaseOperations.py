@@ -521,6 +521,19 @@ class TestCopy(_TwoDatabasesTestCase):
             _query(self.externalFile, "SELECT databaseId FROM spo_spoolmodel"), [(47,)]
         )
 
+    def test_newSpoolsGetNumbersAfterTheCopiedOnes(self):
+        # PostgreSQL has to be told; no new spool could be saved after copying
+        _query(self.externalFile, "DELETE FROM spo_spoolmodel")
+        countedAtThatTime = []
+
+        def advance(database):
+            countedAtThatTime.append(SpoolModel.select().bind(database).count())
+
+        with mock.patch.object(self.databaseManager, "_advanceIdSequence", advance):
+            self._copy()
+
+        self.assertEqual(countedAtThatTime, [1])
+
     def test_theSpoolsInTheExternalDatabaseAreNotReplaced(self):
         # Every other OctoPrint using the database would lose them.
         result = self._copy()

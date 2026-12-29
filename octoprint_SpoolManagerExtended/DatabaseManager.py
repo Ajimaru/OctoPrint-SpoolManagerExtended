@@ -1194,6 +1194,26 @@ class DatabaseManager:
             return {row[0] for row in cursor.fetchall()}
         return {column.name for column in database.get_columns(model._meta.table_name)}
 
+    @staticmethod
+    def _advanceIdSequence(database):
+        # PostgreSQL takes the id of a new spool from a sequence, and rows stored with
+        # their own id do not move it: after copying the local spools it began at 1 again,
+        # and no new spool could be saved until it had passed the copied ones.
+        if not isinstance(database, PostgresqlDatabase):
+            return
+        tableName = '"' + SpoolModel._meta.table_name + '"'
+        idColumn = SpoolModel._meta.primary_key.column_name
+        # The condition keeps it off a sequence that is fine, which another OctoPrint may
+        # be using right now.
+        database.execute_sql(
+            "SELECT setval(ids.sequence, ids.highest) FROM ("
+            "SELECT pg_get_serial_sequence(%s, %s)::regclass AS sequence, "
+            '(SELECT MAX("' + idColumn + '") FROM ' + tableName + ") AS highest"
+            ") AS ids "
+            "WHERE ids.highest > COALESCE(pg_sequence_last_value(ids.sequence), 0)",
+            (tableName, idColumn),
+        )
+
     def _storeErrorMessage(self, type, title, message, sendErrorPopUp):
         # store current error message
         self._currentErrorMessageDict = {
@@ -1262,6 +1282,7 @@ class DatabaseManager:
         connected = self.connectoToDatabase(sendErrorPopUp=False)
         if connected:
             self._createDatabase(FORCE_CREATE_TABLES)
+            self._advanceIdSequence(self._database)
             self.closeDatabase()
 
         return self._currentErrorMessageDict
@@ -1277,6 +1298,7 @@ class DatabaseManager:
                 if not any(self._tableExists(database, model) for model in MODELS):
                     self._logger.info("Creating the tables of the selected database")
                     self._createTables(database)
+                self._advanceIdSequence(database)
         except Exception as e:
             self._logger.error("Could not check the tables of the selected database")
             self._logger.exception(e)
@@ -1669,6 +1691,7 @@ class DatabaseManager:
                     with externalDatabase.atomic():
                         for spoolJson in allSpoolDicts:
                             self._insertSpool(externalDatabase, spoolJson)
+                        self._advanceIdSequence(externalDatabase)
                 copySpoolCount = len(allSpoolDicts)
                 loadResult = True
             except Exception as e:

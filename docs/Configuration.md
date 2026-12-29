@@ -143,6 +143,7 @@ original SpoolManager database is found, **Migrate database from SpoolManager** 
 
 ### PostgreSQL
 
+- PostgreSQL 10 or newer.
 - The tables are created in the first schema of the user's `search_path`, usually `public`.
 
 ## MQTT

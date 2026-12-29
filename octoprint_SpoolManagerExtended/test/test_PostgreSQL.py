@@ -76,5 +76,21 @@ class TestTables(_PostgresInUseTestCase):
                 self.assertEqual(parameters, ('"spo_spoolmodel"',))
 
 
+class TestIdSequence(_PostgresInUseTestCase):
+    def test_itIsMovedPastTheStoredSpools(self):
+        with self._answering((120,)) as execute:
+            DatabaseManager._advanceIdSequence(self.postgres)
+
+        sql, parameters = execute.call_args.args
+        self.assertIn("setval(", sql)
+        self.assertEqual(parameters, ('"spo_spoolmodel"', "databaseId"))
+
+    def test_otherDatabasesHaveNone(self):
+        with mock.patch.object(peewee.SqliteDatabase, "execute_sql") as execute:
+            DatabaseManager._advanceIdSequence(peewee.SqliteDatabase(":memory:"))
+
+        execute.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
