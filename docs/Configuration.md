@@ -17,7 +17,7 @@ version. Changing settings needs OctoPrint's settings permission.
 | Warn, if no spool is selected | on | warns at print start when a tool the job uses has no spool |
 | Warn, if filament is not enough for print job | on | warns when a spool has less filament than the job needs; needs diameter, density and total weight on the spool |
 | Lazy load spool selector data | off | loads the spool list on the first *Select spool* dialog instead of on page load |
-| Lazy load spool table | off | loads the table on the first visit of the SpoolManager tab or when a spool dialog opens |
+| Lazy load spool table | off | loads the table on the first visit of the Spools tab or when a spool dialog opens |
 | Safety buffer | 0 mm | added to the job's need in the remaining check, such as the PTFE tube length |
 | Show the TD field in the spool dialog | off | TD (transmission distance) for HueForge and OrcaSlicer color planning; the value is stored either way |
 

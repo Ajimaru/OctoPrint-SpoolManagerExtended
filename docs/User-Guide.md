@@ -44,10 +44,10 @@ inactive spools are hidden by default. Clicking a spool loads it into the tool.
 
 ## Spool table
 
-![Spool table on the SpoolManager tab](../assets/img/spool-table.png)
+![Spool table on the Spools tab](../assets/img/spool-table.png)
 
-The **SpoolManager** tab lists all spools: name and vendor, color and material, last and
-first use, remaining and used weight (with the share used) and the note.
+The **Spools** tab lists all spools: name and vendor, color and material, last and first
+use, remaining and used weight (with the share used) and the note.
 
 - **Sort by** name, ID, last or first use, remaining or material.
 - **Show** hides empty or inactive spools, or shows only templates or no templates; the

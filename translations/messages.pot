@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OctoPrint-SpoolManagerExtended 2.0.0a4.dev396\n"
 "Report-Msgid-Bugs-To: i18n@octoprint.org\n"
-"POT-Creation-Date: 2026-12-28 12:46+0100\n"
+"POT-Creation-Date: 2026-12-29 08:51+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3490,8 +3490,8 @@ msgstr ""
 
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:201
 msgid ""
-"Lazy load spool table (table is fetched on first SpoolManager tab open "
-"instead of on page load)."
+"Lazy load spool table (table is fetched on first Spools tab open instead "
+"of on page load)."
 msgstr ""
 
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:203
