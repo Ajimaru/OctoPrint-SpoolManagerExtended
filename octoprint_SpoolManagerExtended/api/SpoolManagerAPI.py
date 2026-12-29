@@ -4,6 +4,7 @@ RFID/NFC tags, QR codes and the legacy migration.
 
 import base64
 import json
+import math
 import os
 import re
 import shutil
@@ -532,6 +533,10 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             if StringUtils.isNotEmpty(value):
                 try:
                     value = float(value)
+                    # NaN and Infinity are no JSON: with one of them stored, the browser
+                    # could not read the list of the spools any more
+                    if not math.isfinite(value):
+                        raise ValueError("not a finite number")
                 except Exception as e:
                     errorMessage = str(e)
                     self._logger.error(
