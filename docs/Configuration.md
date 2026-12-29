@@ -141,6 +141,10 @@ scheme upgrade and before an import the local database file is copied in its fol
 by scheme version, date and time, like `spoolmanager-backup-V14-20200812-0924.db`. While an
 original SpoolManager database is found, **Migrate database from SpoolManager** appears here.
 
+### PostgreSQL
+
+- The tables are created in the first schema of the user's `search_path`, usually `public`.
+
 ## MQTT
 
 ![MQTT tab of the plugin settings](../assets/img/settings-mqtt.png)

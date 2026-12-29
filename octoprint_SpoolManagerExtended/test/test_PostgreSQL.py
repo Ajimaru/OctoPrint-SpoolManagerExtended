@@ -1,10 +1,12 @@
 """Tests for what PostgreSQL needs done differently, without a server.
 
-The models are bound to the database in use, and peewee builds some statements the way of
-that one, whichever database they are then sent to.
+Checked are the statements that would be sent, and work on another database while
+PostgreSQL is in use. The models are bound to the database in use, and peewee builds some
+statements the way of that one, whichever database they are then sent to.
 """
 
 import unittest
+from unittest import mock
 
 import peewee
 
@@ -25,6 +27,13 @@ class _PostgresInUseTestCase(unittest.TestCase):
             self.addCleanup(model.bind, model._meta.database)
         self.postgres = peewee.PostgresqlDatabase("unused")
         self.postgres.bind(MODELS)
+
+    def _answering(self, row, columns=("answer",)):
+        # stands in for the server: every statement gets this row
+        cursor = mock.Mock()
+        cursor.description = [(column,) for column in columns]
+        cursor.fetchone.return_value = row
+        return mock.patch.object(self.postgres, "execute_sql", return_value=cursor)
 
 
 class TestOtherDatabaseWhilePostgresIsInUse(_PostgresInUseTestCase):
@@ -53,6 +62,18 @@ class TestOtherDatabaseWhilePostgresIsInUse(_PostgresInUseTestCase):
         DatabaseManager._insertSpool(self.other, {"displayName": "b"})
 
         self.assertEqual(self._spools(), [(7, "a"), (8, "b")])
+
+
+class TestTables(_PostgresInUseTestCase):
+    def test_aTableIsLookedForInEverySchemaOfTheSearchPath(self):
+        for answer, exists in ((16400, True), (None, False)):
+            with self.subTest(answer), self._answering((answer,)) as execute:
+                self.assertIs(
+                    DatabaseManager._tableExists(self.postgres, SpoolModel), exists
+                )
+                sql, parameters = execute.call_args.args
+                self.assertIn("to_regclass(", sql)
+                self.assertEqual(parameters, ('"spo_spoolmodel"',))
 
 
 if __name__ == "__main__":

@@ -1168,11 +1168,30 @@ class DatabaseManager:
 
     @staticmethod
     def _tableExists(database, model):
-        # Whether a query on the model finds a table.
+        # Whether a query on the model finds a table. PostgreSQL searches all schemas of
+        # the search path, peewee's table_exists() only one of them ("public", from 4.5
+        # on the first): tables in another one were taken for missing, and copying the
+        # local spools replaced them.
+        if isinstance(database, PostgresqlDatabase):
+            return DatabaseManager._postgresTable(database, model) is not None
         return database.table_exists(model)
 
     @staticmethod
+    def _postgresTable(database, model):
+        # The id of the table a query on the model finds, None if there is none.
+        return database.execute_sql(
+            "SELECT to_regclass(%s)::oid", ('"' + model._meta.table_name + '"',)
+        ).fetchone()[0]
+
+    @staticmethod
     def _columnNames(database, model):
+        if isinstance(database, PostgresqlDatabase):
+            cursor = database.execute_sql(
+                "SELECT attname FROM pg_attribute "
+                "WHERE attrelid = %s AND attnum > 0 AND NOT attisdropped",
+                (DatabaseManager._postgresTable(database, model),),
+            )
+            return {row[0] for row in cursor.fetchall()}
         return {column.name for column in database.get_columns(model._meta.table_name)}
 
     def _storeErrorMessage(self, type, title, message, sendErrorPopUp):
@@ -1255,7 +1274,7 @@ class DatabaseManager:
         # settings are saved, whether or not the database can be reached right now.
         try:
             with self._separateDatabase(databaseSettings, limitWaiting=True) as database:
-                if not any(database.table_exists(model) for model in MODELS):
+                if not any(self._tableExists(database, model) for model in MODELS):
                     self._logger.info("Creating the tables of the selected database")
                     self._createTables(database)
         except Exception as e:
@@ -1574,7 +1593,7 @@ class DatabaseManager:
     @staticmethod
     def _countSpools(database):
         # Spools and templates; none in a database without the plugin's tables.
-        if not database.table_exists(SpoolModel):
+        if not DatabaseManager._tableExists(database, SpoolModel):
             return 0
         return SpoolModel.select().bind(database).count()
 
@@ -2733,7 +2752,7 @@ class DatabaseManager:
         ):
             return "-", "-"
         with self._separateDatabase(databaseSettings, limitWaiting=True) as database:
-            if not database.table_exists(PluginMetaDataModel):
+            if not self._tableExists(database, PluginMetaDataModel):
                 return "-", "-"
             schemeVersion = self._readSchemeVersion(database)
             spoolItemCount = SpoolModel.select().bind(database).count()
