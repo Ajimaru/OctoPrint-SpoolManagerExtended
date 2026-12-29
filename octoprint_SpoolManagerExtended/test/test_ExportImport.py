@@ -174,6 +174,7 @@ class TestImportBackup(_RoutesTestCase):
         self.assertRegex(
             csvBackup, f"^SpoolManagerExtended-backup-before-import-{STAMP}\\.csv$"
         )
+        self.assertTrue(self.databaseManager._database.is_closed())
 
     def test_half_a_backup_does_not_pass_for_one(self):
         def fails(_source, target):

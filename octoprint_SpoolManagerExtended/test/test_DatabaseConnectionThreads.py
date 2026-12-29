@@ -28,8 +28,10 @@ import threading
 import unittest
 from unittest import mock
 
+import flask
 import peewee
 
+from octoprint_SpoolManagerExtended.api.SpoolManagerAPI import SpoolManagerAPI
 from octoprint_SpoolManagerExtended.DatabaseManager import (
     SAVE_OUTCOME_DATABASE_ERROR,
     SAVE_OUTCOME_DELETED,
@@ -457,6 +459,41 @@ class TestFailingQuery(_DatabaseManagerTestCase):
                 )
             ],
         )
+
+
+class TestAfterTheListWasRead(_DatabaseManagerTestCase):
+    # The query of the list runs when it is read, after the database was closed, and
+    # peewee connects again for that. Every thread of the web server kept such a
+    # connection open: 25 per OctoPrint, and a PostgreSQL server allows 100.
+    QUERY = {
+        "selectedPageSize": "all",
+        "sortColumn": "displayName",
+        "sortOrder": "asc",
+        "filterName": "",
+    }
+
+    def _call(self, route, **parameters):
+        plugin = object.__new__(SpoolManagerAPI)
+        plugin._databaseManager = self.databaseManager
+        plugin._logger = logging.getLogger("test.connectionThreads")
+        plugin._settings = mock.Mock()
+        plugin._settings.global_get.return_value = "Workshop"
+        with flask.Flask(__name__).test_request_context(
+            query_string=dict(self.QUERY, **parameters)
+        ):
+            response = getattr(SpoolManagerAPI, route).__wrapped__(plugin)
+            return response.get_data(as_text=True)
+
+    def test_noConnectionStaysOpen(self):
+        self._createSpool("Listed")
+
+        for route, parameters, expected in (
+            ("loadAllSpoolsByQuery", {}, '"Listed"'),
+            ("exportInventoryReport", {"format": "csv"}, '"PLA"'),
+        ):
+            with self.subTest(route):
+                self.assertIn(expected, self._call(route, **parameters))
+                self.assertTrue(SpoolModel._meta.database.is_closed())
 
 
 class TestDeleteSpool(_DatabaseManagerTestCase):

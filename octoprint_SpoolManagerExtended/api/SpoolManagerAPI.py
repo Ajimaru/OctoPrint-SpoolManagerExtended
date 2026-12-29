@@ -4096,7 +4096,12 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             # warn here and let the import proceed - no scary full traceback for an
             # expected best-effort miss.
             try:
-                allSpoolModels = list(self._databaseManager.loadAllSpoolsByQuery(None))
+                try:
+                    allSpoolModels = list(
+                        self._databaseManager.loadAllSpoolsByQuery(None)
+                    )
+                finally:
+                    self._databaseManager.closeDatabase()  # see loadAllSpoolsByQuery()
                 csvFileName = FileNames.unusedFileName(
                     baseFolder, FileNames.exportFileName("backup-before-import", "csv")
                 )
@@ -4698,7 +4703,10 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         # loadAllSpoolsByQuery returns a lazy peewee query; materialize it now, while the
         # request/DB context is still valid, so the formatters get a plain list.
-        allSpoolModels = list(self._databaseManager.loadAllSpoolsByQuery(tableQuery))
+        try:
+            allSpoolModels = list(self._databaseManager.loadAllSpoolsByQuery(tableQuery))
+        finally:
+            self._databaseManager.closeDatabase()  # see loadAllSpoolsByQuery()
 
         databaseSettings = self._databaseManager.getDatabaseSettings()
         instanceName = self._settings.global_get(["appearance", "name"])
@@ -4801,6 +4809,11 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                     "schemeUpgradeNeeded": schemeUpgradeNeeded,
                 }
             )
+        finally:
+            # The query of the spools runs when it is read, after the database was closed.
+            # peewee connects again for that, and every thread of the web server kept
+            # such a connection open.
+            self._databaseManager.closeDatabase()
 
     ###############################################################   LOAD SELECTED SPOOLS
     # Attribution @mdziekon, PR #8: selected spools are fetched separately from the spools
