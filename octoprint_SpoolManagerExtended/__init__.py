@@ -3231,7 +3231,9 @@ class SpoolmanagerPlugin(
         # consumers of spool_selected/spool_deselected learn the current state
         # after a restart without loadSelectedSpools() itself firing on every read.
         for toolIndex, spoolModel in enumerate(self.loadSelectedSpools()):
-            self._announceSpoolSelectionChange(toolIndex, spoolModel)
+            # nothing about a spool that cannot be read: it is still selected
+            if spoolModel is not None or self._lastKnownSpoolOfTool(toolIndex) is None:
+                self._announceSpoolSelectionChange(toolIndex, spoolModel)
 
         self._pendingUsage.start()
 

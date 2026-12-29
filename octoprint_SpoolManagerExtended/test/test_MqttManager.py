@@ -75,6 +75,7 @@ class FakeSpool:
         self.material = "PLA"
         self.colorName = "Red"
         self.remainingWeight = 812.345
+        self.created = "2026-01-01 10:00:00"
 
 
 class FakePlugin:
@@ -85,9 +86,14 @@ class FakePlugin:
         self._printer_profile_manager = FakeProfiles(tools)
         self._plugin_manager = FakeManager(mqtt)
         self.spools = []
+        # what is known of selected spools that cannot be read now, by tool
+        self.lastKnownSpools = {}
 
     def loadSelectedSpools(self):
         return list(self.spools)
+
+    def _lastKnownSpoolOfTool(self, toolIndex):
+        return self.lastKnownSpools.get(toolIndex)
 
 
 @pytest.fixture
@@ -295,6 +301,21 @@ def test_a_home_assistant_restart_republishes_the_states(mqtt, clock):
     manager.tick()
 
     assert len(states(mqtt, BASE + "/tool0")) == sent + 1
+
+
+def test_an_outage_of_the_database_empties_no_tool(mqtt, clock):
+    plugin, manager = make(mqtt, clock, tools=3)
+    plugin.spools = [None, None, None]
+    neverRead = FakeSpool(8, None)
+    neverRead.created = None
+    plugin.lastKnownSpools = {0: FakeSpool(7, "Galaxy black"), 1: neverRead}
+
+    settle(manager, clock)
+
+    assert states(mqtt, BASE + "/tool0")[-1]["spoolName"] == "Galaxy black"
+    # the broker still has what was published before the restart
+    assert states(mqtt, BASE + "/tool1") == []
+    assert states(mqtt, BASE + "/tool2")[-1]["databaseId"] is None
 
 
 def test_a_new_instance_name_moves_the_topics(mqtt, clock):

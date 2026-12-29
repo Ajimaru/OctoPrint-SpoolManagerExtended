@@ -2,7 +2,7 @@
 
 "Not in the database" and "the database does not answer" looked the same: selecting a
 spool again during an outage took it out of its tool, and the filament of the running
-print had no spool to go to.
+print had no spool to go to. A start during an outage reported every tool as empty.
 """
 
 import contextlib
@@ -18,6 +18,7 @@ import flask
 import peewee
 from werkzeug.exceptions import ServiceUnavailable
 
+from octoprint_SpoolManagerExtended import SpoolmanagerPlugin
 from octoprint_SpoolManagerExtended.api import Transformer
 from octoprint_SpoolManagerExtended.api.SpoolManagerAPI import SpoolManagerAPI
 from octoprint_SpoolManagerExtended.common.SettingsKeys import SettingsKeys
@@ -188,6 +189,40 @@ class TestSelection(_DatabaseTestCase):
     @staticmethod
     def _messagesOf(api, logged):
         return [r.getMessage() for r in logged.records if r.name == api._logger.name]
+
+
+class TestStart(_DatabaseTestCase):
+    def _start(self, *selectedSpools):
+        # Starts the plugin; returns the events it fires as (name, tool).
+        plugin = SpoolmanagerPlugin.__new__(SpoolmanagerPlugin)
+        plugin._logger = logging.getLogger("test.unreadableSpools")
+        plugin._identifier = "SpoolManagerExtended"
+        plugin._databaseManager = self.manager
+        plugin._settings = _Settings(list(selectedSpools))
+        plugin._lastAnnouncedSpoolIds = {}
+        plugin._event_bus = mock.Mock()
+        plugin._mqttManager = mock.Mock()
+        plugin._pendingUsage = mock.Mock()
+        plugin._u1RfidManager = mock.Mock()
+        plugin._checkForMissingPluginInfos = mock.Mock()
+        plugin._scheduleOctoScaleFirmwareProbe = mock.Mock()
+        plugin.on_after_startup()
+        prefix = "plugin_spoolmanagerextended_spool_"
+        return [
+            (call.args[0].removeprefix(prefix), call.kwargs["payload"]["toolId"])
+            for call in plugin._event_bus.fire.call_args_list
+        ]
+
+    def test_theStateOfEveryToolIsReported(self):
+        self.assertEqual(
+            self._start(self.databaseId, None), [("selected", 0), ("deselected", 1)]
+        )
+
+    def test_aSpoolThatCannotBeReadIsNotReportedAsDeselected(self):
+        with self._outage():
+            events = self._start(self.databaseId, None)
+
+        self.assertEqual(events, [("deselected", 1)])
 
 
 if __name__ == "__main__":

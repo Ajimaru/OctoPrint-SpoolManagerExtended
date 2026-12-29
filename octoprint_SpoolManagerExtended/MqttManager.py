@@ -336,6 +336,12 @@ class MqttManager:
             spoolModel = (
                 selectedSpools[toolIndex] if toolIndex < len(selectedSpools) else None
             )
+            if spoolModel is None:
+                # None as well while the database cannot be reached. A spool that was not
+                # read since the start keeps the state the broker has of it.
+                spoolModel = self._plugin._lastKnownSpoolOfTool(toolIndex)
+                if spoolModel is not None and spoolModel.created is None:
+                    continue
             eventPayload = None
             if spoolModel is not None:
                 eventPayload = {

@@ -38,7 +38,7 @@ With **Announce as a Home Assistant device** on, each OctoPrint instance becomes
 *SpoolManager (instance)* with spool, material, color and remaining weight per tool.
 
 The entities of a tool are available while OctoPrint runs and the tool has a spool selected.
-They are announced again when Home Assistant or the broker restarts, and the entities of
-tools the printer no longer has are removed. After a crash or a power cut they stay available
-until OctoPrint is back. Home Assistant must use the same broker as OctoPrint-MQTT, directly
-or through a bridge.
+They keep their last state while the plugin's database cannot be reached. They are announced
+again when Home Assistant or the broker restarts, and the entities of tools the printer no
+longer has are removed. After a crash or a power cut they stay available until OctoPrint is
+back. Home Assistant must use the same broker as OctoPrint-MQTT, directly or through a bridge.
