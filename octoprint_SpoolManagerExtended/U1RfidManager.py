@@ -9,7 +9,7 @@ from octoprint_SpoolManagerExtended.common.SettingsKeys import SettingsKeys
 
 try:
     import websocket  # provided by websocket-client
-except ImportError:  # pragma: no cover - dependency is declared in setup.py
+except ImportError:  # pragma: no cover - declared in pyproject.toml
     websocket = None
 
 

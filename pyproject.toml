@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "OctoPrint-SpoolManagerExtended"
+version = "2.0.0b2.dev404"
+description = "Plugin to manage Spools"
+authors = [
+    {name = "Ajimaru", email = "ajimaru_gdr@pm.me"}
+]
+readme = {file = "README.md", content-type = "text/markdown"}
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE.txt"]
+
+requires-python = ">=3.10,<3.16"
+
+# Any additional requirements besides OctoPrint should be listed here.
+# OctoPrint itself is left out on purpose: pip would upgrade a 1.x core to 2.x instead of
+# refusing the install. __plugin_check__ declines to load the plugin on 1.x.
+dependencies = [
+    "pillow",
+    "qrcode",
+    "reportlab",  # inventory report PDF export (issue #209)
+    "openpyxl",  # inventory report XLSX export (issue #209)
+    "peewee>=3.14,<5",
+    "psycopg2-binary",  # postgres - driver
+    "pymysql",  # mysql - driver
+    "cryptography",  # connecting to MySQL; HKDF key derivation for vendor RFID tags
+    # talking to an OctoScale device (scale + NFC writer); ships with OctoPrint
+    "requests",
+    "websocket-client",  # Moonraker JSON-RPC socket of the Snapmaker U1 (RFID reader)
+]
+
+[project.entry-points."octoprint.plugin"]
+SpoolManagerExtended = "octoprint_SpoolManagerExtended"
+
+[project.urls]
+Homepage = "https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended"
+
+[tool.setuptools]
+# Package data comes from MANIFEST.in, common/tagdata included.
+include-package-data = true
+
+[tool.setuptools.packages.find]
+include = [
+    "octoprint_SpoolManagerExtended",
+    "octoprint_SpoolManagerExtended.*",
+]
+# The tests live inside the package folder but are not shipped.
+exclude = ["octoprint_SpoolManagerExtended.test*"]

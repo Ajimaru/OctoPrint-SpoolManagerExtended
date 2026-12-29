@@ -145,7 +145,7 @@ $(function () {
      *     filesViewModel and printerProfilesViewModel.
      */
     function SpoolManagerExtendedViewModel(parameters) {
-        var PLUGIN_ID = "SpoolManagerExtended"; // from setup.py plugin_identifier
+        var PLUGIN_ID = "SpoolManagerExtended"; // the entry point name in pyproject.toml
 
         var self = this;
 

@@ -15,7 +15,7 @@ permissions:
 
 env:
   # setup.py imports octoprint_setuptools, so those builds need OctoPrint installed.
-  BUILD_ARGS: "--no-isolation"
+  BUILD_ARGS: ""
   # Extra copy of the plugin zip under an old name that installed versions still
   # download on update; empty once they all use the tag's source archive.
   LEGACY_ZIP: "main.zip"
