@@ -1149,10 +1149,22 @@ class DatabaseManager:
         PluginMetaDataModel.delete().where(
             PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
         ).bind(database).execute()
-        PluginMetaDataModel.insert(
-            key=PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION,
-            value=CURRENT_DATABASE_SCHEME_VERSION,
-        ).bind(database).execute()
+        DatabaseManager._insertRow(
+            database,
+            PluginMetaDataModel,
+            {
+                "key": PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION,
+                "value": CURRENT_DATABASE_SCHEME_VERSION,
+            },
+        )
+
+    @staticmethod
+    def _insertRow(database, model, fieldData):
+        # insert() asks for the new id the way of the database the model is bound to. With
+        # PostgreSQL in use that is a RETURNING clause, which MySQL rejects and SQLite
+        # answers in a way peewee does not expect there; returning() without columns
+        # takes it out again.
+        model.insert(**fieldData).returning().bind(database).execute()
 
     @staticmethod
     def _tableExists(database, model):
@@ -1568,7 +1580,7 @@ class DatabaseManager:
 
     @staticmethod
     def _insertSpool(database, fieldData):
-        SpoolModel.insert(**fieldData).bind(database).execute()
+        DatabaseManager._insertRow(database, SpoolModel, fieldData)
 
     def insertSpools(self, spoolModels, databaseSettings, onProgress=None, replace=False):
         """Insert spools under new ids into the given database.
@@ -1637,7 +1649,7 @@ class DatabaseManager:
                     self._createDatabaseTables(externalDatabase)
                     with externalDatabase.atomic():
                         for spoolJson in allSpoolDicts:
-                            SpoolModel.insert(spoolJson).bind(externalDatabase).execute()
+                            self._insertSpool(externalDatabase, spoolJson)
                 copySpoolCount = len(allSpoolDicts)
                 loadResult = True
             except Exception as e:
