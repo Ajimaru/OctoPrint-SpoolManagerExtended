@@ -28,7 +28,7 @@ import unittest
 from unittest import mock
 
 import flask
-from peewee import SqliteDatabase
+from peewee import OperationalError, SqliteDatabase
 
 from octoprint_SpoolManagerExtended import SpoolmanagerPlugin
 from octoprint_SpoolManagerExtended.api.SpoolManagerAPI import SpoolManagerAPI
@@ -644,6 +644,18 @@ class TestSavingAnotherDatabase(_TwoDatabasesTestCase):
         self._save()
 
         self.assertTrue(self.databaseManager.getDatabaseSettings().useExternal)
+
+    def test_theNextSaveCreatesTablesThatCouldNotBeCreated(self):
+        # such as after the user got the right to do so on the server
+        os.remove(self.externalFile)
+        denied = OperationalError("permission denied")
+        with mock.patch.object(DatabaseManager, "_createTables", side_effect=denied):
+            self._save()
+
+        self._save()
+        self._addSpool("new-1")
+
+        self.assertEqual(_displayNames(self.externalFile), ["new-1"])
 
     def test_theDatabaseInUseIsNotLookedAt(self):
         # Saving anything else in the settings must not wait for the database server.

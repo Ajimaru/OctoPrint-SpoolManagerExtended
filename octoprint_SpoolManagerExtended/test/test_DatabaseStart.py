@@ -3,6 +3,9 @@
 The start used to take a missing scheme version for a new database: peewee says "... does
 not exist" about the missing row, and that was the text of PostgreSQL about a missing
 table. The tables were dropped and created anew, with every spool in them.
+
+An error during the start disabled the whole plugin, and with it the settings that could
+have named another database.
 """
 
 import logging
@@ -10,6 +13,9 @@ import shutil
 import sqlite3
 import tempfile
 import unittest
+from unittest import mock
+
+import peewee
 
 from octoprint_SpoolManagerExtended.DatabaseManager import (
     CURRENT_DATABASE_SCHEME_VERSION,
@@ -32,7 +38,8 @@ class _StartTestCase(unittest.TestCase):
         settings.baseFolder = self.baseFolder
         manager = DatabaseManager(logging.getLogger(LOGGER_NAME), False)
         self.addCleanup(manager.closeDatabase)
-        manager.initDatabase(settings, lambda *args: None)
+        self.clientMessages = []
+        manager.initDatabase(settings, lambda *args: self.clientMessages.append(args))
         return manager
 
     def _query(self, sql):
@@ -90,6 +97,36 @@ class TestUnreadableSchemeVersion(_StartTestCase):
         self.assertEqual(self._spools(), ["Kept"])
         self.assertEqual(self._metaData(), [])
         self.assertIn("lacks the columns dryingTemperature", logged.output[0])
+
+
+class TestTablesThatCannotBeCreated(_StartTestCase):
+    def test_theStartGoesOn(self):
+        # such as a user without the right to do so, the default from PostgreSQL 15 on
+        denied = peewee.ProgrammingError("permission denied for schema public")
+
+        with mock.patch.object(DatabaseManager, "_createTables", side_effect=denied):
+            with self.assertLogs(LOGGER_NAME, "ERROR"):
+                manager = self._start()
+
+        self.assertFalse(manager.isActiveDatabaseReady(manager.getDatabaseSettings()))
+        self.assertFalse(manager.isConnected())
+
+    def test_anotherOctoPrintWasFaster(self):
+        # Both found an empty database; the server lets only one of them create a table.
+        createTables = DatabaseManager._createTables
+
+        def createdByTheOther(database):
+            createTables(database)
+            raise peewee.IntegrityError("duplicate key value violates pg_type_typname")
+
+        faster = staticmethod(createdByTheOther)
+        with mock.patch.object(DatabaseManager, "_createTables", faster):
+            with self.assertNoLogs(LOGGER_NAME, "ERROR"):
+                manager = self._start()
+
+        self.assertTrue(manager.isActiveDatabaseReady(manager.getDatabaseSettings()))
+        self.assertIsNotNone(manager.saveSpool(SpoolModel(displayName="First")))
+        self.assertEqual(self.clientMessages, [])
 
 
 if __name__ == "__main__":

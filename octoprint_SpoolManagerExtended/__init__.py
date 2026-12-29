@@ -3444,7 +3444,7 @@ class SpoolmanagerPlugin(
     def _applyDatabaseSettings(self):
         # In case we are switching between internal and external storage
         databaseSettings = self._buildDatabaseSettingsFromPluginSettings()
-        if not self._databaseManager.isActiveDatabase(databaseSettings):
+        if not self._databaseManager.isActiveDatabaseReady(databaseSettings):
             self._databaseManager.createMissingTables(databaseSettings)
         self._databaseManager.assignNewDatabaseSettings(databaseSettings)
 

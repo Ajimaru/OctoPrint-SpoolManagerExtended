@@ -125,6 +125,9 @@ class DatabaseManager:
         # True when an external database still has an old scheme (auto-upgrade only runs
         # for local SQLite)
         self._schemeUpgradeNeeded = False
+        # Whether the tables of the database in use are known to exist: not after a start
+        # or a change of the settings that could not reach it or not create them.
+        self._tablesExist = False
 
     # Whether the calling thread holds a connection it opened through connectoToDatabase()
     # - see _threadState in __init__. Tests set it directly to hand the manager a
@@ -330,7 +333,14 @@ class DatabaseManager:
         # about a missing version row. The spools next to that one were deleted here.
         if not self._tableExists(self._database, SpoolModel):
             self._logger.info("Database has no tables yet, creating them")
-            self._createTables(self._database)
+            try:
+                self._createTables(self._database)
+            except Exception:
+                if not self._tableExists(self._database, SpoolModel):
+                    raise
+                self._logger.info(
+                    "Another OctoPrint has created the tables at the same moment"
+                )
 
         schemeVersionFromDatabase = self._readOrRestoreSchemeVersion()
 
@@ -1279,11 +1289,20 @@ class DatabaseManager:
                 logger.removeHandler(handler)
         logger.addHandler(WrappedLoggingHandler(self._sqlLogger))
 
+        self._tablesExist = False
         connected = self.connectoToDatabase(sendErrorPopUp=False)
         if connected:
-            self._createDatabase(FORCE_CREATE_TABLES)
-            self._advanceIdSequence(self._database)
-            self.closeDatabase()
+            try:
+                self._createDatabase(FORCE_CREATE_TABLES)
+                self._tablesExist = True
+                self._advanceIdSequence(self._database)
+            except Exception:
+                # E.g. a user without the right to create tables. This is the start of
+                # the plugin: OctoPrint disables one that fails there, and with it the
+                # settings that could name another database.
+                self._logger.exception("Could not prepare the database")
+            finally:
+                self.closeDatabase()
 
         return self._currentErrorMessageDict
 
@@ -1293,11 +1312,13 @@ class DatabaseManager:
         # could be stored in it until the next start. Never drops or changes a table that
         # is there, another OctoPrint may be using it. An error is only logged: the
         # settings are saved, whether or not the database can be reached right now.
+        self._tablesExist = False
         try:
             with self._separateDatabase(databaseSettings, limitWaiting=True) as database:
                 if not any(self._tableExists(database, model) for model in MODELS):
                     self._logger.info("Creating the tables of the selected database")
                     self._createTables(database)
+                self._tablesExist = True
                 self._advanceIdSequence(database)
         except Exception as e:
             self._logger.error("Could not check the tables of the selected database")
@@ -1334,6 +1355,10 @@ class DatabaseManager:
         return self._connectionSignature(databaseSettings) == self._connectionSignature(
             self._databaseSettings
         )
+
+    def isActiveDatabaseReady(self, databaseSettings):
+        """Return whether the settings point to the database in use, and it has tables."""
+        return self._tablesExist and self.isActiveDatabase(databaseSettings)
 
     def testDatabaseConnection(self, databaseSettings=None):
         """Try to connect with the given settings and return any error."""
