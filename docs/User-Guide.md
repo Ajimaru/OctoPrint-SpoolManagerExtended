@@ -192,7 +192,7 @@ happen before anything is written:
 - **Spools**: *Storage* → *Migrate database from SpoolManager*. Previews the spools in the
   old database, then lets you pick which files to copy.
 - **Settings**: *General* → *Migrate settings*. Compares every setting side by side and
-  preselects the ones that differ.
+  preselects the ones that differ, also an external database the old plugin used.
 
 Files are **copied**, never moved, so the old installation stays usable as a fallback. Each
 migration can be reversed with its own *Undo* button.

@@ -832,6 +832,7 @@ class SpoolmanagerPlugin(
                 self._settings.set([key], selectedValues[key])
             self._settings.save()
             self._writeUndoRecord("settings", [], previousSettings)
+            self._applyDatabaseSettings()
         except Exception:
             self._logger.exception("Applying legacy settings failed")
             return {
@@ -906,6 +907,7 @@ class SpoolmanagerPlugin(
                 restoredSettings += 1
             if previousSettings:
                 self._settings.save()
+                self._applyDatabaseSettings()
         except Exception:
             self._logger.exception("Restoring the previous settings failed")
             return {
