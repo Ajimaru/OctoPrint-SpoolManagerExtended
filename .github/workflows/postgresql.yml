@@ -1,0 +1,53 @@
+name: PostgreSQL
+
+# The tests that need a real PostgreSQL server. In a file of its own, because ci.yml is
+# shared by all plugin repos.
+on:
+  pull_request:
+  push:
+    branches: [testing, main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: PostgreSQL ${{ matrix.postgres }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest version the documentation names, and the current one.
+        postgres: ["10", "18"]
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install OctoPrint and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+
+      - name: Run tests
+        env:
+          SPOOLMANAGER_TEST_POSTGRES: postgresql://postgres:postgres@localhost:5432/postgres
+        run: python -m pytest -q octoprint_SpoolManagerExtended/test/test_PostgreSQLServer.py

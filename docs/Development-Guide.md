@@ -18,6 +18,15 @@ node --test tests/js/*.test.js   # JavaScript unit tests
 pre-commit run --all-files
 ```
 
+The tests in `test_PostgreSQLServer.py` need a PostgreSQL server and are skipped without
+one. The *PostgreSQL* workflow runs them for every pull request. To run them yourself:
+
+```bash
+docker run --rm -d -p 5432:5432 -e POSTGRES_PASSWORD=postgres postgres:18-alpine
+export SPOOLMANAGER_TEST_POSTGRES=postgresql://postgres:postgres@localhost:5432/postgres
+pytest -q octoprint_SpoolManagerExtended/test/test_PostgreSQLServer.py
+```
+
 `pre-commit run --all-files` reports `don't commit to branch` as **Failed** while `main`,
 `master`, `dev` or `testing` is checked out: the `no-commit-to-branch` hook blocks direct
 commits to those branches on purpose. Work on a feature branch, or skip that hook for a
