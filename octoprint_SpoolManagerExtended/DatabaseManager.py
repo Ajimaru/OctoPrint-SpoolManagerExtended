@@ -78,6 +78,10 @@ class _ReconnectingMySQLDatabase(ReconnectMixin, MySQLDatabase):
     pass
 
 
+def _lowerCase(value):
+    return value.lower() if isinstance(value, str) else value
+
+
 class DatabaseManager:
     """Open the spool database, upgrade its schema and run all spool queries."""
 
@@ -178,6 +182,8 @@ class DatabaseManager:
         if not databaseSettings.useExternal:
             # local database`
             database = SqliteDatabase(databaseSettings.fileLocation)
+            # The one of SQLite leaves umlauts as they are: "öl" did not find "Öl-Grün".
+            database.register_function(_lowerCase, "LOWER", 1)
         else:
             databaseType = databaseSettings.type
             databaseName = databaseSettings.name
