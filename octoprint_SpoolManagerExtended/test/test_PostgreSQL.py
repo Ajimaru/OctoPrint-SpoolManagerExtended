@@ -124,6 +124,13 @@ class TestStatements(_PostgresInUseTestCase):
 
         self.assertEqual(self._orderOf(query), '"t1"."databaseId"')
 
+    def test_aSpoolIsLockedWhileItIsSaved(self):
+        # Otherwise a change another OctoPrint stores at the same moment is lost.
+        with self._answering(None) as execute:
+            self.assertIsNone(self.manager._loadSpoolForUpdate(5))
+
+        self.assertTrue(execute.call_args.args[0].endswith(" FOR UPDATE"))
+
 
 if __name__ == "__main__":
     unittest.main()

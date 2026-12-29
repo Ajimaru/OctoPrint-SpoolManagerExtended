@@ -3281,9 +3281,7 @@ class DatabaseManager:
                         versionFromUI = None
                         # we need to update and we need to make sure nobody else modify
                         # the data
-                        currentSpoolModel = self.loadSpool(
-                            databaseId, withReusedConnection
-                        )
+                        currentSpoolModel = self._loadSpoolForUpdate(databaseId)
                         if currentSpoolModel is None:
                             self._threadState.lastSaveOutcome = SAVE_OUTCOME_DELETED
                             if not suppressConflictMessage:
@@ -3375,6 +3373,16 @@ class DatabaseManager:
         return self._handleReusableConnection(
             databaseCallMethode, withReusedConnection, "saveSpool"
         )
+
+    def _loadSpoolForUpdate(self, databaseId):
+        # The stored spool or None, locked until the end of the transaction. Without the
+        # lock two OctoPrints saving the same spool both read the version before the
+        # other's save: one of the changes was lost in PostgreSQL, and MariaDB answered
+        # with a database error. SQLite has no such lock and lets one writer in at a time.
+        query = SpoolModel.select().where(SpoolModel.databaseId == databaseId)
+        if self._database.for_update:
+            query = query.for_update()
+        return query.first()
 
     def getLastSaveOutcome(self):
         """Return the outcome of this thread's last ``saveSpool`` call."""
