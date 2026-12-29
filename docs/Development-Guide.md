@@ -123,6 +123,9 @@ flowchart LR
   the start of a print (`_countFromFirstLine()`), or a relative mode (`M83`), a tool (`T1`) or
   a purge line at the top of the file would be lost. If the print before is not booked yet,
   its count stays. Without that command, as on other connectors, the event starts the count.
+- **Lines sent again:** when a serial printer asks for a line again, OctoPrint calls the G-code
+  sent hook for it once more. Such a line is told by its `tags` only: they are `None`, while
+  every other line has at least an empty set. It is skipped, as it was counted the first time.
 - **`G90`/`G91` and the extruder:** whether they switch it as well is OctoPrint's own setting
   (`feature.g90InfluencesExtruder`), read from the global settings and again after every
   change of the settings (`_applyG90Setting()`).

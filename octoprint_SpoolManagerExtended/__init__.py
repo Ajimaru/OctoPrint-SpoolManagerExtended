@@ -3355,10 +3355,16 @@ class SpoolmanagerPlugin(
     ):
         """G-code sent hook: feed the command to the filament odometer."""
 
+        tags = kwargs.get("tags", ())
+        if tags is None:
+            # The printer asked for this line again, and it was counted when it was sent
+            # first. Only such a line has no tags, any other one has at least an empty
+            # set.
+            return
         # Counted right here and not through a queue: a line takes about a microsecond,
         # and what is booked at the end of a print, on a pause or on a spool change has
         # to hold every line sent so far.
-        if self.PRINT_START_TAG in (kwargs.get("tags") or ()):
+        if self.PRINT_START_TAG in tags:
             self._countFromFirstLine()
         self.myFilamentOdometer.processGCodeLine(cmd)
 
