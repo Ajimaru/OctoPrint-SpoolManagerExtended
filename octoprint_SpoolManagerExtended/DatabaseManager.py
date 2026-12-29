@@ -504,21 +504,23 @@ class DatabaseManager:
         # migration: iterate all spools and rewrite the field in place.
         with self._database.atomic() as transaction:  # Opens new transaction.
             try:
-                allSpoolModels = self.loadAllSpoolsByQuery(None)
-                if allSpoolModels is not None:
-                    for spoolModel in allSpoolModels:
-                        colorName = spoolModel.colorName
-                        if colorName:
-                            titleCased = re.sub(
-                                r"\S+",
-                                lambda match: (
-                                    match.group(0)[0].upper() + match.group(0)[1:]
-                                ),
-                                colorName,
-                            )
-                            if titleCased != colorName:
-                                spoolModel.colorName = titleCased
-                                spoolModel.save()
+                # Only the columns needed, see _recalculateRemainingWeights(): no name was
+                # ever normalized.
+                spoolRows = list(
+                    SpoolModel.select(SpoolModel.databaseId, SpoolModel.colorName)
+                    .where(SpoolModel.colorName.is_null(False))
+                    .tuples()
+                )
+                for databaseId, colorName in spoolRows:
+                    titleCased = re.sub(
+                        r"\S+",
+                        lambda match: match.group(0)[0].upper() + match.group(0)[1:],
+                        colorName,
+                    )
+                    if titleCased != colorName:
+                        SpoolModel.update(colorName=titleCased).where(
+                            SpoolModel.databaseId == databaseId
+                        ).execute()
 
                 localSchemeVersionFromDatabaseModel = PluginMetaDataModel.get(
                     PluginMetaDataModel.key
@@ -691,6 +693,25 @@ class DatabaseManager:
 
         self._logger.info(" Successfully 7 -> 8")
 
+    @staticmethod
+    def _recalculateRemainingWeights():
+        # Only the columns needed: a table of the versions that call this lacks those
+        # added later, and reading whole spools failed on them - no weight was ever
+        # calculated.
+        spoolRows = list(
+            SpoolModel.select(
+                SpoolModel.databaseId, SpoolModel.totalWeight, SpoolModel.usedWeight
+            ).tuples()
+        )
+        for databaseId, totalWeight, usedWeight in spoolRows:
+            remainingWeight = Transformer.calculateRemainingWeight(
+                usedWeight, totalWeight
+            )
+            if remainingWeight is not None:
+                SpoolModel.update(remainingWeight=remainingWeight).where(
+                    SpoolModel.databaseId == databaseId
+                ).execute()
+
     def _upgradeFrom6To7(self):
         self._logger.info(" Starting 6 -> 7")
         # What is changed:
@@ -701,17 +722,7 @@ class DatabaseManager:
         #  Calculate the remaining weight for all current spools
         with self._database.atomic() as transaction:  # Opens new transaction.
             try:
-                allSpoolModels = self.loadAllSpoolsByQuery(None)
-                if allSpoolModels is not None:
-                    for spoolModel in allSpoolModels:
-                        totalWeight = spoolModel.totalWeight
-                        usedWeight = spoolModel.usedWeight
-                        remainingWeight = Transformer.calculateRemainingWeight(
-                            usedWeight, totalWeight
-                        )
-                        if remainingWeight is not None:
-                            spoolModel.remainingWeight = remainingWeight
-                            spoolModel.save()
+                self._recalculateRemainingWeights()
 
                 localSchemeVersionFromDatabaseModel = PluginMetaDataModel.get(
                     PluginMetaDataModel.key
@@ -767,17 +778,7 @@ class DatabaseManager:
         #  Calculate the remaining weight for all current spools
         with self._database.atomic() as transaction:  # Opens new transaction.
             try:
-                allSpoolModels = self.loadAllSpoolsByQuery(None)
-                if allSpoolModels is not None:
-                    for spoolModel in allSpoolModels:
-                        totalWeight = spoolModel.totalWeight
-                        usedWeight = spoolModel.usedWeight
-                        remainingWeight = Transformer.calculateRemainingWeight(
-                            usedWeight, totalWeight
-                        )
-                        if remainingWeight is not None:
-                            spoolModel.remainingWeight = remainingWeight
-                            spoolModel.save()
+                self._recalculateRemainingWeights()
                 # do explicit commit
                 transaction.commit()
             except Exception as e:
@@ -1082,17 +1083,7 @@ class DatabaseManager:
         #  Calculate the remaining weight for all current spools
         with self._database.atomic() as transaction:  # Opens new transaction.
             try:
-                allSpoolModels = self.loadAllSpoolsByQuery(None)
-                if allSpoolModels is not None:
-                    for spoolModel in allSpoolModels:
-                        totalWeight = spoolModel.totalWeight
-                        usedWeight = spoolModel.usedWeight
-                        remainingWeight = Transformer.calculateRemainingWeight(
-                            usedWeight, totalWeight
-                        )
-                        if remainingWeight is not None:
-                            spoolModel.remainingWeight = remainingWeight
-                            spoolModel.save()
+                self._recalculateRemainingWeights()
 
                 # do explicit commit
                 transaction.commit()
