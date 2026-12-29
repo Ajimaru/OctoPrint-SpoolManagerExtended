@@ -10,6 +10,7 @@ import math
 import os
 import shutil
 import sqlite3
+import sys
 import tempfile
 import threading
 import unittest
@@ -31,6 +32,9 @@ JOB_EVENT = "plugin_spoolmanagerextended_print_job_usage_booked"
 NOT_BOOKED_YET = "Filament not booked yet"
 
 LOGGER = logging.getLogger("test.pendingUsage")
+
+# The package has the class under the name of the module.
+databaseModule = sys.modules[DatabaseManager.__module__]
 
 
 def _weightOf(length):
@@ -444,6 +448,46 @@ class TestOtherDatabases(_DatabaseTestCase):
 
                 self.assertEqual((blue.displayName, blue.usedLength), ("Blue", 1))
                 self.assertEqual(self._spool().usedLength, usedLength)
+
+    def test_anotherDatabaseIsNotUsedInTheMiddleOfTheBooking(self):
+        # The save went to the new one, over its spool with the same id and version.
+        other = self._folder("other")
+        self._use(other)
+        self.manager.createMissingTables(self._settingsFor(other))
+        self.manager.saveSpool(SpoolModel(displayName="Blue", usedLength=1))
+        self._use(self.folder)
+        plugin = self._pluginAfterAnOutage()
+        change = threading.Thread(target=self._use, args=(other,))
+        addUsageToSpool = plugin._addUsageToSpool
+
+        def changeTheSettingsAndAddUsage(*usage):
+            change.start()
+            change.join(0.2)  # has to wait for the end of the booking
+            return addUsageToSpool(*usage)
+
+        plugin._addUsageToSpool = changeTheSettingsAndAddUsage
+        plugin._pendingUsage.bookAll()
+        change.join(10)
+        blue = self._spool()
+        self._use(self.folder)
+
+        self.assertEqual((blue.displayName, blue.usedLength), ("Blue", 1))
+        self.assertEqual(self._spool().usedLength, 35000)
+
+    def test_theSettingsDoNotWaitForEverForABooking(self):
+        # a server that does not answer may be the reason for the change
+        other = self._settingsFor(self._folder("other"))
+        change = threading.Thread(
+            target=self.manager.assignNewDatabaseSettings, args=(other,), daemon=True
+        )
+
+        with (
+            mock.patch.object(databaseModule, "LONGEST_BOOKING", 0.05),
+            self.manager.keepDatabase(),
+        ):
+            change.start()
+            change.join(5)
+            self.assertTrue(self.manager.isActiveDatabase(other))
 
     def test_theDatabaseMayHaveMoved(self):
         # e.g. the reason of the outage: the server has got another address

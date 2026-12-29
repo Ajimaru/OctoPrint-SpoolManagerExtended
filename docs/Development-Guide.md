@@ -139,7 +139,8 @@ flowchart LR
   they were last read. Only the booking is kept (`pendingUsage.json` in the plugin's data
   folder) and done later, without another event: by then the tool may have another spool.
   It goes to the spool with the same id and creation time, never to that of another
-  database.
+  database: other database settings wait until a booking that is under way is done
+  (`DatabaseManager.keepDatabase()`).
 - **Files in folders:** the Bambu connector reports a job by its file name only, so a print
   started from a folder loses that folder once it runs, and a file moved into one is still
   named at its old place. The plugin therefore keeps the place a print was started from

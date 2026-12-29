@@ -2869,43 +2869,49 @@ class SpoolmanagerPlugin(
         # No event tells about it: the print was reported at its end, and the tool may
         # have another spool by now.
         databaseId = usage["databaseId"]
-        spoolModel = self._databaseManager.loadSpool(databaseId)
-        if spoolModel is None and self._isSpoolUnreadable(databaseId):
-            return False
-        address = self._databaseManager.activeDatabaseAddress()
-        isSameDatabase = usage["database"] == address
-        if usage["created"] is None:
-            isSameSpool = isSameDatabase
-        else:
-            # A server may have got another address. The local database does not stand in
-            # for it, even if it has the spool: it was copied to the server once.
-            isSameSpool = (
-                spoolModel is not None
-                and usage["created"] == str(spoolModel.created)
-                and usage["database"][0] == address[0]
-            )
-        if spoolModel is None or not isSameSpool:
-            if isSameDatabase:
-                self._logger.warning(
-                    "Spool %s was deleted, its usage of %.1fmm is not booked"
-                    % (databaseId, usage["usedLength"])
+        with self._databaseManager.keepDatabase():
+            spoolModel = self._databaseManager.loadSpool(databaseId)
+            if spoolModel is None and self._isSpoolUnreadable(databaseId):
+                return False
+            address = self._databaseManager.activeDatabaseAddress()
+            isSameDatabase = usage["database"] == address
+            if usage["created"] is None:
+                isSameSpool = isSameDatabase
+            else:
+                # A server may have got another address. The local database does not
+                # stand in for it, even if it has the spool: it was copied to the server
+                # once.
+                isSameSpool = (
+                    spoolModel is not None
+                    and usage["created"] == str(spoolModel.created)
+                    and usage["database"][0] == address[0]
                 )
-            return isSameDatabase
+            if spoolModel is None or not isSameSpool:
+                if isSameDatabase:
+                    self._logger.warning(
+                        "Spool %s was deleted, its usage of %.1fmm is not booked"
+                        % (databaseId, usage["usedLength"])
+                    )
+                return isSameDatabase
 
-        self._logger.info(
-            "Booking the usage from %s on spool %s" % (usage["usedAt"], databaseId)
-        )
-        usedAt = datetime.fromisoformat(usage["usedAt"])
-        self._addUsageToSpool(
-            spoolModel, usage["toolIndex"], usage["usedLength"], usage["source"], usedAt
-        )
-        if StringUtils.isEmpty(spoolModel.firstUse):
-            spoolModel.firstUse = usedAt
-        if (
-            self._databaseManager.saveSpool(spoolModel, suppressConflictMessage=True)
-            is None
-        ):
-            return False
+            self._logger.info(
+                "Booking the usage from %s on spool %s" % (usage["usedAt"], databaseId)
+            )
+            usedAt = datetime.fromisoformat(usage["usedAt"])
+            self._addUsageToSpool(
+                spoolModel,
+                usage["toolIndex"],
+                usage["usedLength"],
+                usage["source"],
+                usedAt,
+            )
+            if StringUtils.isEmpty(spoolModel.firstUse):
+                spoolModel.firstUse = usedAt
+            if (
+                self._databaseManager.saveSpool(spoolModel, suppressConflictMessage=True)
+                is None
+            ):
+                return False
         try:
             self._mqttManager.publishAllStates()
             self._sendDataToClient(dict(action="reloadTable and sidebarSpools"))

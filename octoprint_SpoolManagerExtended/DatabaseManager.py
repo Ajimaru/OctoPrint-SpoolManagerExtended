@@ -70,6 +70,10 @@ LONGEST_PAUSE = 30
 LOOK_CONNECT_TIMEOUT = 5
 LOOK_READ_TIMEOUT = 15
 
+# Seconds other database settings wait for a booking that is under way at most, see
+# DatabaseManager.keepDatabase().
+LONGEST_BOOKING = 10
+
 # Why the calling thread's last DatabaseManager.saveSpool() returned what it did - see
 # getLastSaveOutcome(). saveSpool() itself keeps answering "databaseId or None" for all of
 # its callers; these tell a caller that has to explain a None which None it got.
@@ -164,6 +168,8 @@ class DatabaseManager:
         self._databaseSignature = None
         self._databaseBuildLock = threading.Lock()
         self._importLock = threading.Lock()
+        # Held while other settings must not take effect - see keepDatabase()
+        self._databaseChangeLock = threading.RLock()
         self._databaseSettings = None
         self._sendDataToClient = None
         self._isConnected = False
@@ -1408,8 +1414,23 @@ class DatabaseManager:
         # For a change of the configured database (settings saved) only. Work on another
         # database goes through _separateDatabase() instead: the active settings apply to
         # every request of this instance at once.
+        # A server that does not answer may be the reason for the change, so the wait for
+        # a booking that is under way has an end.
+        isLocked = self._databaseChangeLock.acquire(timeout=LONGEST_BOOKING)
         self._databaseSettings = databaseSettings
         self._isCheckPending = not self._tablesExist
+        if isLocked:
+            self._databaseChangeLock.release()
+
+    @contextlib.contextmanager
+    def keepDatabase(self):
+        """Keep the database in use; other settings wait for the end of the block.
+
+        For a spool that is read, checked and saved again. If the database changed in
+        between, it would be saved over the spool with the same id in the other one.
+        """
+        with self._databaseChangeLock:
+            yield
 
     def getDatabaseSettings(self):
         """Return a copy of the database settings, or None."""
