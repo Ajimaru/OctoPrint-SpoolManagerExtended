@@ -339,9 +339,9 @@ class TestFailedExport(_TwoDatabasesTestCase):
         self.assertIn(
             "older than version " + str(CURRENT_DATABASE_SCHEME_VERSION), message
         )
-        # not the database in use: the upgrade button would work on the external one
+        # not the database in use: the upgrade would work on the external one
         self.assertIn("select 'Use local SQLite3 database'", message)
-        self.assertIn("'Upgrade database scheme'", message)
+        self.assertIn("then upgrade it there", message)
 
     def test_failureOnACurrentSchemeKeepsTheGenericMessage(self):
         _query(self.localFile, "ALTER TABLE spo_spoolmodel DROP COLUMN dryingTemperature")
@@ -358,7 +358,7 @@ class TestFailedExport(_TwoDatabasesTestCase):
 
 
 class TestOutdatedActiveDatabaseExport(_TwoDatabasesTestCase):
-    def test_outdatedSchemeOfTheDatabaseInUsePointsAtTheButtonOnly(self):
+    def test_outdatedSchemeOfTheDatabaseInUsePointsAtTheUpgradeOnly(self):
         _makeOutdated(self.localFile, 9)
 
         with _app.test_request_context("/?instance=internal"):
@@ -367,7 +367,7 @@ class TestOutdatedActiveDatabaseExport(_TwoDatabasesTestCase):
 
         self.assertEqual(response.status_code, 500)
         self.assertIn("internal database is on scheme version 9,", message)
-        self.assertIn("Press 'Upgrade database scheme' in the Storage tab", message)
+        self.assertIn("Upgrade it in the Storage tab", message)
         self.assertNotIn("select '", message)
 
 

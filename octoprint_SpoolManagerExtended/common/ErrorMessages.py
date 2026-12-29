@@ -146,9 +146,8 @@ def outdatedSchemeError(
     """For an operation that failed on a database whose scheme is older than the plugin's.
 
     `databaseKind` is "internal" or "external". The steps depend on `isDatabaseInUse`: the
-    'Upgrade database scheme' button, like the automatic upgrade at startup, only works on
-    the database in use, so a database that is not in use has to be selected and saved
-    first.
+    upgrade in the Storage tab, like the automatic one at startup, is only offered for the
+    database in use, so a database that is not in use has to be selected and saved first.
     """
     message = (
         "Could not "
@@ -162,16 +161,12 @@ def outdatedSchemeError(
         + " this plugin needs."
     )
     if isDatabaseInUse:
-        return (
-            message
-            + " Press 'Upgrade database scheme' in the Storage tab, then try again."
-        )
+        return message + " Upgrade it in the Storage tab, then try again."
     return (
         message
         + " Only the database in use can be upgraded: select '"
         + _DATABASE_RADIO_LABELS[databaseKind]
-        + "' in the Storage tab and save, then press 'Upgrade database scheme' there"
-        + " and try again."
+        + "' in the Storage tab and save, then upgrade it there and try again."
     )
 
 

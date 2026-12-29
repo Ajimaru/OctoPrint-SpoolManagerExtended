@@ -361,9 +361,8 @@ class DatabaseManager:
                 # auto upgrade done only for local database
                 if self._databaseSettings.useExternal:
                     self._logger.warning(
-                        "Scheme upgrade is only done for local database. Use the "
-                        "'Upgrade database scheme' button in the plugin settings "
-                        "(Storage tab)."
+                        "Scheme upgrade is only done for local database. The Storage tab "
+                        "in the plugin settings has the upgrade of an external one."
                     )
                     self._schemeUpgradeNeeded = True
                     return
@@ -2789,8 +2788,8 @@ class DatabaseManager:
                     "error",
                     "DatabaseManager",
                     "The database scheme is outdated. "
-                    "Open Plugin Settings -> Spool Manager Extended -> Storage and press "
-                    "'Upgrade database scheme'!",
+                    "Open Plugin Settings -> Spool Manager Extended -> Storage to "
+                    "upgrade it!",
                 )
             else:
                 self._passMessageToClient(

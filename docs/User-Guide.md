@@ -200,7 +200,8 @@ migration can be reversed with its own *Undo* button.
 - Afterwards, **disable the old SpoolManager plugin**: with both active they work on the
   same data.
 - The migrated database uses an older scheme, so *Storage* asks for a scheme upgrade. That is
-  expected, and a separate step with its own backup.
+  expected, and a separate step with its own backup. With PostgreSQL you do it
+  [by hand](Configuration.md#upgrade-a-postgresql-database).
 
 ## Troubleshooting
 
