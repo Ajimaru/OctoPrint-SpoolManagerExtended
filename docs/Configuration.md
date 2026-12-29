@@ -154,8 +154,8 @@ is copied in its folder, named by scheme version, date and time, like
 ### Upgrade a PostgreSQL database
 
 Stop every OctoPrint that uses the database, back it up, and run these statements in it, for
-example with `psql`. They bring every older scheme version, also of an original SpoolManager,
-to version 14:
+example with `psql`. They bring every scheme version from 4 on to version 14, also that of an
+original SpoolManager; there was never an older one with PostgreSQL:
 
 ```sql
 BEGIN;
