@@ -45,6 +45,7 @@ from octoprint_SpoolManagerExtended.common.FilamentDatabaseService import (
     FilamentDatabaseService,
 )
 from octoprint_SpoolManagerExtended.common.SettingsKeys import SettingsKeys
+from octoprint_SpoolManagerExtended.common.StringUtils import N_
 from octoprint_SpoolManagerExtended.common.TigerTagIdService import TigerTagIdService
 from octoprint_SpoolManagerExtended.DatabaseManager import (
     DATABASE_FILE_NAME,
@@ -52,6 +53,7 @@ from octoprint_SpoolManagerExtended.DatabaseManager import (
 )
 from octoprint_SpoolManagerExtended.MqttManager import MqttManager
 from octoprint_SpoolManagerExtended.newodometer import NewFilamentOdometer
+from octoprint_SpoolManagerExtended.PendingUsage import PendingUsage
 from octoprint_SpoolManagerExtended.PrinterUploadAnalysis import PrinterUploadAnalysis
 from octoprint_SpoolManagerExtended.U1RfidManager import U1RfidManager
 
@@ -271,6 +273,13 @@ class SpoolmanagerPlugin(
 
         # init database
         self._databaseManager.initDatabase(databaseSettings, self._sendMessageToClient)
+        # the filament of prints that could not be booked on their spools yet
+        self._pendingUsage = PendingUsage(
+            self._logger,
+            self.get_plugin_data_folder(),
+            self._databaseManager,
+            self._bookPendingUsage,
+        )
 
         self.myFilamentOdometer = NewFilamentOdometer(self._extrusionValuesChanged)
         # sliced usage of files uploaded to a printer's storage that cannot be read back
@@ -2580,16 +2589,16 @@ class SpoolmanagerPlugin(
                 self._logger.debug(
                     "Could not read the job's sliced usage per tool", exc_info=True
                 )
+        isEverythingBooked = True
         for toolIndex, spoolModel in enumerate(selectedSpools):
+            isReadable = spoolModel is not None
+            if not isReadable:
+                spoolModel = self._lastKnownSpoolOfTool(toolIndex)
             if spoolModel is None:
                 self._logToolWithoutSpool(toolIndex, externalUsage, jobSlicedLengths)
                 toolSnapshots.append(None)
                 continue
 
-            # - Last usage datetime
-            lastUsage = datetime.now()
-            spoolModel.lastUse = lastUsage
-            # - Used length
             try:
                 allExtrusions = self.myFilamentOdometer.getExtrusionAmount()
                 currentExtrusionLength = allExtrusions[toolIndex]
@@ -2640,71 +2649,24 @@ class SpoolmanagerPlugin(
                 "Tool %d: Extruded filament length: %s"
                 % (toolIndex, str(currentExtrusionLength))
             )
-            spoolUsedLength = (
-                0.0
-                if StringUtils.isEmpty(spoolModel.usedLength)
-                else spoolModel.usedLength
+            toolSnapshot = self._addUsageToSpool(
+                spoolModel, toolIndex, currentExtrusionLength, usageSource, datetime.now()
             )
-            self._logger.info(
-                "Tool %d: Current Spool used filament length: %s"
-                % (toolIndex, str(spoolUsedLength))
+            isBooked = (
+                isReadable
+                and self._databaseManager.saveSpool(
+                    spoolModel, suppressConflictMessage=True
+                )
+                is not None
             )
-            newUsedLength = spoolUsedLength + currentExtrusionLength
-            self._logger.info(
-                "Tool %d: New Spool used filament length: %s"
-                % (toolIndex, str(newUsedLength))
-            )
-            spoolModel.usedLength = newUsedLength
-            # - Used weight
-            diameter = spoolModel.diameter
-            density = spoolModel.density
-            usedWeight = None
-            if diameter is None or density is None:
-                self._logger.warning(
-                    "Tool %d: Could not update spool weight, because diameter or density "
-                    "not set in spool '%s'" % (toolIndex, spoolModel.displayName)
-                )
-            else:
-                usedWeight = self._calculateWeight(
-                    currentExtrusionLength, diameter, density
-                )
-                spoolUsedWeight = (
-                    0.0 if spoolModel.usedWeight is None else spoolModel.usedWeight
-                )
-                newUsedWeight = spoolUsedWeight + usedWeight
-                spoolModel.usedWeight = newUsedWeight
-                self._logger.info(
-                    "Tool %d: spoolUsedWeight: %s" % (toolIndex, str(spoolUsedWeight))
-                )
-                self._logger.info(
-                    "Tool %d: New spoolUsedWeight: %s" % (toolIndex, str(newUsedWeight))
-                )
-
-            usedCost = None
-            if (
-                usedWeight is not None
-                and spoolModel.cost is not None
-                and spoolModel.totalWeight is not None
-                and spoolModel.totalWeight > 0.0
-            ):
-                usedCost = spoolModel.cost / spoolModel.totalWeight * usedWeight
-
-            toolSnapshot = {
-                "toolIndex": toolIndex,
-                "databaseId": spoolModel.databaseId,
-                "spoolName": spoolModel.displayName,
-                "vendor": spoolModel.vendor,
-                "material": spoolModel.material,
-                "diameter": diameter,
-                "density": density,
-                "usedLength": currentExtrusionLength,
-                "usedWeight": usedWeight,
-                "usedCost": usedCost,
-                "source": usageSource,
-            }
+            if not isBooked and currentExtrusionLength > 0.0:
+                self._keepUsageForLater(spoolModel, toolSnapshot)
+                isEverythingBooked = False
+            if not isReadable and spoolModel.created is None:
+                # never read since the start, so there is nothing to tell about it
+                toolSnapshots.append(None)
+                continue
             toolSnapshots.append(toolSnapshot)
-
-            self._databaseManager.saveSpool(spoolModel)
             self._recordJobUsage(toolSnapshot)
 
             # the usage values are carried in the event as well, so a consumer does not
@@ -2730,7 +2692,7 @@ class SpoolmanagerPlugin(
                 EventBusKeys.EVENT_BUS_SPOOL_WEIGHT_UPDATED_AFTER_PRINT, eventPayload
             )
 
-            reload = True
+            reload = reload or isBooked
 
         if moonrakerUsage is not None:
             self._moonrakerUsageBooked = max(
@@ -2792,8 +2754,165 @@ class SpoolmanagerPlugin(
         if slicedUsageBooked:
             self._slicedUsageAlreadyBooked = True
 
+        if not isEverythingBooked:
+            self._sendMessageToClient(
+                "warning",
+                N_("Filament not booked yet"),
+                N_(
+                    "The filament of this print could not be booked on the spool. The "
+                    "plugin tries it again every minute."
+                ),
+            )
         if reload:
             self._sendDataToClient(dict(action="reloadTable and sidebarSpools"))
+
+    def _lastKnownSpoolOfTool(self, toolIndex):
+        # The spool selected for a tool, for when it could not be read just now. None if
+        # there is none, or the database does not have it any more.
+        databaseIds = self._settings.get(
+            [SettingsKeys.SETTINGS_KEY_SELECTED_SPOOLS_DATABASE_IDS]
+        )
+        databaseId = databaseIds[toolIndex] if toolIndex < len(databaseIds) else None
+        if databaseId is None:
+            return None
+        return self._databaseManager.lastKnownSpool(databaseId)
+
+    def _addUsageToSpool(self, spoolModel, toolIndex, usedLength, usageSource, usedAt):
+        # Adds filament to what the spool has used. Returns it as the snapshot of the tool
+        # for the job's usage.
+        if not isinstance(spoolModel.lastUse, datetime) or spoolModel.lastUse < usedAt:
+            spoolModel.lastUse = usedAt
+        # - Used length
+        spoolUsedLength = (
+            0.0 if StringUtils.isEmpty(spoolModel.usedLength) else spoolModel.usedLength
+        )
+        self._logger.info(
+            "Tool %d: Current Spool used filament length: %s"
+            % (toolIndex, str(spoolUsedLength))
+        )
+        newUsedLength = spoolUsedLength + usedLength
+        self._logger.info(
+            "Tool %d: New Spool used filament length: %s"
+            % (toolIndex, str(newUsedLength))
+        )
+        spoolModel.usedLength = newUsedLength
+        # - Used weight
+        diameter = spoolModel.diameter
+        density = spoolModel.density
+        usedWeight = None
+        if diameter is None or density is None:
+            self._logger.warning(
+                "Tool %d: Could not update spool weight, because diameter or density "
+                "not set in spool '%s'" % (toolIndex, spoolModel.displayName)
+            )
+        else:
+            usedWeight = self._calculateWeight(usedLength, diameter, density)
+            spoolUsedWeight = (
+                0.0 if spoolModel.usedWeight is None else spoolModel.usedWeight
+            )
+            newUsedWeight = spoolUsedWeight + usedWeight
+            spoolModel.usedWeight = newUsedWeight
+            self._logger.info(
+                "Tool %d: spoolUsedWeight: %s" % (toolIndex, str(spoolUsedWeight))
+            )
+            self._logger.info(
+                "Tool %d: New spoolUsedWeight: %s" % (toolIndex, str(newUsedWeight))
+            )
+            if spoolModel.totalWeight is not None:
+                # saveSpool() does this as well, but not every spool gets there
+                spoolModel.remainingWeight = Transformer.calculateRemainingWeight(
+                    newUsedWeight, spoolModel.totalWeight
+                )
+
+        usedCost = None
+        if (
+            usedWeight is not None
+            and spoolModel.cost is not None
+            and spoolModel.totalWeight is not None
+            and spoolModel.totalWeight > 0.0
+        ):
+            usedCost = spoolModel.cost / spoolModel.totalWeight * usedWeight
+
+        return {
+            "toolIndex": toolIndex,
+            "databaseId": spoolModel.databaseId,
+            "spoolName": spoolModel.displayName,
+            "vendor": spoolModel.vendor,
+            "material": spoolModel.material,
+            "diameter": diameter,
+            "density": density,
+            "usedLength": usedLength,
+            "usedWeight": usedWeight,
+            "usedCost": usedCost,
+            "source": usageSource,
+        }
+
+    def _keepUsageForLater(self, spoolModel, toolSnapshot):
+        self._logger.warning(
+            "Tool %d: the usage could not be booked, trying again every minute"
+            % toolSnapshot["toolIndex"]
+        )
+        self._pendingUsage.add(
+            {
+                "databaseId": spoolModel.databaseId,
+                "created": spoolModel.created and str(spoolModel.created),
+                "database": self._databaseManager.activeDatabaseAddress(),
+                "toolIndex": toolSnapshot["toolIndex"],
+                "usedLength": toolSnapshot["usedLength"],
+                "source": toolSnapshot["source"],
+                "usedAt": datetime.now().isoformat(),
+            }
+        )
+
+    def _bookPendingUsage(self, usage):
+        # Books what _keepUsageForLater() has kept; returns whether that is done with.
+        # No event tells about it: the print was reported at its end, and the tool may
+        # have another spool by now.
+        databaseId = usage["databaseId"]
+        spoolModel = self._databaseManager.loadSpool(databaseId)
+        if spoolModel is None and self._isSpoolUnreadable(databaseId):
+            return False
+        address = self._databaseManager.activeDatabaseAddress()
+        isSameDatabase = usage["database"] == address
+        if usage["created"] is None:
+            isSameSpool = isSameDatabase
+        else:
+            # A server may have got another address. The local database does not stand in
+            # for it, even if it has the spool: it was copied to the server once.
+            isSameSpool = (
+                spoolModel is not None
+                and usage["created"] == str(spoolModel.created)
+                and usage["database"][0] == address[0]
+            )
+        if spoolModel is None or not isSameSpool:
+            if isSameDatabase:
+                self._logger.warning(
+                    "Spool %s was deleted, its usage of %.1fmm is not booked"
+                    % (databaseId, usage["usedLength"])
+                )
+            return isSameDatabase
+
+        self._logger.info(
+            "Booking the usage from %s on spool %s" % (usage["usedAt"], databaseId)
+        )
+        usedAt = datetime.fromisoformat(usage["usedAt"])
+        self._addUsageToSpool(
+            spoolModel, usage["toolIndex"], usage["usedLength"], usage["source"], usedAt
+        )
+        if StringUtils.isEmpty(spoolModel.firstUse):
+            spoolModel.firstUse = usedAt
+        if (
+            self._databaseManager.saveSpool(spoolModel, suppressConflictMessage=True)
+            is None
+        ):
+            return False
+        try:
+            self._mqttManager.publishAllStates()
+            self._sendDataToClient(dict(action="reloadTable and sidebarSpools"))
+        except Exception:
+            # it is booked all the same, and must not be booked again
+            self._logger.exception("Could not tell about the booked usage")
+        return True
 
     # the details of a spool that a job usage report carries per spool
     JOB_USAGE_SPOOL_FIELDS = (
@@ -3114,6 +3233,8 @@ class SpoolmanagerPlugin(
         for toolIndex, spoolModel in enumerate(self.loadSelectedSpools()):
             self._announceSpoolSelectionChange(toolIndex, spoolModel)
 
+        self._pendingUsage.start()
+
         # U1 RFID: evaluate the detection chain and start the reader if everything lines
         # up. Never blocks startup - an unreachable U1 just leaves the reader idle.
         self._u1RfidManager.initialize()
@@ -3149,7 +3270,10 @@ class SpoolmanagerPlugin(
         ).start()
 
     def on_shutdown(self):
-        """Stop the U1 RFID and MQTT managers."""
+        """Stop the U1 RFID and MQTT managers and the booking of pending usage."""
+        pendingUsage = getattr(self, "_pendingUsage", None)
+        if pendingUsage is not None:
+            pendingUsage.shutdown()
         u1RfidManager = getattr(self, "_u1RfidManager", None)
         if u1RfidManager is not None:
             u1RfidManager.shutdown()

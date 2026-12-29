@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OctoPrint-SpoolManagerExtended 2.0.0a4.dev396\n"
 "Report-Msgid-Bugs-To: i18n@octoprint.org\n"
-"POT-Creation-Date: 2026-12-29 18:00+0100\n"
+"POT-Creation-Date: 2026-12-29 19:03+0100\n"
 "PO-Revision-Date: 2026-12-05 08:35+0100\n"
 "Last-Translator: Ajimaru\n"
 "Language: de\n"
@@ -19,10 +19,22 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: octoprint_SpoolManagerExtended/DatabaseManager.py:1392
 #: octoprint_SpoolManagerExtended/DatabaseManager.py:1462
+#: octoprint_SpoolManagerExtended/DatabaseManager.py:1532
 msgid "connection problem"
 msgstr "Verbindungsproblem"
+
+#: octoprint_SpoolManagerExtended/__init__.py:2760
+msgid "Filament not booked yet"
+msgstr "Filament noch nicht gebucht"
+
+#: octoprint_SpoolManagerExtended/__init__.py:2762
+msgid ""
+"The filament of this print could not be booked on the spool. The plugin "
+"tries it again every minute."
+msgstr ""
+"Das Filament dieses Drucks konnte nicht auf die Spule gebucht werden. Das"
+" Plugin versucht es jede Minute erneut."
 
 #: octoprint_SpoolManagerExtended/common/CSVExportImporter.py:363
 msgid "like #ff0000"

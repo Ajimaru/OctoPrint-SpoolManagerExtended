@@ -1427,6 +1427,19 @@ class DatabaseManager:
             self._databaseSettings
         )
 
+    def activeDatabaseAddress(self):
+        """Return kind and place of the database in use as a list, without the login."""
+        return list(self._connectionSignature(self._databaseSettings)[:4])
+
+    def isReachable(self):
+        """Return whether the database in use answers, without telling the user."""
+        try:
+            with self._separateDatabase(self._databaseSettings, limitWaiting=True):
+                return True
+        except Exception as e:
+            self._logger.debug("The database cannot be reached: " + str(e))
+            return False
+
     def isActiveDatabaseReady(self, databaseSettings):
         """Return whether the settings point to the database in use, and it has tables."""
         return self._tablesExist and self.isActiveDatabase(databaseSettings)

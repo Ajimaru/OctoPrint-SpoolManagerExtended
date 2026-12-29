@@ -135,6 +135,8 @@ flowchart TD
     sliced --> finish
     early --> finish
     finish --> book["Used length and weight<br/>booked on each tool's spool"]
+    book -.->|"database not reachable"| later["Kept, and tried again<br/>every minute"]
+    later -.-> book
     book --> update["Spool: used and remaining amount,<br/>last use"]
     update --> ui["Sidebar and table updated"]
     update --> mqtt["MQTT / Home Assistant<br/>(if enabled)"]
@@ -147,6 +149,11 @@ for several. Prints that run from the printer's own storage use the sliced figur
 such a print fails or is canceled, only the part printed so far is booked, an estimate: a
 serial printer's SD print up to the last reported file position, any other (a Bambu printer,
 for example) the sliced figures times the progress the printer reported.
+
+If the database cannot be reached when a print ends, the used filament is not lost: the
+plugin keeps it, also across a restart of OctoPrint, and books it on the spool within a
+minute after the database is back. Print Job History Extended gets its report at the end of
+the print all the same, as long as the plugin could read the spool before.
 
 ## RFID, NFC and QR codes
 
@@ -208,6 +215,7 @@ migration can be reversed with its own *Undo* button.
 | Symptom | Cause and fix |
 | --- | --- |
 | No usage booked after a print | no spool was selected for the tool, or the connection reports no usage and the file has no sliced figures |
+| "Filament not booked yet" after a print | the database could not be reached; the filament is booked once it can be, see [How usage is booked](#how-usage-is-booked) |
 | "Needed filament could not be calculated" | the file is not processed yet, not sliced, or the spool lacks diameter, density or total weight |
 | A serial print books far too much or too little | OctoPrint's setting *G90/G91 overrides relative extruder mode* (Settings > Features) does not match the printer's firmware; Marlin 2 and Smoothieware need it on. Upload files on the SD card again after changing it |
 | A connection problem is still shown although the database server is back | a server that did not answer is asked again after 30 seconds at the latest; a successful *Test Connection* in the Storage tab ends the wait |

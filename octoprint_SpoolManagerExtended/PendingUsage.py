@@ -1,0 +1,92 @@
+"""Filament that could not be booked on its spool yet."""
+
+import json
+import os
+import threading
+
+from octoprint.util import RepeatedTimer
+
+
+class PendingUsage:
+    """
+    Keeps the filament of a print that could not be booked on its spool, usually because
+    the database could not be reached, and tries it again until it is booked. It is kept
+    in a file, so a restart of OctoPrint does not lose it.
+
+    ``bookUsage`` gets one usage at a time, as it was passed to ``add``, and returns
+    whether that one is done with.
+    """
+
+    STORE_FILE_NAME = "pendingUsage.json"
+    # seconds between two attempts
+    RETRY_INTERVAL = 60.0
+
+    def __init__(self, logger, dataFolder, databaseManager, bookUsage):
+        self._logger = logger
+        self._storePath = os.path.join(dataFolder, self.STORE_FILE_NAME)
+        self._databaseManager = databaseManager
+        self._bookUsage = bookUsage
+        self._lock = threading.Lock()
+        self._usages = self._load()
+        self._timer = None
+
+    def start(self):
+        """Book what an earlier run of OctoPrint left, and look for more every minute."""
+        self._timer = RepeatedTimer(self.RETRY_INTERVAL, self.bookAll, run_first=True)
+        self._timer.start()
+
+    def shutdown(self):
+        """Stop trying."""
+        if self._timer is not None:
+            self._timer.cancel()
+
+    def add(self, usage):
+        """Keep a usage, a dict that fits into JSON, until it is booked."""
+        with self._lock:
+            self._usages.append(usage)
+            self._save()
+
+    def bookAll(self):
+        """Try to book everything that is pending."""
+        with self._lock:
+            usages = list(self._usages)
+        # Asked first, because a failing query tells the user every time.
+        if (
+            not usages
+            or not self._databaseManager.isReachable()
+            or self._databaseManager.isSchemeUpgradeNeeded()
+        ):
+            return
+        for usage in usages:
+            try:
+                isDone = self._bookUsage(usage)
+            except Exception:
+                self._logger.exception("Could not book the pending usage %s" % usage)
+                isDone = False
+            if isDone:
+                with self._lock:
+                    self._usages.remove(usage)
+                    self._save()
+
+    def _load(self):
+        try:
+            with open(self._storePath, encoding="utf-8") as storeFile:
+                usages = json.load(storeFile)
+            if not isinstance(usages, list):
+                raise ValueError("not a list")
+            return usages
+        except FileNotFoundError:
+            pass
+        except Exception:
+            self._logger.exception("Could not read '%s'" % self._storePath)
+        return []
+
+    def _save(self):
+        # caller holds the lock
+        temporaryPath = self._storePath + ".tmp"
+        try:
+            with open(temporaryPath, "w", encoding="utf-8") as storeFile:
+                json.dump(self._usages, storeFile, indent=1)
+            os.replace(temporaryPath, self._storePath)
+        except Exception:
+            self._logger.exception("Could not write '%s'" % self._storePath)

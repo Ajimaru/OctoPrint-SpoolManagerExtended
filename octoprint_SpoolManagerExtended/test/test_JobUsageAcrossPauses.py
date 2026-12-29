@@ -74,6 +74,7 @@ class FakePlugin:
     commitOdometerData = SpoolmanagerPlugin.commitOdometerData
     _on_printJobStarted = SpoolmanagerPlugin._on_printJobStarted
     _sendPayload2EventBus = SpoolmanagerPlugin._sendPayload2EventBus
+    _addUsageToSpool = SpoolmanagerPlugin._addUsageToSpool
     _calculateWeight = SpoolmanagerPlugin._calculateWeight
     _moonrakerUsagePerTool = SpoolmanagerPlugin._moonrakerUsagePerTool
     _sdPositionUsagePerTool = SpoolmanagerPlugin._sdPositionUsagePerTool
@@ -117,6 +118,10 @@ class FakePlugin:
 
     def loadSelectedSpools(self):
         return self.selectedSpools
+
+    def _lastKnownSpoolOfTool(self, toolIndex):
+        # a tool without a spool has none selected: the database always answers
+        return None
 
     def _getCurrentJobFileLocation(self):
         # a job OctoPrint streams itself, on a printer that is not on Moonraker
