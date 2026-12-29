@@ -1244,7 +1244,8 @@ class DatabaseManager:
         # local spools replaced them.
         if isinstance(database, PostgresqlDatabase):
             return DatabaseManager._postgresTable(database, model) is not None
-        return database.table_exists(model)
+        # by its name: before 3.14.10 peewee does not find the table of a model
+        return database.table_exists(model._meta.table_name)
 
     @staticmethod
     def _postgresTable(database, model):

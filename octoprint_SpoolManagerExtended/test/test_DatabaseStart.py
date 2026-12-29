@@ -9,6 +9,8 @@ have named another database.
 
 A new database that could not be reached at the start, or when it was selected, stayed
 without tables until the next start.
+
+With an old peewee every table was missing.
 """
 
 import contextlib
@@ -102,6 +104,26 @@ class TestUnreadableSchemeVersion(_StartTestCase):
         self.assertEqual(self._spools(), ["Kept"])
         self.assertEqual(self._metaData(), [])
         self.assertIn("lacks the columns dryingTemperature", logged.output[0])
+
+
+class TestOldPeewee(_StartTestCase):
+    def test_theTablesAreFound(self):
+        # Before 3.14.10 peewee looks for a table by its name only, and does not find the
+        # one of a model.
+        def byNameOnly(database, table_name, schema=None):
+            return table_name in database.get_tables(schema=schema)
+
+        self._start().saveSpool(SpoolModel(displayName="Kept"))
+        # the next start has to notice that this is not the current scheme
+        self._query("ALTER TABLE spo_spoolmodel DROP COLUMN rfidTagKeySource")
+        self._query("UPDATE spo_pluginmetadatamodel SET value = '13'")
+
+        with mock.patch.object(peewee.Database, "table_exists", byNameOnly):
+            manager = self._start()
+            self.assertEqual(manager.loadSpool(1).displayName, "Kept")
+            metadata = manager.loadDatabaseMetaInformations()
+
+        self.assertEqual(metadata["localSpoolItemCount"], 1)
 
 
 class TestTablesThatCannotBeCreated(_StartTestCase):
