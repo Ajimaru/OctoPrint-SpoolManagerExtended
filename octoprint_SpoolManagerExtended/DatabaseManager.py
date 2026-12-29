@@ -174,6 +174,8 @@ class DatabaseManager:
         # Whether the tables of the database in use are known to exist: not after a start
         # or a change of the settings that could not reach it or not create them.
         self._tablesExist = False
+        # What loadSpool() found last, by id - see lastKnownSpool()
+        self._lastKnownSpools = {}
 
     # Whether the calling thread holds a connection it opened through connectoToDatabase()
     # - see _threadState in __init__. Tests set it directly to hand the manager a
@@ -289,6 +291,7 @@ class DatabaseManager:
                 database.bind(MODELS)
                 self._database = database
                 self._databaseSignature = signature
+                self._lastKnownSpools = {}
                 if previousDatabase is not None:
                     # only this thread's connection can be closed from here; other threads
                     # drop theirs with the object
@@ -2958,18 +2961,34 @@ class DatabaseManager:
         }
 
     def loadSpool(self, databaseId, withReusedConnection=False):
-        """Return a spool by id, or None."""
+        """Return a spool by id, or None; ``lastKnownSpool`` tells why it is None."""
 
         def databaseCallMethode():
             try:
                 result = SpoolModel.get_by_id(databaseId)
             except DoesNotExist:
-                return None
+                result = None
+            self._rememberSpool(databaseId, result)
             return result
 
         return self._handleReusableConnection(
             databaseCallMethode, withReusedConnection, "loadSpool"
         )
+
+    def _rememberSpool(self, databaseId, spoolModel):
+        # A copy: callers change the spool they work with, and what the browser gets has
+        # texts in place of the numbers.
+        self._lastKnownSpools[databaseId] = copy.deepcopy(spoolModel)
+
+    def lastKnownSpool(self, databaseId):
+        """Return a spool as ``loadSpool`` found it the last time it could read it.
+
+        Returns:
+            The spool, or None if the database did not have it. A spool that was never
+            read has nothing but its id.
+        """
+        unknownSpool = SpoolModel(databaseId=databaseId, created=None, updated=None)
+        return self._lastKnownSpools.get(databaseId, unknownSpool)
 
     def loadSpoolByCode(self, code, withReusedConnection=False):
         """Return the spool with the given code (such as an RFID tag UID), or None."""
@@ -3398,6 +3417,9 @@ class DatabaseManager:
                     # do explicit commit
                     transaction.commit()
                     self._threadState.lastSaveOutcome = SAVE_OUTCOME_SAVED
+                    # not a new one: its creation time is not yet as the database has it
+                    if self._lastKnownSpools.get(databaseId) is not None:
+                        self._rememberSpool(databaseId, spoolModel)
                 except Exception:
                     # Because this block of code is wrapped with "atomic", a
                     # new transaction will begin automatically after the call

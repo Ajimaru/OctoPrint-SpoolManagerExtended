@@ -709,8 +709,13 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 self._databaseManager.closeDatabase()
                 if spoolModel is None:
                     self._logger.warning(
-                        "Last selected Spool for Tool %d from plugin-settings not found "
-                        "in database. Maybe deleted in the meantime." % toolIndex
+                        "Last selected Spool for Tool %d from plugin-settings %s"
+                        % (
+                            toolIndex,
+                            "could not be read."
+                            if self._isSpoolUnreadable(databaseId)
+                            else "not found in database. Maybe deleted in the meantime.",
+                        )
                     )
             spoolModelList.append(spoolModel)
             # No event fired here on purpose: this is a pure read, called on every
@@ -721,6 +726,11 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             # via _announceSpoolSelectionChange().
 
         return spoolModelList
+
+    def _isSpoolUnreadable(self, databaseId):
+        # Why loadSpool() has just returned None: the database could not be asked, or it
+        # does not have the spool (any more).
+        return self._databaseManager.lastKnownSpool(databaseId) is not None
 
     def _createSpoolModelFromLegacy(self, allSpoolLegacyList):
         allSpoolModels = list()
@@ -1126,6 +1136,14 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         databaseId = self._toIntFromJSONOrNone("databaseId", jsonData)
         toolIndex = self._toIntFromJSONOrNone("toolIndex", jsonData)
+
+        if (
+            databaseId != -1
+            and self._databaseManager.loadSpool(databaseId) is None
+            and self._isSpoolUnreadable(databaseId)
+        ):
+            # _selectSpool() would take the spool out of its tool as if it was deleted
+            abort(503)
 
         if self._printer.is_printing():
             # changing a spool mid-print? we want to know
