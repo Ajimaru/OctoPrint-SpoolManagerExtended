@@ -32,6 +32,36 @@ from octoprint_SpoolManagerExtended.models.SpoolModel import SpoolModel
 SERVER = os.environ.get("SPOOLMANAGER_TEST_POSTGRES")
 DOCUMENTATION = pathlib.Path(__file__).parents[2] / "docs" / "Configuration.md"
 
+# The tables of SpoolManager 1.3.0, the first version with PostgreSQL, and a spool. There
+# was never an older scheme version than its 4 in PostgreSQL.
+OLDEST_SCHEME = """
+CREATE TABLE spo_pluginmetadatamodel (
+  "databaseId" SERIAL NOT NULL PRIMARY KEY,
+  "created" TIMESTAMP NOT NULL, "updated" TIMESTAMP NOT NULL,
+  "version" SMALLINT, "originator" CHAR(60),
+  "key" VARCHAR(255) NOT NULL, "value" VARCHAR(255) NOT NULL
+);
+CREATE TABLE spo_spoolmodel (
+  "databaseId" SERIAL NOT NULL PRIMARY KEY,
+  "created" TIMESTAMP NOT NULL, "updated" TIMESTAMP NOT NULL,
+  "version" SMALLINT, "originator" CHAR(60), "isActive" BOOLEAN, "isTemplate" BOOLEAN,
+  "displayName" VARCHAR(255), "vendor" VARCHAR(255), "totalWeight" REAL,
+  "spoolWeight" REAL, "usedWeight" REAL, "remainingWeight" REAL, "totalLength" INTEGER,
+  "usedLength" INTEGER, "code" VARCHAR(255), "firstUse" TIMESTAMP, "lastUse" TIMESTAMP,
+  "purchasedFrom" VARCHAR(255), "purchasedOn" DATE, "cost" REAL, "costUnit" VARCHAR(255),
+  "labels" TEXT, "noteText" TEXT, "noteDeltaFormat" TEXT, "noteHtml" TEXT,
+  "material" VARCHAR(255), "materialCharacteristic" VARCHAR(255), "density" REAL,
+  "diameter" REAL, "diameterTolerance" REAL, "colorName" VARCHAR(255),
+  "color" VARCHAR(255), "flowRateCompensation" INTEGER, "temperature" INTEGER,
+  "bedTemperature" INTEGER, "enclosureTemperature" INTEGER
+);
+INSERT INTO spo_pluginmetadatamodel ("created", "updated", "key", "value")
+  VALUES (now(), now(), 'databaseSchemeVersion', '4');
+INSERT INTO spo_spoolmodel
+  ("created", "updated", "displayName", "colorName", "totalWeight", "usedWeight")
+  VALUES (now(), now(), 'Old spool', 'galaxy purple', 1000, 100);
+"""
+
 
 @unittest.skipUnless(SERVER, "SPOOLMANAGER_TEST_POSTGRES does not name a server")
 class TestPostgreSQLServer(unittest.TestCase):
@@ -232,14 +262,9 @@ class TestPostgreSQLServer(unittest.TestCase):
         documentation = DOCUMENTATION.read_text(encoding="utf-8")
         sql = re.search(r"```sql\n(BEGIN;.*?COMMIT;)\n```", documentation, re.S).group(1)
         self.assertIn("SET value = '%d'" % CURRENT_DATABASE_SCHEME_VERSION, sql)
-        databaseId = self._save(
-            colorName="galaxy purple", totalWeight=1000.0, usedWeight=100.0
-        )
         columns = self._columns()
-        for column in re.findall(r'ADD COLUMN IF NOT EXISTS "(\w+)"', sql):
-            self._sql('ALTER TABLE spo_spoolmodel DROP COLUMN "%s"' % column)
-        self._sql('UPDATE spo_spoolmodel SET "remainingWeight" = NULL')
-        self._sql("UPDATE spo_pluginmetadatamodel SET value = '4'")
+        self._sql("DROP TABLE spo_spoolmodel, spo_pluginmetadatamodel")
+        self._sql(OLDEST_SCHEME)
         self.assertTrue(self._start().isSchemeUpgradeNeeded())
 
         self._sql(sql)
@@ -247,7 +272,8 @@ class TestPostgreSQLServer(unittest.TestCase):
         self.manager = self._start()
         self.assertFalse(self.manager.isSchemeUpgradeNeeded())
         self.assertEqual(self._columns(), columns)
-        spool = self.manager.loadSpool(databaseId)
+        spool = self.manager.loadSpool(1)
+        self.assertEqual(spool.displayName, "Old spool")
         self.assertEqual(spool.colorName, "Galaxy Purple")
         self.assertEqual(spool.remainingWeight, 900.0)
 
