@@ -72,11 +72,12 @@ In OctoPrint, open **Settings → Plugin Manager → Get More…**, paste this U
 under **… from URL**, click **Install** and restart OctoPrint:
 
 ```text
-https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/releases/latest/download/OctoPrint-SpoolManagerExtended-latest.zip
+https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/archive/refs/heads/main.zip
 ```
 
-The link always installs the newest stable release; updates then arrive through
-OctoPrint's Software Update. Pre-releases and older versions are on the
+The link installs the newest release from the `main` branch, for now a beta. Updates
+arrive through OctoPrint's Software Update; to be offered further betas, select its
+**Pre-release** channel there. All versions are on the
 [releases page](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended/releases).
 
 ## Documentation
