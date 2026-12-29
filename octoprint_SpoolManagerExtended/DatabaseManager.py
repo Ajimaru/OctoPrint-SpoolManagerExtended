@@ -57,6 +57,10 @@ MODELS = [PluginMetaDataModel, SpoolModel]
 # default.
 CONNECT_TIMEOUT = 10
 
+# Seconds to wait for a single answer of a MySQL server; the driver of PostgreSQL has no
+# such limit.
+READ_TIMEOUT = 30
+
 # Seconds to wait for a database that is only looked at, e.g. by the connection test.
 LOOK_CONNECT_TIMEOUT = 5
 LOOK_READ_TIMEOUT = 15
@@ -204,9 +208,15 @@ class DatabaseManager:
                     connect_timeout=CONNECT_TIMEOUT,
                 )
             else:
-                # Connect to a MySQL database on network.
+                # Connect to a MySQL database on network. Its driver only limits the wait
+                # for the connection, not for the first answer.
                 database = _ReconnectingMySQLDatabase(
-                    databaseName, user=user, password=password, host=host, port=port
+                    databaseName,
+                    user=user,
+                    password=password,
+                    host=host,
+                    port=port,
+                    read_timeout=READ_TIMEOUT,
                 )
 
         return database

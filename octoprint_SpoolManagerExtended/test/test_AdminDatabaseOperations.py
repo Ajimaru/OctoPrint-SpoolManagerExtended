@@ -756,6 +756,7 @@ class TestSilentServer(unittest.TestCase):
         # psycopg2 waits for whole seconds only, and never less than two
         limits = {
             "CONNECT_TIMEOUT": 2,
+            "READ_TIMEOUT": 0.2,
             "LOOK_CONNECT_TIMEOUT": 2,
             "LOOK_READ_TIMEOUT": 0.2,
         }
@@ -783,11 +784,13 @@ class TestSilentServer(unittest.TestCase):
                     "The database server did not answer in time.",
                 )
 
-    def test_everyOtherConnectionToPostgreSQLGivesUp(self):
+    def test_everyOtherConnectionGivesUp(self):
         # The start of OctoPrint and the end of a print waited for such a server for ever.
-        self.assertIsNone(
-            self._askSilentServer("postgres", DatabaseManager.readSchemeVersion)
-        )
+        for databaseType in ("mysql", "postgres"):
+            with self.subTest(databaseType):
+                self.assertIsNone(
+                    self._askSilentServer(databaseType, DatabaseManager.readSchemeVersion)
+                )
 
     def test_savingTheSettingsGivesUp(self):
         self._askSilentServer("mysql", DatabaseManager.createMissingTables)
