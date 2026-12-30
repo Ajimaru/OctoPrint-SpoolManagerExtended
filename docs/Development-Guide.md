@@ -118,6 +118,10 @@ flowchart LR
   (`sdPositionEstimated`), any other by the progress in the end event (`progressEstimated`).
   The `source` field of `spool_weight_updated_after_print` and `print_job_usage_booked`
   carries these names.
+- **Streamed prints are not estimated:** the sliced figures and their shares stand in only
+  where the odometer cannot count. A print whose lines are tagged `source:file` is streamed
+  (`_isStreamedPrint`): what the odometer did not count was not extruded, whether the print
+  was canceled while it was heating or a tool was not used again after a pause.
 - **Start of the count:** OctoPrint sends a file's first lines while `PrintStarted` still
   waits in the event queue. The odometer therefore starts with the command OctoPrint tags as
   the start of a print (`_countFromFirstLine()`), or a relative mode (`M83`), a tool (`T1`) or

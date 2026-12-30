@@ -119,6 +119,7 @@ class FakePlugin:
         self._u1RfidManager = NotOnMoonraker()
         self._lastPrintJobUsage = None
         self._slicedUsageAlreadyBooked = False
+        self._isStreamedPrint = False
         self._printJobStartedTimestamp = None
         self._usageCountedSince = None
         self._printJobStartFileLocation = ("printer", JOB_PATH)

@@ -20,6 +20,7 @@ START_TAGS = {"trigger:comm.start_print", "trigger:comm.reset_line_numbers"}
 
 class SerialPlugin(EventPlugin):
     PRINT_START_TAG = SpoolmanagerPlugin.PRINT_START_TAG
+    FILE_LINE_TAG = SpoolmanagerPlugin.FILE_LINE_TAG
     on_sentGCodeHook = SpoolmanagerPlugin.on_sentGCodeHook
     _countFromFirstLine = SpoolmanagerPlugin._countFromFirstLine
 

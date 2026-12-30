@@ -212,6 +212,9 @@ class SpoolmanagerPlugin(
         # "reported" from its PRINT_STARTED until its end is booked - see
         # _countFromFirstLine()
         self._countedPrint = None
+        # whether OctoPrint sends the print's file line by line, so that the odometer
+        # counts all of it
+        self._isStreamedPrint = False
         # the last note about the job's file, so that repeated lookups log it once
         self._lastPrinterFileNote = None
         # cache for per-tool filament usage read from Moonraker: (host, port, path) ->
@@ -2045,6 +2048,7 @@ class SpoolmanagerPlugin(
 
         if self._countedPrint != "sent":
             self.myFilamentOdometer.start_count()
+            self._isStreamedPrint = False
         self._countedPrint = "reported"
         self._slicedUsageAlreadyBooked = False
         self._printJobStartedTimestamp = time.time()
@@ -2535,7 +2539,8 @@ class SpoolmanagerPlugin(
         reload = False
         slicedLengthsRead = False
         slicedUsageBooked = False
-        slicedUsagePlausible = (
+        # What the odometer did not count of a streamed print was not extruded.
+        slicedUsagePlausible = not self._isStreamedPrint and (
             printDuration is None
             or printDuration >= self.MINIMUM_PRINT_DURATION_FOR_SLICED_USAGE
         )
@@ -3377,12 +3382,15 @@ class SpoolmanagerPlugin(
 
     # OctoPrint's tag on the commands that start a print, ahead of the file's own lines
     PRINT_START_TAG = "trigger:comm.start_print"
+    # and on those lines, which a print from the printer's SD card does not have
+    FILE_LINE_TAG = "source:file"
 
     def _countFromFirstLine(self):
         """
         Starts the count with the print itself. PRINT_STARTED is handled while the file's
         first lines are already being sent, too late for the modes and the tool they set.
         """
+        self._isStreamedPrint = False
         if self._countedPrint == "reported":
             # the event was faster, or the print before is not booked yet: its count stays
             self.myFilamentOdometer.start_file()
@@ -3408,6 +3416,8 @@ class SpoolmanagerPlugin(
         # to hold every line sent so far.
         if self.PRINT_START_TAG in tags:
             self._countFromFirstLine()
+        elif self.FILE_LINE_TAG in tags:
+            self._isStreamedPrint = True
         self.myFilamentOdometer.processGCodeLine(cmd)
 
     # Listen to what the printer answers (thread: comm.monitoring_thread). Only the SD

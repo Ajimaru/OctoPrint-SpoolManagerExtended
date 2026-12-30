@@ -144,12 +144,13 @@ flowchart TD
 ```
 
 The serial odometer counts what OctoPrint sends to the printer, so it is exact for that
-spool; a line the printer asks for again counts once. Klipper keeps one count per job; it is
-exact for a job on one tool and an estimate for several. Prints that run from the printer's
-own storage use the sliced figures. When such a print fails or is canceled, only the part
-printed so far is booked, an estimate: a serial printer's SD print up to the last reported
-file position, any other (a Bambu printer, for example) the sliced figures times the
-progress the printer reported.
+spool: a line the printer asks for again counts once, and a print canceled before it
+extrudes books nothing. Klipper keeps one count per job; it is exact for a job on one
+tool and an estimate for several. Prints that run from the printer's own storage use the
+sliced figures. When such a print fails or is canceled, only the part printed so far is
+booked, an estimate: a serial printer's SD print up to the last reported file position,
+any other (a Bambu printer, for example) the sliced figures times the progress the
+printer reported.
 
 The first and last use of a spool change only when filament is booked on it: not for a tool
 the print does not use, nor for a print canceled before it extrudes. The first use is the
