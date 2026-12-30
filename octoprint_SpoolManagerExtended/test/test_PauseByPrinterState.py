@@ -39,6 +39,7 @@ class FakePrinter:
 
 class EventPlugin(FakePlugin):
     on_event = SpoolmanagerPlugin.on_event
+    _beginPrintJob = SpoolmanagerPlugin._beginPrintJob
     _on_printJobStarted = SpoolmanagerPlugin._on_printJobStarted
     _on_printJobFinished = SpoolmanagerPlugin._on_printJobFinished
     _notePrinterState = SpoolmanagerPlugin._notePrinterState

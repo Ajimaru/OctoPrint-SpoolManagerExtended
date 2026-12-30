@@ -2032,6 +2032,14 @@ class SpoolmanagerPlugin(
         self.myFilamentOdometer.set_g90_extruder(g90InfluencesExtruder)
         self._printerUploadAnalysis.set_g90_extruder(g90InfluencesExtruder)
 
+    def _beginPrintJob(self, payload):
+        self.alreadyCanceled = False
+        self._printJobRunning = True
+        self._printerWasIdle = False
+        self._startedOnIdlePrinter = self._printerState == "OPERATIONAL"
+        self._noteStartedFile(payload)
+        self._on_printJobStarted()
+
     def _on_printJobStarted(self):
         # starting new print
 
@@ -2125,6 +2133,14 @@ class SpoolmanagerPlugin(
         canceled during a pause. Such a print is booked here: any other connector goes
         through CANCELLING and reports the end before the printer is OPERATIONAL again.
         """
+        if (
+            stateId == "PRINTING"
+            and self._printerWasIdle
+            and self._isMoonrakerConnection()
+        ):
+            # Started at the printer: the Moonraker connector does not report the start of
+            # such a print. For a serial printer it would be an upload to its SD card.
+            self._beginPrintJob({})
         wasPrinting = self._printerState in self.PRINTING_STATES
         if (
             stateId in ("STARTING", "PRINTING")
@@ -3445,12 +3461,7 @@ class SpoolmanagerPlugin(
             if self._isRunningPrintJobStartedAgain():
                 self._logger.info("The running print was reported as started again")
             else:
-                self.alreadyCanceled = False
-                self._printJobRunning = True
-                self._printerWasIdle = False
-                self._startedOnIdlePrinter = self._printerState == "OPERATIONAL"
-                self._noteStartedFile(payload or {})
-                self._on_printJobStarted()
+                self._beginPrintJob(payload or {})
 
         elif Events.PRINT_PAUSED == event:
             self._on_printJobFinished("paused", payload)
