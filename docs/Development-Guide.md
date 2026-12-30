@@ -66,6 +66,7 @@ loads the plugin.
 | `newodometer.py` | Extrusion per tool from the G-code sent to serial printers. |
 | `PrinterUploadAnalysis.py` | Filament figures of files uploaded to or stored on the printer. |
 | `PendingUsage.py` | Filament that could not be booked on its spool yet, tried again every minute. |
+| `InterruptedPrint.py` | What is booked of a print whose connection was lost, until the end of that print. |
 | `U1RfidManager.py` | Snapmaker U1 RFID channels through Moonraker. |
 | `MqttManager.py`, `mqttcore.py` | Publishing through OctoPrint-MQTT and Home Assistant discovery (shared MQTT core). |
 | `common/` | Settings keys, CSV import and export, names of downloaded files, inventory report, OctoScale URL/firmware/weight parsing, NFC tag formats and parsers (OpenSpool, OpenPrintTag, TigerTag, vendor tags), SpoolmanDB and TigerTag id services. |
@@ -118,11 +119,34 @@ flowchart LR
   (`sdPositionEstimated`), any other by the progress in the end event (`progressEstimated`).
   The `source` field of `spool_weight_updated_after_print` and `print_job_usage_booked`
   carries these names.
+- **Streamed prints are not estimated:** the sliced figures and their shares stand in only
+  where the odometer cannot count. A print whose lines are tagged `source:file` is streamed
+  (`_isStreamedPrint`): what the odometer did not count was not extruded, whether the print
+  was canceled while it was heating or a tool was not used again after a pause.
 - **Start of the count:** OctoPrint sends a file's first lines while `PrintStarted` still
   waits in the event queue. The odometer therefore starts with the command OctoPrint tags as
   the start of a print (`_countFromFirstLine()`), or a relative mode (`M83`), a tool (`T1`) or
   a purge line at the top of the file would be lost. If the print before is not booked yet,
   its count stays. Without that command, as on other connectors, the event starts the count.
+- **Prints started at the printer:** the Moonraker connector reports the end of such a print,
+  but not its start. `_notePrinterState()` begins the print once a printer on Moonraker that
+  was idle is `PRINTING` (`_beginPrintJob()`, as `PrintStarted` does), or no more than what
+  Klipper counted beyond the print before would be booked. Other printers are left out:
+  OctoPrint also reports a serial one as `PRINTING` while it sends a file to its SD card.
+  The connector also keeps the progress of the print before until the file goes on after its
+  start macro. Until a lower one is reported it counts as unknown (`_isProgressOutdated`), or
+  a print whose connection is lost while the printer heats up would be booked in full.
+- **Lines sent again:** when a serial printer asks for a line again, OctoPrint calls the G-code
+  sent hook for it once more. Such a line is told by its `tags` only: they are `None`, while
+  every other line has at least an empty set. It is skipped, as it was counted the first time.
+- **First and last use:** `_addUsageToSpool()` sets both, and only for more than 0 mm. The
+  first use is the time since when the booked filament has been counted
+  (`_usageCountedSince`). `_notePrinterState()` sets it when a print begins, when OctoPrint
+  connects to one that is paused, and when one goes on after a pause that booked what the
+  odometer had counted. The events do not tell: the Moonraker connector sends no
+  `PrintStarted` for a print that was started at the printer, the Bambu connector also sends
+  it for a resumed one. A change of a spool without a pause sets it as well. If it is
+  unknown, the time of the booking is taken.
 - **`G90`/`G91` and the extruder:** whether they switch it as well is OctoPrint's own setting
   (`feature.g90InfluencesExtruder`), read from the global settings and again after every
   change of the settings (`_applyG90Setting()`).
@@ -135,6 +159,31 @@ flowchart LR
   end of the print before as the end of the new one. A print that started on an idle printer
   and ends before `PRINTING` was reported books counted filament only, neither its sliced
   length nor a share of it (`_endedBeforePrinting()`, for up to ten minutes after the start).
+- **Connection lost during a print:** OctoPrint sends `PrintFailed` with the reason
+  `error` and, unlike in every other event, the progress as a fraction. By then the job is
+  gone: a file on the printer cannot be read any more, and the plate it was printed from is
+  not known. The sliced lengths read last count instead (`_lastSlicedLengths`). If the
+  printer goes on, the print is reported like a new one after the connection is back, and
+  its end tells the usage of all of it. `InterruptedPrint` therefore keeps what was booked
+  at the loss (`interruptedPrint.json` in the plugin's data folder), and the end books only
+  the rest. Until then, the check for enough filament asks for the rest only as well. Each
+  part has a `print_job_usage_booked` of its own, with its own start.
+- **End of such a print:** it is taken for over once the printer has a file of another name,
+  a lower progress is reported (`on_print_progress()`) or Klipper tells of a start after the
+  first loss (`_noteMoonrakerPrintStart()`, at the return and at the end). An absolute path
+  is no other file: it is internal to the printer, and the Bambu connector has it until it
+  has listed the printer's files. A Bambu printer does not tell when its print started. If
+  it prints the same file again, and OctoPrint is not connected before that has got as far
+  as the print that was lost, the new print is taken for the old one, and too little is
+  booked.
+- **Losses that are not reported:** nothing is kept for a serial printer. OctoPrint does not
+  notice that one goes on with a print from its SD card, so any later print is a new one. A
+  connection lost during a pause is not reported either: the end of the print then books all
+  of it. The Bambu connector tells no progress of a print that is still paused when the
+  connection is back. If it is canceled then, the progress from before the loss is booked.
+- **Lingering connection:** after a loss, the Bambu connector's old connection may come
+  back beside the new one. Everything is reported twice then. A print that ended in the
+  meantime is reported as running, and its end, if at all, with the start of the next one.
 - **Database gone at the end of a print:** the events go out as always, with the spools as
   they were last read. Only the booking is kept (`pendingUsage.json` in the plugin's data
   folder) and done later, without another event: by then the tool may have another spool.

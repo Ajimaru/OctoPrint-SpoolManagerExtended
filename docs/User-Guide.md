@@ -130,6 +130,7 @@ flowchart TD
     conn -->|"Bambu / printer storage"| storage{"How the print ended"}
     storage -->|"done"| sliced["Sliced figures<br/>from the file's metadata"]
     storage -->|"failed or canceled"| early["Sliced figures up to where it stopped:<br/>SD file position, else reported progress"]
+    klipper -.->|"connection lost"| early
     odo --> finish["Print done, failed or canceled"]
     klipper --> finish
     sliced --> finish
@@ -137,18 +138,33 @@ flowchart TD
     finish --> book["Used length and weight<br/>booked on each tool's spool"]
     book -.->|"database not reachable"| later["Kept, and tried again<br/>every minute"]
     later -.-> book
-    book --> update["Spool: used and remaining amount,<br/>last use"]
+    book --> update["Spool: used and remaining amount,<br/>first and last use"]
     update --> ui["Sidebar and table updated"]
     update --> mqtt["MQTT / Home Assistant<br/>(if enabled)"]
     update --> pjh["Event for Print Job History Extended"]
 ```
 
 The serial odometer counts what OctoPrint sends to the printer, so it is exact for that
-spool. Klipper keeps one count per job; it is exact for a job on one tool and an estimate
-for several. Prints that run from the printer's own storage use the sliced figures. When
-such a print fails or is canceled, only the part printed so far is booked, an estimate: a
-serial printer's SD print up to the last reported file position, any other (a Bambu printer,
-for example) the sliced figures times the progress the printer reported.
+spool: a line the printer asks for again counts once, and a print canceled before it
+extrudes books nothing. Klipper keeps one count per job; it is exact for a job on one
+tool and an estimate for several. Prints that run from the printer's own storage use the
+sliced figures. When such a print fails or is canceled, only the part printed so far is
+booked, an estimate: a serial printer's SD print up to the last reported file position,
+any other (a Bambu printer, for example) the sliced figures times the progress the
+printer reported.
+
+If the connection to a printer that runs the print by itself is lost, OctoPrint reports
+the print as failed, and the plugin books what was printed up to then, for a Klipper
+printer as an estimate as well. A Bambu or Klipper printer may go on all the same: once
+OctoPrint is connected again, the end of the print books the rest, also if OctoPrint was
+restarted in the meantime. If the print ends before OctoPrint is connected again, the rest
+may be missing. It always is for a serial printer that goes on with a print from its SD
+card, as OctoPrint does not notice that. Correct the spool by hand then.
+
+The first and last use of a spool change only when filament is booked on it: not for a tool
+the print does not use, nor for a print canceled before it extrudes. The first use is the
+start of the print. For a spool loaded in the middle of a print over the serial connection,
+it is the moment the print resumes or, without a pause, the change.
 
 If the database cannot be reached when a print ends, the used filament is not lost: the
 plugin keeps it, also across a restart of OctoPrint, and books it on the spool within a

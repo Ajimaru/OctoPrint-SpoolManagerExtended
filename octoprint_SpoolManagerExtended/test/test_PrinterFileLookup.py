@@ -329,6 +329,19 @@ class TestPrinterFileLookup(_ProgressBookingTestCase):
                 # and the older one is not even read
                 self.assertEqual(self.storage.downloads, [NAME, NAME])
 
+    def test_itIsReadAtTheStartIfTheJobWasNamedBefore(self):
+        # until the start it counts as deleted, and after the end again
+        self.storage.put(NAME, 1, isListed=False)
+        self._reportJob(NAME)
+        self.assertEqual(self.storage.downloads, [])
+
+        self._reportStart()
+        self._state("PRINTING", 300)
+        self._finish()
+
+        self._assertBooked(1)
+        self.assertEqual(self.storage.downloads, [NAME])
+
     def test_aFailedTransferIsNoReasonToTakeAnotherFile(self):
         self.storage.put(IN_FOLDER, 2)
         self.storage.put(NAME, 1, isListed=False)

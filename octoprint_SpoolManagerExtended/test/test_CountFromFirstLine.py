@@ -20,6 +20,7 @@ START_TAGS = {"trigger:comm.start_print", "trigger:comm.reset_line_numbers"}
 
 class SerialPlugin(EventPlugin):
     PRINT_START_TAG = SpoolmanagerPlugin.PRINT_START_TAG
+    FILE_LINE_TAG = SpoolmanagerPlugin.FILE_LINE_TAG
     on_sentGCodeHook = SpoolmanagerPlugin.on_sentGCodeHook
     _countFromFirstLine = SpoolmanagerPlugin._countFromFirstLine
 
@@ -47,6 +48,11 @@ class TestCountFromFirstLine(_ProgressBookingTestCase):
             self.plugin.on_sentGCodeHook(
                 None, "sent", line, None, None, subcode=None, tags=tags
             )
+
+    def _sendAgain(self, *lines):
+        # The printer asked for them again: OctoPrint calls the hook once more, and what
+        # tells such a line is that it has no tags, not even an empty set.
+        self._send(*lines, tags=None)
 
     def _sendStart(self):
         self._send("M110 N0", tags=START_TAGS)
@@ -176,7 +182,7 @@ class TestCountFromFirstLine(_ProgressBookingTestCase):
         self.assertEqual(self._used(), [20.0, 0.0])
 
     def test_without_the_tagged_command_the_event_starts_the_count(self):
-        self._send("M83", "G1 E50", tags=None)
+        self._send("M83", "G1 E50", tags=set())
         self._fire(Events.PRINT_STARTED)
         self._send("G1 X10 E10", "G1 X20 E10")
         self._fire(Events.PRINT_DONE)
@@ -192,3 +198,42 @@ class TestCountFromFirstLine(_ProgressBookingTestCase):
         self._send("G1 E50", tags=set())
         self._fire(Events.PRINT_STARTED)
         self.assertEqual(self.plugin.shown[-1], [0.0])
+
+    def test_a_line_the_printer_asks_for_again_counts_once(self):
+        self._sendStart()
+        self._fire(Events.PRINT_STARTED)
+        self._send("M83", "G1 X10 E10", "G1 X20 E10")
+        self._sendAgain("G1 X20 E10")
+        self._send("G1 X30 E10")
+        self._fire(Events.PRINT_DONE)
+        self.assertEqual(self._used(), [30.0, 0.0])
+
+    def test_lines_asked_for_again_across_a_reset_of_e_count_once(self):
+        # absolute extrusion: after the reset, E100 looks like another 100 mm
+        self._sendStart()
+        self._fire(Events.PRINT_STARTED)
+        self._send("M82", "G92 E0", "G1 X10 E100", "G92 E0")
+        self._sendAgain("G1 X10 E100", "G92 E0")
+        self._send("G1 X20 E20")
+        self._fire(Events.PRINT_DONE)
+        self.assertEqual(self._used(), [120.0, 0.0])
+
+    def test_the_start_asked_for_again_keeps_the_count(self):
+        self._sendStart()
+        self._send("M83", "G1 X10 E10")
+        self._sendAgain("M110 N0")
+        self._fire(Events.PRINT_STARTED)
+        self._send("G1 X20 E10")
+        self._fire(Events.PRINT_DONE)
+        self.assertEqual(self._used(), [20.0, 0.0])
+
+    def test_a_line_that_is_not_from_the_file_counts_during_a_print(self):
+        # typed into the terminal, or sent by a plugin: tags, but none in them
+        self._sendStart()
+        self._fire(Events.PRINT_STARTED)
+        self._send("M83", "G1 X10 E10")
+        self._send("G1 E5", tags=set())
+        # no word about tags is no line without tags
+        self.plugin.on_sentGCodeHook(None, "sent", "G1 E2", None, None)
+        self._fire(Events.PRINT_DONE)
+        self.assertEqual(self._used(), [17.0, 0.0])

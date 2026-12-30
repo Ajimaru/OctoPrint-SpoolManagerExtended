@@ -9,6 +9,18 @@ import pytest
 
 from octoprint_SpoolManagerExtended import SpoolmanagerPlugin
 from octoprint_SpoolManagerExtended.common.SettingsKeys import SettingsKeys
+from octoprint_SpoolManagerExtended.InterruptedPrint import InterruptedPrint
+
+
+class FakePrinter:
+    def __init__(self, state="OPERATIONAL"):
+        self.state = state
+
+    def is_printing(self):
+        return self.state == "PRINTING"
+
+    def is_paused(self):
+        return self.state == "PAUSED"
 
 
 class FakeSettings:
@@ -21,10 +33,12 @@ class FakeSettings:
 
 
 @pytest.fixture
-def plugin():
+def plugin(tmp_path):
     instance = SpoolmanagerPlugin.__new__(SpoolmanagerPlugin)
     instance._logger = logging.getLogger("test.requiredweight")
     instance._settings = FakeSettings()
+    instance._printer = FakePrinter()
+    instance._interruptedPrint = InterruptedPrint(instance._logger, str(tmp_path))
     instance._sendMessageToClient = mock.Mock()
     instance._readingFilamentMetaData = mock.Mock()
     instance._unslicedJobFile = None
@@ -113,6 +127,38 @@ def test_not_enough_including_the_safety_length(plugin):
     assert detail["requiredWeight"] == pytest.approx(weight(10500.0))
     assert detail["notEnough"] is True and result["notEnough"] is True
     assert messages(plugin) == ["Filament not enough!"]
+
+
+@pytest.mark.parametrize(
+    "state, length",
+    [
+        ("PRINTING", 600.0),
+        ("PAUSED", 600.0),
+        # that print has ended, and the same file is about to be printed anew
+        ("OPERATIONAL", 1000.0),
+    ],
+)
+def test_a_print_that_went_on_without_a_connection_needs_the_rest(plugin, state, length):
+    plugin.metaDataFilamentLengths = [1000.0, 500.0]
+    plugin._interruptedPrint.keep("box.gcode.3mf", 0.4, 0.0, {0: 400.0})
+    plugin._printer = FakePrinter(state)
+
+    result = plugin._evaluateRequiredWeight([spool(), spool()])
+
+    first, second = result["detailedSpoolResult"]
+    assert (first["requiredLength"], second["requiredLength"]) == (length, 500.0)
+    assert first["requiredWeight"] == pytest.approx(weight(length))
+
+
+def test_what_is_booked_may_be_more_than_the_print_needs(plugin):
+    # the file was sliced anew
+    plugin.metaDataFilamentLengths = [300.0]
+    plugin._interruptedPrint.keep("box.gcode.3mf", 0.4, 0.0, {0: 400.0})
+    plugin._printer = FakePrinter("PRINTING")
+
+    (detail,) = plugin._evaluateRequiredWeight([spool()])["detailedSpoolResult"]
+
+    assert (detail["requiredLength"], detail["notEnough"]) == (0.0, False)
 
 
 def test_missing_spool_attributes_are_reported(plugin):

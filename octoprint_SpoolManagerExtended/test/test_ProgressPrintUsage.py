@@ -16,6 +16,7 @@ import peewee
 from octoprint_SpoolManagerExtended import SpoolmanagerPlugin
 from octoprint_SpoolManagerExtended.common.SettingsKeys import SettingsKeys
 from octoprint_SpoolManagerExtended.DatabaseManager import MODELS, DatabaseManager
+from octoprint_SpoolManagerExtended.InterruptedPrint import InterruptedPrint
 from octoprint_SpoolManagerExtended.models.SpoolModel import SpoolModel
 
 SPOOL_EVENT = "plugin_spoolmanagerextended_spool_weight_updated_after_print"
@@ -93,6 +94,8 @@ class FakePlugin:
     _calculateWeight = SpoolmanagerPlugin._calculateWeight
     _moonrakerUsagePerTool = SpoolmanagerPlugin._moonrakerUsagePerTool
     _moonrakerJobFilename = staticmethod(SpoolmanagerPlugin._moonrakerJobFilename)
+    _moonrakerPrintStats = SpoolmanagerPlugin._moonrakerPrintStats
+    _noteMoonrakerPrintStart = SpoolmanagerPlugin._noteMoonrakerPrintStart
     _readMoonrakerFilamentUsed = SpoolmanagerPlugin._readMoonrakerFilamentUsed
     _sdPositionUsagePerTool = SpoolmanagerPlugin._sdPositionUsagePerTool
     _progressUsagePerTool = SpoolmanagerPlugin._progressUsagePerTool
@@ -119,7 +122,11 @@ class FakePlugin:
         self._u1RfidManager = NotOnMoonraker()
         self._lastPrintJobUsage = None
         self._slicedUsageAlreadyBooked = False
+        self._isStreamedPrint = False
+        self._interruptedPrint = InterruptedPrint(self._logger, "no such folder")
+        self._lastSlicedLengths = (None, [])
         self._printJobStartedTimestamp = None
+        self._usageCountedSince = None
         self._printJobStartFileLocation = ("printer", JOB_PATH)
         self._moonrakerUsageBooked = 0.0
         self._moonrakerFilamentCache = {}
@@ -370,6 +377,7 @@ class TestJobEndProgress(unittest.TestCase):
         plugin = types.SimpleNamespace(
             _printer=types.SimpleNamespace(get_current_data=get_current_data),
             _logger=logging.getLogger("test.jobendprogress"),
+            _isProgressOutdated=False,
         )
         plugin._printerCompletion = types.MethodType(
             SpoolmanagerPlugin._printerCompletion, plugin
@@ -388,6 +396,36 @@ class TestJobEndProgress(unittest.TestCase):
         self.assertEqual(0.375, SpoolmanagerPlugin._jobEndProgress(plugin, {}))
         self.assertEqual(0.375, SpoolmanagerPlugin._jobEndProgress(plugin, None))
 
+    def test_aLostConnectionTellsAFraction(self):
+        # PRINT_FAILED carries the progress as OctoPrint keeps it, and 0 without one
+        plugin = self._plugin({"progress": {"completion": 10.0}})
+        for progress in (0.62, 1.0, 0.004, 0):
+            payload = {"reason": "error", "progress": progress}
+            self.assertEqual(
+                progress, SpoolmanagerPlugin._jobEndProgress(plugin, payload)
+            )
+
+    def test_anythingElseIsAPercentage(self):
+        for payload in (
+            {"reason": "cancelled", "progress": 1},
+            # what the printer's completion was when it paused
+            {"progress": 1.0},
+            # should OctoPrint tell it like in the other events one day
+            {"reason": "error", "progress": 1},
+        ):
+            self.assertEqual(
+                0.01, SpoolmanagerPlugin._jobEndProgress(self._plugin({}), payload)
+            )
+        payload = {"reason": "error", "progress": 40.0}
+        self.assertEqual(
+            0.4, SpoolmanagerPlugin._jobEndProgress(self._plugin({}), payload)
+        )
+        # and the completion is a percentage even then
+        plugin = self._plugin({"progress": {"completion": 0.5}})
+        self.assertEqual(
+            0.005, SpoolmanagerPlugin._jobEndProgress(plugin, {"reason": "error"})
+        )
+
     def test_outOfRangeValuesAreClamped(self):
         plugin = self._plugin({})
         self.assertEqual(
@@ -396,6 +434,12 @@ class TestJobEndProgress(unittest.TestCase):
         self.assertEqual(
             0.0, SpoolmanagerPlugin._jobEndProgress(plugin, {"progress": -1})
         )
+
+    def test_thatOfThePrintBeforeIsNone(self):
+        plugin = self._plugin({"progress": {"completion": 100.0}})
+        plugin._isProgressOutdated = True
+        for payload in ({"reason": "error", "progress": 1.0}, {"progress": 100}, None):
+            self.assertIsNone(SpoolmanagerPlugin._jobEndProgress(plugin, payload))
 
     def test_nothingKnownIsNone(self):
         self.assertIsNone(SpoolmanagerPlugin._jobEndProgress(self._plugin({}), {}))
