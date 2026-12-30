@@ -51,6 +51,7 @@ from octoprint_SpoolManagerExtended.DatabaseManager import (
     DATABASE_FILE_NAME,
     DatabaseManager,
 )
+from octoprint_SpoolManagerExtended.InterruptedPrint import InterruptedPrint
 from octoprint_SpoolManagerExtended.MqttManager import MqttManager
 from octoprint_SpoolManagerExtended.newodometer import NewFilamentOdometer
 from octoprint_SpoolManagerExtended.PendingUsage import PendingUsage
@@ -143,6 +144,12 @@ def _isSameJobPath(reportedPath, path):
     )
 
 
+def _hasSameFileName(path, knownPath):
+    # Whatever the folder: a connector may leave it out, or have one of its own for the
+    # files from OctoPrint.
+    return bool(path) and _isSameJobPath(path.rsplit("/", 1)[-1], knownPath)
+
+
 def _newestFileNamed(printerFiles, path):
     # The newest other file of that name on the printer, in whatever folder, or None. The
     # name of a file internal to the printer says nothing.
@@ -171,6 +178,19 @@ def _isRefusedByPrinter(error):
     return False
 
 
+def _isConnectionLost(payload):
+    # The reason of a PRINT_FAILED that OctoPrint sends when the printer's state changes
+    # to an error or to closed during a print. After a cancel it is "cancelled".
+    return bool(payload) and payload.get("reason") == "error"
+
+
+def _mayBeReportedAgain(payload):
+    # Whether a connection was lost to a printer whose print OctoPrint picks up again if
+    # it goes on. It does not notice that a serial printer goes on with a print from its
+    # SD card.
+    return _isConnectionLost(payload) and payload.get("connector") != "serial"
+
+
 class SpoolmanagerPlugin(
     SpoolManagerAPI,
     octoprint.plugin.SimpleApiPlugin,
@@ -180,6 +200,7 @@ class SpoolmanagerPlugin(
     octoprint.plugin.StartupPlugin,
     octoprint.plugin.ShutdownPlugin,
     octoprint.plugin.EventHandlerPlugin,
+    octoprint.plugin.ProgressPlugin,
 ):
     """OctoPrint plugin that manages filament spools."""
 
@@ -217,6 +238,9 @@ class SpoolmanagerPlugin(
         self._isStreamedPrint = False
         # the last note about the job's file, so that repeated lookups log it once
         self._lastPrinterFileNote = None
+        # the last job file whose sliced lengths could be read, and those lengths per tool
+        # - for a print whose connection is lost, see _slicedLengthsPerTool()
+        self._lastSlicedLengths = (None, [])
         # cache for per-tool filament usage read from Moonraker: (host, port, path) ->
         # (filament,)
         self._moonrakerFilamentCache = {}
@@ -285,6 +309,12 @@ class SpoolmanagerPlugin(
             self.get_plugin_data_folder(),
             self._databaseManager,
             self._bookPendingUsage,
+        )
+        # whether the printer's progress is still that of the print before
+        self._isProgressOutdated = False
+        # what is booked of a print whose connection was lost
+        self._interruptedPrint = InterruptedPrint(
+            self._logger, self.get_plugin_data_folder()
         )
 
         self.myFilamentOdometer = NewFilamentOdometer(self._extrusionValuesChanged)
@@ -1792,6 +1822,7 @@ class SpoolmanagerPlugin(
             self.metaDataFilamentLengths[toolIndex] = toolData["length"]
             filamentLengthPresentInMeta = True
 
+        self._lastSlicedLengths = (path, self.metaDataFilamentLengths)
         return filamentLengthPresentInMeta
 
     def _uploadAnalysisStillRunning(self, origin, path):
@@ -1825,10 +1856,17 @@ class SpoolmanagerPlugin(
                 requiredWeightResultDict["slicedJobFilePath"] = self._unslicedJobFile[1]
             return requiredWeightResultDict
 
+        isRunning = self._printer.is_printing() or self._printer.is_paused()
         # loop over all tools
-        for toolIndex, filamentLength in enumerate(self.metaDataFilamentLengths):
+        for toolIndex, slicedLength in enumerate(self.metaDataFilamentLengths):
             if forToolIndex is not None and forToolIndex != toolIndex:
                 continue
+            filamentLength = slicedLength
+            if isRunning:
+                # a print whose connection was lost needs only what is not booked yet
+                filamentLength = max(
+                    0.0, slicedLength - self._interruptedPrint.bookedLength(toolIndex)
+                )
             selectedSpool = (
                 selectedSpools[toolIndex] if toolIndex < len(selectedSpools) else None
             )
@@ -2040,6 +2078,7 @@ class SpoolmanagerPlugin(
         self._printJobRunning = True
         self._printerWasIdle = False
         self._startedOnIdlePrinter = self._printerState == "OPERATIONAL"
+        self._pausedProgress = None
         self._noteStartedFile(payload)
         self._on_printJobStarted()
 
@@ -2105,6 +2144,21 @@ class SpoolmanagerPlugin(
             self._jobFilePath = path
         elif not _isSameJobPath(path, self._jobFilePath):
             self._jobFilePath = path if self._printJobRunning else None
+        if not path or path == self.UNKNOWN_FILE or path.startswith("/"):
+            # No file yet: an absolute path is internal to the printer. The bambu
+            # connector has it until it has listed the printer's files.
+            return
+        if not _hasSameFileName(path, self._interruptedPrint.path):
+            # The printer has another file by now. If the same one is printed anew,
+            # on_print_progress() or _noteMoonrakerPrintStart() notice it.
+            self._interruptedPrint.forget()
+        if (
+            self._printJobRunning
+            and not payload.get("owner")
+            and not _isSameJobPath(path, self._printJobStartFileLocation[1])
+        ):
+            # started at the printer: the connector did not know the file at the start
+            self._printJobStartFileLocation = (payload.get("origin"), path)
 
     # OctoPrint's printer states of a print, from its start to its end
     PRINTING_STATES = (
@@ -2145,6 +2199,11 @@ class SpoolmanagerPlugin(
             # Started at the printer: the Moonraker connector does not report the start of
             # such a print. For a serial printer it would be an upload to its SD card.
             self._beginPrintJob({})
+            # Nor does it reset the progress. Klipper tells one when the file goes on
+            # after its start macro, that is when the printer has heated up.
+            self._isProgressOutdated = True
+            if self._interruptedPrint.path is not None:
+                self._noteMoonrakerPrintStart(self._moonrakerPrintStats())
         wasPrinting = self._printerState in self.PRINTING_STATES
         if (
             stateId in ("STARTING", "PRINTING")
@@ -2164,8 +2223,11 @@ class SpoolmanagerPlugin(
         if stateId not in self.PRINTING_STATES:
             self._printerWasIdle = True
         if self._printerPaused:
-            # gone once the printer has dropped the job
-            self._pausedProgress = self._printerCompletion()
+            # Gone once the printer has dropped the job. After a lost connection the bambu
+            # connector tells none for a paused print: then it is what it was before.
+            completion = self._printerCompletion()
+            if completion is not None:
+                self._pausedProgress = completion
         elif wasPaused and stateId == "OPERATIONAL" and self._printJobRunning:
             self._logger.info("The print was canceled during a pause")
             self._printJobRunning = False
@@ -2184,6 +2246,16 @@ class SpoolmanagerPlugin(
             and self._printJobStartedTimestamp is not None
             and time.time() - self._printJobStartedTimestamp < self.SECOND_START_SECONDS
         )
+
+    def on_print_progress(self, storage, path, progress):
+        """Notice when the printer starts anew since the connection was lost."""
+        # Other plugins may hold a report up: as long as the connection is not back, it is
+        # one from before the loss. The events that tell of the return may still wait.
+        if not self._printer.is_closed_or_error():
+            if progress < 100:
+                # else it may be told once more for the print before
+                self._isProgressOutdated = False
+            self._interruptedPrint.noteProgress(progress)
 
     def _printJobFileLocation(self):
         # The job being booked: the current one while the printer still reports it, else
@@ -2210,6 +2282,29 @@ class SpoolmanagerPlugin(
             "printStartDateTime": printStartDateTime,
         }
 
+    def _moonrakerPrintStats(self):
+        # what Klipper tells of its print, empty if it cannot be asked
+        connectorParams = self._u1RfidManager._getConnectorParams()
+        if connectorParams is None:
+            return {}
+        payload = self._u1RfidManager._httpGet(
+            connectorParams["host"],
+            connectorParams["port"],
+            "/printer/objects/query?print_stats="
+            "filament_used,filename,state,total_duration",
+        )
+        printStats = (((payload or {}).get("result") or {}).get("status") or {}).get(
+            "print_stats"
+        )
+        return printStats if isinstance(printStats, dict) else {}
+
+    def _noteMoonrakerPrintStart(self, printStats):
+        # Klipper's count starts with its print: if that was after the connection was
+        # lost, it does not hold what was booked then.
+        totalDuration = printStats.get("total_duration")
+        if isinstance(totalDuration, (int, float)):
+            self._interruptedPrint.noteStart(time.time() - totalDuration)
+
     # print_stats states in which Klipper's filament count for the job is final
     MOONRAKER_FINISHED_PRINT_STATES = ("complete", "cancelled", "error")
 
@@ -2228,18 +2323,8 @@ class SpoolmanagerPlugin(
         The count has to be final and this job's: print_stats must report a finished state
         and this job's file, or the value belongs to the previous or the next job.
         """
-        connectorParams = self._u1RfidManager._getConnectorParams()
-        if connectorParams is None:
-            return None
-        payload = self._u1RfidManager._httpGet(
-            connectorParams["host"],
-            connectorParams["port"],
-            "/printer/objects/query?print_stats=filament_used,filename,state",
-        )
-        printStats = (((payload or {}).get("result") or {}).get("status") or {}).get(
-            "print_stats"
-        )
-        if not isinstance(printStats, dict):
+        printStats = self._moonrakerPrintStats()
+        if not printStats:
             return None
         if printStats.get("filename") != path:
             self._logger.info(
@@ -2259,6 +2344,7 @@ class SpoolmanagerPlugin(
             return None
         if filamentUsed < 0.0:
             return None
+        self._noteMoonrakerPrintStart(printStats)
         return filamentUsed
 
     @staticmethod
@@ -2277,6 +2363,14 @@ class SpoolmanagerPlugin(
 
     def _slicedLengthsPerTool(self, origin, path):
         # the job's sliced length per tool index, 0.0 for tools it does not use
+        lastPath, lastLengths = self._lastSlicedLengths
+        if not _hasSameFileName(path, lastPath):
+            lastLengths = []
+        if lastLengths and self._getCurrentJobFileLocation()[1] is None:
+            # The printer has dropped the job, so its plate is not known any more. And if
+            # the connection is lost, all that can be read is a file of that name in
+            # OctoPrint's uploads, which may be another version.
+            return list(lastLengths)
         lengths = []
         for toolName, toolData in (
             self.api_getJobFilamentUsage(origin, path) or {}
@@ -2284,7 +2378,7 @@ class SpoolmanagerPlugin(
             toolIndex = int(toolName[4:])
             lengths += [0.0] * (toolIndex + 1 - len(lengths))
             lengths[toolIndex] = float(toolData["length"])
-        return lengths
+        return lengths or list(lastLengths)
 
     def _moonrakerUsagePerTool(self):
         """
@@ -2412,7 +2506,12 @@ class SpoolmanagerPlugin(
         (OctoPrint 2 adds it to PRINT_CANCELLED as a whole percentage), else the printer's
         completion (a percentage as well).
         """
+        if self._isProgressOutdated:
+            return None
         percent = payload.get("progress") if payload else None
+        if _isConnectionLost(payload) and isinstance(percent, float) and percent <= 1.0:
+            # only this event has the progress as the fraction OctoPrint keeps
+            return percent
         if percent is None:
             percent = self._printerCompletion()
         try:
@@ -2535,7 +2634,12 @@ class SpoolmanagerPlugin(
         Args:
             printStatus: Final print status.
             printDuration: Print duration in seconds.
+
+        Returns:
+            What was booked without being counted by the odometer, by the index of the
+            tool.
         """
+        uncountedLengths = {}
         reload = False
         slicedLengthsRead = False
         slicedUsageBooked = False
@@ -2667,6 +2771,16 @@ class SpoolmanagerPlugin(
                         "Tool %d: no extrusion tracked by odometer, using sliced "
                         "filament usage of %.1fmm instead" % (toolIndex, slicedLength)
                     )
+
+            if usageSource != "odometer":
+                # It is that of the whole print, so a part of it may be booked: when the
+                # connection was lost.
+                currentExtrusionLength = max(
+                    0.0,
+                    currentExtrusionLength
+                    - self._interruptedPrint.bookedLength(toolIndex),
+                )
+                uncountedLengths[toolIndex] = currentExtrusionLength
 
             if currentExtrusionLength is None:
                 self._logger.info("Tool %d: No filament extruded" % toolIndex)
@@ -2803,6 +2917,7 @@ class SpoolmanagerPlugin(
             )
         if reload:
             self._sendDataToClient(dict(action="reloadTable and sidebarSpools"))
+        return uncountedLengths
 
     def _lastKnownSpoolOfTool(self, toolIndex):
         # The spool selected for a tool, for when it could not be read just now. None if
@@ -3086,18 +3201,21 @@ class SpoolmanagerPlugin(
     #### print job finished
     def _on_printJobFinished(self, printStatus, payload):
         printDuration = payload.get("time") if payload else None
-        if self._printJobStartedTimestamp is not None:
+        startedAt = self._interruptedPrint.startedAt or self._printJobStartedTimestamp
+        if startedAt is not None:
             # Our own clock where it knows better: some connectors (bambu) always report
             # time=0.0, and OctoPrint starts counting again when it takes a late SD status
             # report of a paused printer for a print started there.
-            ownDuration = time.time() - self._printJobStartedTimestamp
+            ownDuration = time.time() - startedAt
             printDuration = max(printDuration or 0.0, ownDuration)
+        isEndOfPrint = printStatus != "paused"
         if self._endedBeforePrinting():
             self._logger.info(
                 "print %s before the printer printed - only counted filament is booked"
                 % printStatus
             )
             printDuration = 0.0
+            isEndOfPrint = False
         elif (
             printDuration is not None
             and printDuration < self.MINIMUM_PRINT_DURATION_FOR_SLICED_USAGE
@@ -3105,7 +3223,18 @@ class SpoolmanagerPlugin(
             self._logShortJobEnd(printStatus, printDuration)
         self._printJobEndFilePosition = self._jobEndFilePosition(payload)
         self._printJobEndProgress = self._jobEndProgress(payload)
-        self.commitOdometerData(printStatus=printStatus, printDuration=printDuration)
+        uncountedLengths = self.commitOdometerData(
+            printStatus=printStatus, printDuration=printDuration
+        )
+        if _mayBeReportedAgain(payload):
+            self._interruptedPrint.keep(
+                self._printJobFileLocation()[1],
+                self._printJobEndProgress,
+                startedAt,
+                uncountedLengths,
+            )
+        elif isEndOfPrint:
+            self._interruptedPrint.forget()
 
         # update remaining data in selected spools after a print
         selectedSpools = self.loadSelectedSpools()

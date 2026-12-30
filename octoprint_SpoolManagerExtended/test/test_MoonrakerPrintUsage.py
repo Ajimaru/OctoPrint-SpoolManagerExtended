@@ -15,6 +15,7 @@ import peewee
 from octoprint_SpoolManagerExtended import SpoolmanagerPlugin
 from octoprint_SpoolManagerExtended.common.SettingsKeys import SettingsKeys
 from octoprint_SpoolManagerExtended.DatabaseManager import MODELS, DatabaseManager
+from octoprint_SpoolManagerExtended.InterruptedPrint import InterruptedPrint
 from octoprint_SpoolManagerExtended.models.SpoolModel import SpoolModel
 
 SPOOL_EVENT = "plugin_spoolmanagerextended_spool_weight_updated_after_print"
@@ -83,6 +84,8 @@ class FakePlugin:
     _sdPositionUsagePerTool = _productionMethod("_sdPositionUsagePerTool")
     _progressUsagePerTool = _productionMethod("_progressUsagePerTool")
     _moonrakerJobFilename = staticmethod(_productionMethod("_moonrakerJobFilename"))
+    _moonrakerPrintStats = _productionMethod("_moonrakerPrintStats")
+    _noteMoonrakerPrintStart = _productionMethod("_noteMoonrakerPrintStart")
     _readMoonrakerFilamentUsed = _productionMethod("_readMoonrakerFilamentUsed")
     _slicedLengthsPerTool = _productionMethod("_slicedLengthsPerTool")
     _printJobFileLocation = _productionMethod("_printJobFileLocation")
@@ -110,6 +113,8 @@ class FakePlugin:
         self._lastPrintJobUsage = None
         self._slicedUsageAlreadyBooked = False
         self._isStreamedPrint = False
+        self._interruptedPrint = InterruptedPrint(self._logger, "no such folder")
+        self._lastSlicedLengths = (None, [])
         self._printJobStartedTimestamp = None
         self._usageCountedSince = None
         self._printJobStartFileLocation = ("printer", JOB_PATH)

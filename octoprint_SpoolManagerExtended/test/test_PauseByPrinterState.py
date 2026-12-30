@@ -32,6 +32,9 @@ class FakePrinter:
     def get_current_data(self):
         return {"progress": {"completion": self.completion}}
 
+    def is_closed_or_error(self):
+        return False
+
     @property
     def current_job(self):
         return types.SimpleNamespace(storage="printer", path=self.path)
@@ -39,6 +42,7 @@ class FakePrinter:
 
 class EventPlugin(FakePlugin):
     on_event = SpoolmanagerPlugin.on_event
+    on_print_progress = SpoolmanagerPlugin.on_print_progress
     _beginPrintJob = SpoolmanagerPlugin._beginPrintJob
     _on_printJobStarted = SpoolmanagerPlugin._on_printJobStarted
     _on_printJobFinished = SpoolmanagerPlugin._on_printJobFinished
@@ -67,6 +71,7 @@ class EventPlugin(FakePlugin):
         self._jobHasPrinted = False
         self._printerState = None
         self._startedOnIdlePrinter = False
+        self._isProgressOutdated = False
         self._countedPrint = None
         self._printerFileFilamentCache = {}
         self.alreadyCanceled = False
@@ -173,6 +178,34 @@ class TestPauseByPrinterState(_ProgressBookingTestCase):
 
         self._assertStartedAt(startedAt)
         self.assertEqual(self._report()["job"]["path"], "other.gcode.3mf")
+
+    def test_theProgressOfThePauseSurvivesALostConnection(self):
+        self._start()
+        self.plugin._printer.completion = 45.0
+        self._state("PAUSED", 60)
+        self._state("CLOSED", 60)
+        # the connector does not tell the progress of a print that is paused by now
+        self.plugin._printer.completion = None
+        for stateId in ("CONNECTING", "OPERATIONAL", "PAUSED"):
+            self._state(stateId, 60)
+        self._state("OPERATIONAL", 60)
+
+        self.assertEqual(self._report()["printStatus"], "canceled")
+        self.assertAlmostEqual(self.spool.usedLength, SLICED_LENGTH * 0.45)
+
+    def test_theProgressOfAPauseIsNotThatOfTheNextPrint(self):
+        self._start()
+        self.plugin._printer.completion = 45.0
+        self._state("PAUSED", 60)
+        self.plugin._printer.completion = None
+        self._state("PRINTING", 60)
+        self._fire(Events.PRINT_DONE, 60)
+        self._state("OPERATIONAL")
+        self._start()
+        self._state("PAUSED", 60)
+        self._state("OPERATIONAL", 60)
+
+        self.assertAlmostEqual(self.spool.usedLength, SLICED_LENGTH)
 
     def test_aCancelDuringAPauseBooksTheProgressOfThePause(self):
         self._start()

@@ -114,6 +114,7 @@ class TestPrintStartedAtThePrinter(_PrinterTestCase):
     def test_a_canceled_one_is_booked_by_its_progress_if_klipper_does_not_answer(self):
         for _ in range(2):
             self._begin()
+            self.plugin.on_print_progress("printer", JOB_PATH, 25)
             self._end(Events.PRINT_CANCELLED, progress=25)
         self.assertEqual(self.spool.usedLength, 2 * SLICED_LENGTH * 0.25)
 
