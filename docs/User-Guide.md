@@ -126,7 +126,7 @@ Cancelling any of the dialogs keeps the print from starting.
 flowchart TD
     start["Print started<br/>(spool check passed)"] --> conn{"Connection"}
     conn -->|"serial"| odo["Odometer<br/>counts extrusion per tool from the G-code"]
-    conn -->|"Klipper (Moonraker)"| klipper["Klipper's print_stats<br/>filament used, split by the sliced shares"]
+    conn -->|"Klipper (Moonraker)"| klipper["Klipper's print_stats<br/>filament used, split onto the tools by the file"]
     conn -->|"Bambu / printer storage"| storage{"How the print ended"}
     storage -->|"done"| sliced["Sliced figures<br/>from the file's metadata"]
     storage -->|"failed or canceled"| early["Sliced figures up to where it stopped:<br/>SD file position, else reported progress"]
@@ -146,12 +146,14 @@ flowchart TD
 
 The serial odometer counts what OctoPrint sends to the printer, so it is exact for that
 spool: a line the printer asks for again counts once, and a print canceled before it
-extrudes books nothing. Klipper keeps one count per job; it is exact for a job on one
-tool and an estimate for several. Prints that run from the printer's own storage use the
-sliced figures. When such a print fails or is canceled, only the part printed so far is
-booked, an estimate: a serial printer's SD print up to the last reported file position,
-any other (a Bambu printer, for example) the sliced figures times the progress the
-printer reported.
+extrudes books nothing. Klipper keeps one count per job. For a job on several tools the
+plugin reads from the G-code file which tool extrudes when, so each spool gets what its
+tool has printed, also if the job is canceled. Only if the file cannot be read, or if
+objects were skipped, are the tools' shares an estimate. Prints that run from the own
+storage of any other printer use the sliced figures. When such a print fails or is
+canceled, only the part printed so far is booked, an estimate: a serial printer's SD print
+up to the last reported file position, any other (a Bambu printer, for example) the sliced
+figures times the progress the printer reported.
 
 If the connection to a printer that runs the print by itself is lost, OctoPrint reports
 the print as failed, and the plugin books what was printed up to then, for a Klipper

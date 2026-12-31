@@ -56,6 +56,7 @@ from octoprint_SpoolManagerExtended.MqttManager import MqttManager
 from octoprint_SpoolManagerExtended.newodometer import NewFilamentOdometer
 from octoprint_SpoolManagerExtended.PendingUsage import PendingUsage
 from octoprint_SpoolManagerExtended.PrinterUploadAnalysis import PrinterUploadAnalysis
+from octoprint_SpoolManagerExtended.ToolRuns import ToolRuns, splitByShares
 from octoprint_SpoolManagerExtended.U1RfidManager import U1RfidManager
 
 # sentinel distinguishing "never announced" from "known to be empty (None)" in
@@ -271,6 +272,9 @@ class SpoolmanagerPlugin(
         # how much of Klipper's own filament count for this job is booked already, so an
         # end event that arrives twice books the count once; see _moonrakerUsagePerTool()
         self._moonrakerUsageBooked = 0.0
+        # which tool this job's file extrudes with, in the order of the file: {"runs":
+        # ToolRuns} once it is read, a new dict per job; see _startReadingToolRuns()
+        self._jobToolRuns = {}
         # where the printer was in its SD file when this job ended, and that file's size
         # on the card - for a job the printer prints by itself; see
         # _sdPositionUsagePerTool()
@@ -2106,6 +2110,7 @@ class SpoolmanagerPlugin(
         # prints.
         self.loadSelectedSpools()
         self._readingFilamentMetaData()
+        self._startReadingToolRuns()
 
     # a print reported as started again this soon, before it printed, is the same print
     SECOND_START_SECONDS = 600.0
@@ -2380,16 +2385,100 @@ class SpoolmanagerPlugin(
             lengths[toolIndex] = float(toolData["length"])
         return lengths or list(lastLengths)
 
-    def _moonrakerUsagePerTool(self):
+    def _startReadingToolRuns(self):
+        """
+        Reads in the background which tool the starting job's file extrudes with, for the
+        split of Klipper's count at the job's end - see _splitKlipperCount(). At the
+        start, because the file takes a while on a Raspberry Pi and may be replaced while
+        the job prints. Returns the thread, or None where there is nothing to split.
+        """
+        self._jobToolRuns = {}
+        usedTools = [length for length in self.metaDataFilamentLengths if length > 0.0]
+        if len(usedTools) < 2 or not self._isMoonrakerConnection():
+            return None
+        thread = threading.Thread(
+            target=self._readToolRuns,
+            args=(self._jobToolRuns, *self._printJobStartFileLocation),
+            name="SpoolManager-ToolRuns",
+            daemon=True,
+        )
+        thread.start()
+        return thread
+
+    def _readToolRuns(self, jobToolRuns, origin, path):
+        # writes to the dict of the job it was started for, so that one that ends late
+        # does not touch the next job
+        startedAt = time.time()
+        try:
+            with self._openJobFile(origin, path) as gcodeFile:
+                toolRuns = ToolRuns.read(gcodeFile)
+        except Exception as e:
+            self._logger.info(
+                "could not read which tool '%s:%s' extrudes with, a split of Klipper's "
+                "count will follow the sliced shares: %s" % (origin, path, e)
+            )
+            return
+        if toolRuns.total <= 0.0:
+            return
+        jobToolRuns["runs"] = toolRuns
+        self._logger.info(
+            "read which tool '%s:%s' extrudes with in %.1fs"
+            % (origin, path, time.time() - startedAt)
+        )
+
+    def _openJobFile(self, origin, path):
+        # the job's G-code, to be read line by line as bytes
+        if origin == FileDestinations.LOCAL:
+            return open(
+                self._file_manager.path_on_disk(FileDestinations.LOCAL, path), "rb"
+            )
+        return self._printer._connection.download_printer_file(path)
+
+    def _splitKlipperCount(self, filamentUsed, printStatus, slicedLengths):
+        """
+        Splits what Klipper counted and is not booked yet onto the tools: ({toolIndex:
+        length}, whether that is what each tool extruded rather than an estimate).
+
+        The job's file tells which tool extruded up to the count. Without it only the
+        sliced shares of the whole job are known, and a job that ended early may be far
+        from them: the tool of the first layers has done most of its work by then.
+        """
+        toolRuns = self._jobToolRuns.get("runs")
+        if toolRuns is None:
+            shares = slicedLengths
+            isExact = len(slicedLengths) == 1
+        elif printStatus == "success" and filamentUsed < 0.99 * toolRuns.total:
+            # printed to the end and yet less than the file holds: objects were skipped,
+            # and nothing tells which tool would have printed them
+            shares = toolRuns.lengthsUpTo(toolRuns.total)
+            isExact = False
+        else:
+            shares = None
+            isExact = True
+
+        def lengthsUpTo(count):
+            if shares is None:
+                return toolRuns.lengthsUpTo(count)
+            return splitByShares(count, shares)
+
+        booked = lengthsUpTo(self._moonrakerUsageBooked)
+        split = {
+            toolIndex: length - booked.get(toolIndex, 0.0)
+            for toolIndex, length in lengthsUpTo(filamentUsed).items()
+        }
+        # less than this is only what is left of the rounding
+        return {tool: length for tool, length in split.items() if length > 0.001}, isExact
+
+    def _moonrakerUsagePerTool(self, printStatus):
         """
         What Klipper counted for the ending job and is not booked yet, split onto the
         tools:
         (filamentUsed, {toolIndex: length}, source) - or None, which leaves the odometer
         and the sliced fallback in charge.
 
-        Klipper keeps one count for the whole job and none per extruder, so the split
-        follows the sliced shares: exact for a job on a single tool ("moonraker"), an
-        estimate otherwise ("moonrakerEstimated").
+        Klipper keeps one count for the whole job and none per extruder. For a job on
+        several tools the file tells which of them extruded it ("moonraker"); without the
+        file the split is an estimate ("moonrakerEstimated") - see _splitKlipperCount().
 
         A job from OctoPrint's own storage is counted the same way: the connector hands
         the file to Klipper whole, so the odometer counts nothing for it either.
@@ -2401,12 +2490,12 @@ class SpoolmanagerPlugin(
         filamentUsed = self._readMoonrakerFilamentUsed(klipperFilename)
         if filamentUsed is None:
             return None
-        usedTools = [
-            (toolIndex, length)
+        slicedLengths = {
+            toolIndex: length
             for toolIndex, length in enumerate(self._slicedLengthsPerTool(origin, path))
             if length > 0.0
-        ]
-        if not usedTools:
+        }
+        if not slicedLengths:
             # nothing says which tool extruded it
             return None
 
@@ -2414,12 +2503,8 @@ class SpoolmanagerPlugin(
         if notBookedYet <= 0.0:
             # the job's end reported again - its count is booked already
             return filamentUsed, {}, None
-        slicedTotal = sum(length for _, length in usedTools)
-        split = {
-            toolIndex: notBookedYet * length / slicedTotal
-            for toolIndex, length in usedTools
-        }
-        source = "moonraker" if len(usedTools) == 1 else "moonrakerEstimated"
+        split, isExact = self._splitKlipperCount(filamentUsed, printStatus, slicedLengths)
+        source = "moonraker" if isExact else "moonrakerEstimated"
         self._logger.info(
             "Klipper counted %.1fmm for job '%s:%s', booking %.1fmm (%s): %s"
             % (
@@ -2654,7 +2739,7 @@ class SpoolmanagerPlugin(
         moonrakerUsage = None
         if printStatus in ("success", "failed", "canceled") and slicedUsagePlausible:
             try:
-                moonrakerUsage = self._moonrakerUsagePerTool()
+                moonrakerUsage = self._moonrakerUsagePerTool(printStatus)
             except Exception:
                 # must not cost the booking itself - odometer and sliced fallback still
                 # work

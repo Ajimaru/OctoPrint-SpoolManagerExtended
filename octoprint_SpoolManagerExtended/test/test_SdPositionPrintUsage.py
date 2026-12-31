@@ -94,6 +94,7 @@ class FakePlugin:
     _addUsageToSpool = SpoolmanagerPlugin._addUsageToSpool
     _calculateWeight = SpoolmanagerPlugin._calculateWeight
     _moonrakerUsagePerTool = SpoolmanagerPlugin._moonrakerUsagePerTool
+    _splitKlipperCount = SpoolmanagerPlugin._splitKlipperCount
     _moonrakerJobFilename = staticmethod(SpoolmanagerPlugin._moonrakerJobFilename)
     _moonrakerPrintStats = SpoolmanagerPlugin._moonrakerPrintStats
     _noteMoonrakerPrintStart = SpoolmanagerPlugin._noteMoonrakerPrintStart
@@ -130,6 +131,7 @@ class FakePlugin:
         self._usageCountedSince = None
         self._printJobStartFileLocation = ("printer", JOB_PATH)
         self._moonrakerUsageBooked = 0.0
+        self._jobToolRuns = {}
         self._moonrakerFilamentCache = {}
         self._printJobUsageReported = False
         self._printJobUsagePerTool = {}

@@ -45,6 +45,9 @@ class EventPlugin(FakePlugin):
     on_print_progress = SpoolmanagerPlugin.on_print_progress
     _beginPrintJob = SpoolmanagerPlugin._beginPrintJob
     _on_printJobStarted = SpoolmanagerPlugin._on_printJobStarted
+    _startReadingToolRuns = SpoolmanagerPlugin._startReadingToolRuns
+    _readToolRuns = SpoolmanagerPlugin._readToolRuns
+    _openJobFile = SpoolmanagerPlugin._openJobFile
     _on_printJobFinished = SpoolmanagerPlugin._on_printJobFinished
     _notePrinterState = SpoolmanagerPlugin._notePrinterState
     _endedBeforePrinting = SpoolmanagerPlugin._endedBeforePrinting
