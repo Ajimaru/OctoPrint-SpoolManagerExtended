@@ -74,10 +74,15 @@ class NotOnMoonraker:
 class FakePlugin:
     commitOdometerData = SpoolmanagerPlugin.commitOdometerData
     _on_printJobStarted = SpoolmanagerPlugin._on_printJobStarted
+    _startReadingToolRuns = SpoolmanagerPlugin._startReadingToolRuns
+    _readToolRuns = SpoolmanagerPlugin._readToolRuns
+    _openJobFile = SpoolmanagerPlugin._openJobFile
+    _isMoonrakerConnection = SpoolmanagerPlugin._isMoonrakerConnection
     _sendPayload2EventBus = SpoolmanagerPlugin._sendPayload2EventBus
     _addUsageToSpool = SpoolmanagerPlugin._addUsageToSpool
     _calculateWeight = SpoolmanagerPlugin._calculateWeight
     _moonrakerUsagePerTool = SpoolmanagerPlugin._moonrakerUsagePerTool
+    _splitKlipperCount = SpoolmanagerPlugin._splitKlipperCount
     _sdPositionUsagePerTool = SpoolmanagerPlugin._sdPositionUsagePerTool
     _progressUsagePerTool = SpoolmanagerPlugin._progressUsagePerTool
     _moonrakerJobFilename = staticmethod(_productionMethod("_moonrakerJobFilename"))
@@ -112,6 +117,7 @@ class FakePlugin:
         self._countedPrint = None
         self._printJobStartFileLocation = (None, None)
         self._moonrakerUsageBooked = 0.0
+        self._jobToolRuns = {}
         self._printerUploadAnalysis = None
         self._printJobEndFilePosition = (None, None)
         self._sdPositionUsageBooked = False

@@ -66,6 +66,7 @@ loads the plugin.
 | `newodometer.py` | Extrusion per tool from the G-code sent to serial printers. |
 | `PrinterUploadAnalysis.py` | Filament figures of files uploaded to or stored on the printer. |
 | `PendingUsage.py` | Filament that could not be booked on its spool yet, tried again every minute. |
+| `ToolRuns.py` | Which tool a G-code file extrudes with, to split Klipper's count. |
 | `InterruptedPrint.py` | What is booked of a print whose connection was lost, until the end of that print. |
 | `U1RfidManager.py` | Snapmaker U1 RFID channels through Moonraker. |
 | `MqttManager.py`, `mqttcore.py` | Publishing through OctoPrint-MQTT and Home Assistant discovery (shared MQTT core). |
@@ -112,13 +113,21 @@ flowchart LR
 ```
 
 - **Usage per connector:** serial prints are counted by the odometer from the sent G-code;
-  Klipper's `print_stats.filament_used` is split onto the tools by the sliced shares
-  (`moonraker`, `moonrakerEstimated`); prints from printer storage fall back to the sliced
+  Klipper's `print_stats.filament_used` is split onto the tools (`moonraker`,
+  `moonrakerEstimated`, see below); prints from printer storage fall back to the sliced
   figures (`slicedMetaData`). A printer-storage print that fails or is canceled books the
   sliced usage up to where it stopped: a serial SD print by its last file position
   (`sdPositionEstimated`), any other by the progress in the end event (`progressEstimated`).
   The `source` field of `spool_weight_updated_after_print` and `print_job_usage_booked`
   carries these names.
+- **Split of Klipper's count:** Klipper keeps one count for the whole job. When a job on
+  several tools starts, `_startReadingToolRuns()` reads its file in the background into
+  `ToolRuns`: what is extruded between two tool changes, in the order of the file. Up to the
+  count at the job's end that gives the length of each tool (`moonraker`), so no file
+  position is needed, which Klipper resets as soon as a job is canceled. The sliced shares
+  (`moonrakerEstimated`) are used if the file could not be read. A finished job that counted
+  less than its file holds had objects skipped: it is split by the shares of the file, also
+  as `moonrakerEstimated`.
 - **Streamed prints are not estimated:** the sliced figures and their shares stand in only
   where the odometer cannot count. A print whose lines are tagged `source:file` is streamed
   (`_isStreamedPrint`): what the odometer did not count was not extruded, whether the print

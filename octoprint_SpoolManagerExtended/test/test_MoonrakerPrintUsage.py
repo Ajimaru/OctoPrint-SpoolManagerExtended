@@ -6,7 +6,10 @@
 
 import copy
 import datetime
+import io
 import logging
+import os
+import tempfile
 import unittest
 from types import SimpleNamespace
 
@@ -88,6 +91,11 @@ class FakePlugin:
     _noteMoonrakerPrintStart = _productionMethod("_noteMoonrakerPrintStart")
     _readMoonrakerFilamentUsed = _productionMethod("_readMoonrakerFilamentUsed")
     _slicedLengthsPerTool = _productionMethod("_slicedLengthsPerTool")
+    _isMoonrakerConnection = SpoolmanagerPlugin._isMoonrakerConnection
+    _startReadingToolRuns = _productionMethod("_startReadingToolRuns")
+    _readToolRuns = _productionMethod("_readToolRuns")
+    _openJobFile = _productionMethod("_openJobFile")
+    _splitKlipperCount = _productionMethod("_splitKlipperCount")
     _printJobFileLocation = _productionMethod("_printJobFileLocation")
     _printJobIdentity = _productionMethod("_printJobIdentity")
     _logToolWithoutSpool = _productionMethod("_logToolWithoutSpool")
@@ -119,6 +127,7 @@ class FakePlugin:
         self._usageCountedSince = None
         self._printJobStartFileLocation = ("printer", JOB_PATH)
         self._moonrakerUsageBooked = 0.0
+        self._jobToolRuns = {}
         self._printerUploadAnalysis = None
         self._printJobEndFilePosition = (None, None)
         self._sdPositionUsageBooked = False
@@ -288,6 +297,133 @@ class TestBookingWhatKlipperCounted(_BookingTestCase):
         self.assertEqual(
             plugin._lastPrintJobUsage["tools"][3]["usedLength"], COUNTED_LENGTH
         )
+
+
+class FakeConnection:
+    def __init__(self, content):
+        self.content = content
+        self.requestedPaths = []
+
+    def download_printer_file(self, path):
+        self.requestedPaths.append(path)
+        if self.content is None:
+            raise OSError("simulated download failure")
+        return io.BytesIO(self.content)
+
+
+class TestSplitOfAJobOnSeveralTools(_BookingTestCase):
+    # tool 2 prints the first layers, tool 0 most of the rest
+    FILE = b"M83\nT2\nG1 E400\nT0\nG1 E1000\nT2\nG1 E600\nT0\nG1 E2000\n"
+    SLICED = {"tool0": {"length": 3000.0}, "tool2": {"length": 1000.0}}
+
+    def setUp(self):
+        super().setUp()
+        self.firstSpool = self._spool("Tool 0 spool")
+        self.thirdSpool = self._spool("Tool 2 spool")
+        self.plugin = self._plugin([self.firstSpool, None, self.thirdSpool], self.SLICED)
+        self.connection = FakeConnection(self.FILE)
+        self.plugin._printer = SimpleNamespace(_connection=self.connection)
+
+    def _startJob(self):
+        self.plugin._readingFilamentMetaData()
+        thread = self.plugin._startReadingToolRuns()
+        if thread is not None:
+            thread.join(10)
+        return thread
+
+    def _endJob(self, printStatus, state, filamentUsed):
+        self.plugin._u1RfidManager.printStats = {
+            "filename": JOB_PATH,
+            "state": state,
+            "filament_used": filamentUsed,
+        }
+        self.plugin.commitOdometerData(printStatus=printStatus, printDuration=1800.0)
+
+    def _sources(self):
+        return {event["source"] for event in self.plugin.events(SPOOL_EVENT)}
+
+    def test_canceledJobBooksWhatEachToolHadPrinted(self):
+        self._startJob()
+
+        self._endJob("canceled", "cancelled", 500.0)
+
+        self.assertAlmostEqual(self.thirdSpool.usedLength, 400.0)
+        self.assertAlmostEqual(self.firstSpool.usedLength, 100.0)
+        self.assertEqual(self._sources(), {"moonraker"})
+
+    def test_finishedJobBooksWhatEachToolHasInTheFile(self):
+        self._startJob()
+
+        self._endJob("success", "complete", 4000.0)
+
+        self.assertAlmostEqual(self.thirdSpool.usedLength, 1000.0)
+        self.assertAlmostEqual(self.firstSpool.usedLength, 3000.0)
+        self.assertEqual(self._sources(), {"moonraker"})
+
+    def test_finishedJobWithSkippedObjectsIsSplitByTheSharesOfTheFile(self):
+        # the count ends below that of the file, and yet all of the file was printed
+        self._startJob()
+
+        self._endJob("success", "complete", 2000.0)
+
+        self.assertAlmostEqual(self.thirdSpool.usedLength, 500.0)
+        self.assertAlmostEqual(self.firstSpool.usedLength, 1500.0)
+        self.assertEqual(self._sources(), {"moonrakerEstimated"})
+
+    def test_restOfAnEndReportedTwiceGoesToTheToolThatPrintedIt(self):
+        self._startJob()
+
+        self._endJob("canceled", "cancelled", 300.0)
+        self._endJob("canceled", "cancelled", 500.0)
+
+        self.assertAlmostEqual(self.thirdSpool.usedLength, 400.0)
+        self.assertAlmostEqual(self.firstSpool.usedLength, 100.0)
+
+    def test_fileThatCannotBeReadLeavesTheSlicedShares(self):
+        self.connection.content = None
+        self._startJob()
+
+        self._endJob("canceled", "cancelled", 400.0)
+
+        self.assertAlmostEqual(self.thirdSpool.usedLength, 100.0)
+        self.assertAlmostEqual(self.firstSpool.usedLength, 300.0)
+        self.assertEqual(self._sources(), {"moonrakerEstimated"})
+
+    def test_fileOfTheJobBeforeIsNotUsed(self):
+        self._startJob()
+        self.connection.content = None
+        self._startJob()
+
+        self._endJob("canceled", "cancelled", 400.0)
+
+        self.assertAlmostEqual(self.thirdSpool.usedLength, 100.0)
+
+    def test_fileOfALocalJobIsReadFromTheUploads(self):
+        with tempfile.TemporaryDirectory() as folder:
+            pathOnDisk = os.path.join(folder, JOB_PATH)
+            with open(pathOnDisk, "wb") as gcodeFile:
+                gcodeFile.write(self.FILE)
+            self.plugin._file_manager = SimpleNamespace(
+                path_on_disk=lambda origin, path: pathOnDisk
+            )
+            self.plugin._printJobStartFileLocation = ("local", JOB_PATH)
+
+            self._startJob()
+
+        self.assertEqual(self.connection.requestedPaths, [])
+        self.assertAlmostEqual(4000.0, self.plugin._jobToolRuns["runs"].total)
+
+    def test_fileOfAJobOnOneToolIsNotRead(self):
+        self.plugin.slicedFilament = {"tool2": {"length": 1000.0}}
+
+        self.assertIsNone(self._startJob())
+        self.assertEqual(self.connection.requestedPaths, [])
+
+    def test_fileOnAnotherPrinterIsNotRead(self):
+        self.plugin._u1RfidManager._getConnectorParams = lambda: None
+
+        self.assertIsNone(self._startJob())
+        self.assertEqual(self.connection.requestedPaths, [])
 
 
 class TestWhenKlipperCountIsNotUsed(_BookingTestCase):
