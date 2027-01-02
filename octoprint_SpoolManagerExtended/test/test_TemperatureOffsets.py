@@ -11,6 +11,7 @@ import unittest
 from unittest import mock
 
 import flask
+import octoprint.plugin
 import peewee
 from octoprint.events import Events
 
@@ -307,6 +308,46 @@ class TestWhileTheSpoolStaysSelected(_OffsetsTestCase):
         self.save(self.spool("Spare"), offsetTemperature=8)
 
         self.assertOffsets(tool0=3, tool1=4, bed=5, chamber=2)
+
+
+class TestChangingTheSettings(_OffsetsTestCase):
+    def setUp(self):
+        super().setUp()
+        self.select(1, self.hot)
+        self.plugin._mqttManager = mock.Mock()
+        self.plugin._applyDatabaseSettings = mock.Mock()
+        self.plugin._normalizeOctoScaleUrl = mock.Mock(return_value="")
+
+    def saveSettings(self, **changes):
+        def store(plugin, data):
+            plugin._settings.values.update(data)
+
+        settingsPlugin = octoprint.plugin.SettingsPlugin
+        with mock.patch.object(settingsPlugin, "on_settings_save", store):
+            self.plugin.on_settings_save(changes)
+
+    def test_anOffsetTurnedOffIsResetForEveryTool(self):
+        self.saveSettings(**{TOOL: False})
+        self.assertOffsets(bed=5, chamber=2)
+
+        self.saveSettings(**{BED: False, ENCLOSURE: False})
+        self.assertOffsets()
+
+    def test_anOffsetTurnedOnAppliesAtOnce(self):
+        # without a print job being loaded
+        self.plugin._settings.values.update({TOOL: False, BED: False, ENCLOSURE: False})
+        self.offsets.clear()
+
+        self.saveSettings(**{TOOL: True})
+
+        self.assertEqual(self.offsets, {"tool0": 0, "tool1": 10})
+
+    def test_otherSettingsLeaveOffsetsSetByHandAlone(self):
+        self.offsets["tool1"] = 3
+
+        self.saveSettings(someOtherSetting=True)
+
+        self.assertOffsets(tool1=3, bed=5, chamber=2)
 
 
 if __name__ == "__main__":

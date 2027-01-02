@@ -254,5 +254,5 @@ migration can be reversed with its own *Undo* button.
 | A connection problem is still shown although the database server is back | a server that did not answer is asked again after 30 seconds at the latest; a successful *Test Connection* in the Storage tab ends the wait |
 | OctoScale shows no reading | wrong address, scale offline, or firmware older than 0.0.6; use *Test connection* in the RFID tab |
 | Writing a tag is refused | the tag looks like a manufacturer tag; allow overwriting in the RFID tab only if you mean it |
-| Temperature offsets have no effect | the Bambu connector does not transfer them; reselect the spool or reconnect after changing the setting |
+| Temperature offsets have no effect | they are turned on in the [Temperature tab](Configuration.md#temperature) and only work for files printed from OctoPrint's uploads over a serial connection, not with the Bambu and Moonraker connectors |
 | Home Assistant shows nothing | OctoPrint-MQTT missing, MQTT off, or Home Assistant uses another broker |

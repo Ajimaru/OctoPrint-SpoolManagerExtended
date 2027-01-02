@@ -1026,48 +1026,65 @@ class SpoolmanagerPlugin(
 
         return requiredWeightResult
 
-    def update_temp_offsets(self):
+    def _enabledTempOffsets(self):
+        # the settings keys of the offsets that are turned on
+        return {
+            settingsKey
+            for settingsKey in (
+                SettingsKeys.SETTINGS_KEY_TOOL_OFFSET_ENABLED,
+                SettingsKeys.SETTINGS_KEY_BED_OFFSET_ENABLED,
+                SettingsKeys.SETTINGS_KEY_ENCLOSURE_OFFSET_ENABLED,
+            )
+            if self._settings.get_boolean([settingsKey])
+        }
+
+    def update_temp_offsets(self, enabledBefore=frozenset()):
         """Set the temperature offsets in OctoPrint to those of the selected spools.
 
         Every offset that is turned on in the settings is sent, 0 where no spool has a
         value: OctoPrint only adds to the offsets it has, so one left out would stay from
         the spool before. Bed and enclosure follow the last tool whose spool has a value.
+
+        Args:
+            enabledBefore: Settings keys of the offsets that were turned on before the
+                settings were saved. Those turned off by now are reset.
         """
-        toolOffsetEnabled = self._settings.get_boolean(
-            [SettingsKeys.SETTINGS_KEY_TOOL_OFFSET_ENABLED]
-        )
-        bedOffsetEnabled = self._settings.get_boolean(
-            [SettingsKeys.SETTINGS_KEY_BED_OFFSET_ENABLED]
-        )
-        enclosureOffsetEnabled = self._settings.get_boolean(
-            [SettingsKeys.SETTINGS_KEY_ENCLOSURE_OFFSET_ENABLED]
-        )
-        if not (toolOffsetEnabled or bedOffsetEnabled or enclosureOffsetEnabled):
+        enabled = self._enabledTempOffsets()
+        affected = enabled | enabledBefore
+        if not affected:
             return
 
         try:
             printerProfile = self._printer_profile_manager.get_current_or_default()
-            toolCount = printerProfile["extruder"]["count"]
-            toolOffsets = {"tool%d" % toolIndex: 0 for toolIndex in range(toolCount)}
-            bedOffset = 0
-            enclosureOffset = 0
-            for toolIndex, spoolModel in enumerate(self._lastKnownSelectedSpools()):
-                if toolIndex >= toolCount or spoolModel is None:
-                    continue
-                if spoolModel.offsetTemperature is not None:
-                    toolOffsets["tool%d" % toolIndex] = spoolModel.offsetTemperature
-                if spoolModel.offsetBedTemperature is not None:
-                    bedOffset = spoolModel.offsetBedTemperature
-                if spoolModel.offsetEnclosureTemperature is not None:
-                    enclosureOffset = spoolModel.offsetEnclosureTemperature
-
+            tools = range(printerProfile["extruder"]["count"])
+            spoolModels = self._lastKnownSelectedSpools()
             offsets = {}
-            if toolOffsetEnabled:
-                offsets.update(toolOffsets)
-            if bedOffsetEnabled:
-                offsets["bed"] = bedOffset
-            if enclosureOffsetEnabled:
-                offsets["chamber"] = enclosureOffset
+            for settingsKey, field, heaterPerTool in (
+                (
+                    SettingsKeys.SETTINGS_KEY_TOOL_OFFSET_ENABLED,
+                    "offsetTemperature",
+                    ["tool%d" % toolIndex for toolIndex in tools],
+                ),
+                (
+                    SettingsKeys.SETTINGS_KEY_BED_OFFSET_ENABLED,
+                    "offsetBedTemperature",
+                    ["bed" for _toolIndex in tools],
+                ),
+                (
+                    SettingsKeys.SETTINGS_KEY_ENCLOSURE_OFFSET_ENABLED,
+                    "offsetEnclosureTemperature",
+                    ["chamber" for _toolIndex in tools],
+                ),
+            ):
+                if settingsKey not in affected:
+                    continue
+                offsets.update(dict.fromkeys(heaterPerTool, 0))
+                if settingsKey not in enabled:
+                    continue
+                for heater, spoolModel in zip(heaterPerTool, spoolModels, strict=False):
+                    offset = getattr(spoolModel, field, None)
+                    if offset is not None:
+                        offsets[heater] = offset
             self._printer.set_temperature_offset(offsets)
         except Exception:
             self._logger.exception("Temperature offsets failed to set")
@@ -3747,16 +3764,7 @@ class SpoolmanagerPlugin(
 
     def on_settings_save(self, data):
         """Save the settings and apply changed offsets, database and MQTT settings."""
-        # Enable cleaning up any offsets that are turned off
-        oldToolOffsetEnabled = self._settings.get_boolean(
-            [SettingsKeys.SETTINGS_KEY_TOOL_OFFSET_ENABLED]
-        )
-        oldBedOffsetEnabled = self._settings.get_boolean(
-            [SettingsKeys.SETTINGS_KEY_BED_OFFSET_ENABLED]
-        )
-        oldEnclosureOffsetEnabled = self._settings.get_boolean(
-            [SettingsKeys.SETTINGS_KEY_ENCLOSURE_OFFSET_ENABLED]
-        )
+        tempOffsetsBefore = self._enabledTempOffsets()
 
         # capture the old OctoScale identity, so a cached firmware verdict cannot outlive
         # the device it was measured on
@@ -3782,34 +3790,8 @@ class SpoolmanagerPlugin(
             self.invalidateOctoScaleFirmwareCache()
             self._scheduleOctoScaleFirmwareProbe()
 
-        # Clean up any offsets that are turned off
-        newToolOffsetEnabled = self._settings.get_boolean(
-            [SettingsKeys.SETTINGS_KEY_TOOL_OFFSET_ENABLED]
-        )
-        newBedOffsetEnabled = self._settings.get_boolean(
-            [SettingsKeys.SETTINGS_KEY_BED_OFFSET_ENABLED]
-        )
-        newEnclosureOffsetEnabled = self._settings.get_boolean(
-            [SettingsKeys.SETTINGS_KEY_ENCLOSURE_OFFSET_ENABLED]
-        )
-
-        offsetCleanup = False
-        offset_dict = dict()
-        if not newToolOffsetEnabled and oldToolOffsetEnabled:
-            offsetCleanup = True
-            offset_dict["tool0"] = 0
-        if not newBedOffsetEnabled and oldBedOffsetEnabled:
-            offsetCleanup = True
-            offset_dict["bed"] = 0
-        if not newEnclosureOffsetEnabled and oldEnclosureOffsetEnabled:
-            offsetCleanup = True
-            offset_dict["chamber"] = 0
-
-        if offsetCleanup:
-            self._printer.set_temperature_offset(offset_dict)
-
-        # Update Temperature Offsets
-        self.update_temp_offsets()
+        if self._enabledTempOffsets() != tempOffsetsBefore:
+            self.update_temp_offsets(tempOffsetsBefore)
 
         # MQTT: the next tick clears what moved or was turned off and publishes again
         self._mqttManager.reconfigure()
