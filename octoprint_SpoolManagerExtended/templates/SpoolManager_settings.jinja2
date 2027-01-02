@@ -1532,7 +1532,7 @@ FPE;	2.16
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: pluginSettings.u1RfidEnabled, enable: u1RfidStatus().supported">
-                            {{ _("Read RFID tags from the Snapmaker U1") }}{{ help(_("Inserting a spool makes the U1 read its tag; a tag known to SpoolManager (matched by its UID in the spool's <em>Code</em> field) is loaded into the matching tool.")) }}
+                            {{ _("Read RFID tags from the Snapmaker U1") }}{{ help(_("Inserting a spool makes the U1 read its tag; a tag known to SpoolManager (matched by its UID, the spool's <em>RFID tag key</em>) is loaded into the matching tool.")) }}
                         </label>
                         <span class="help-block" data-bind="visible: !u1RfidStatus().supported">{{ _("Disabled because the detection above did not complete. The printer host is derived automatically from the Moonraker connection - there is nothing to enter by hand.") }}</span>
                     </div>

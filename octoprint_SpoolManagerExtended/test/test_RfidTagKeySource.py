@@ -108,6 +108,25 @@ class TestTeachInMarksAnOwnWrite(_DatabaseTestCase):
             RfidKeyCollision.RFID_TAG_KEY_SOURCE_OWN_WRITE, stored.rfidTagKeySource
         )
 
+    def test_the_answer_names_the_version_the_teach_in_left_behind(self):
+        # the edit dialog the tag was written from is still open with the version before
+        spool = self._spool(version=3)
+
+        answer = self._teach(spool)
+
+        self.assertEqual(4, answer["version"])
+        self.assertEqual(4, SpoolModel.get_by_id(spool.databaseId).version)
+
+    def test_a_key_that_could_not_be_stored_is_not_reported_as_taught(self):
+        spool = self._spool()
+        self.databaseManager.saveSpool = lambda *a, **k: None
+
+        answer = self._teach(spool)
+
+        self.assertFalse(answer["success"], answer)
+        self.assertFalse(answer["taught"], answer)
+        self.assertTrue(answer["error"])
+
     def test_rewriting_a_tag_the_spool_already_has_the_key_of_marks_it_as_own_write(
         self,
     ):
@@ -147,6 +166,140 @@ class TestTeachInMarksAnOwnWrite(_DatabaseTestCase):
         stored = SpoolModel.get_by_id(spool.databaseId)
         self.assertEqual("DEADBEEF", stored.rfidTagKey)
         self.assertIsNone(stored.rfidTagKeySource)
+
+
+class TestATagRewrittenForAnotherSpool(_DatabaseTestCase):
+    # The tag moved from spool A to spool B: the plugin wrote it for A before and has just
+    # written it for B. Left on A, the key would make a scan of B's tag select A.
+    def _teach(self, spool, uid=TAG_UID, **extra):
+        body = dict({"databaseId": spool.databaseId, "uid": uid}, **extra)
+        with self.app.test_request_context(json=body):
+            response = _Api(self.databaseManager).teachOctoScaleRfidTagKey()
+        return flask.json.loads(response.get_data())
+
+    def _ownWriteSpool(self, **fields):
+        return self._spool(
+            rfidTagKey=deriveRfidTagKey(TAG_UID),
+            rfidTagKeySource=RfidKeyCollision.RFID_TAG_KEY_SOURCE_OWN_WRITE,
+            **fields,
+        )
+
+    def _stored(self, spool):
+        return SpoolModel.get_by_id(spool.databaseId)
+
+    def test_the_key_moves_along_with_the_tag(self):
+        before = self._ownWriteSpool(displayName="Empty", version=5)
+        spool = self._spool(displayName="New")
+
+        answer = self._teach(spool)
+
+        self.assertTrue(answer["taught"], answer)
+        self.assertEqual(
+            [{"databaseId": before.databaseId, "displayName": "Empty"}],
+            answer["releasedFrom"],
+        )
+        self.assertEqual(TAG_UID, self._stored(spool).rfidTagKey)
+        self.assertIsNone(self._stored(before).rfidTagKey)
+        self.assertIsNone(self._stored(before).rfidTagKeySource)
+        # an edit dialog open on that spool must not write the key back unnoticed
+        self.assertEqual(6, self._stored(before).version)
+
+    def test_a_spool_without_a_version_gets_the_one_a_save_would_give_it(self):
+        before = self._ownWriteSpool(version=None)
+
+        self._teach(self._spool())
+
+        self.assertEqual(2, self._stored(before).version)
+
+    def test_an_older_spool_gets_the_key_as_well(self):
+        # the lookup prefers the newest spool, so a key left behind would win here
+        spool = self._spool(displayName="Older")
+        self._ownWriteSpool(displayName="Newer")
+
+        self._teach(spool)
+
+        found = self.databaseManager.loadSpoolByRfidTagKey(TAG_UID)
+        self.assertEqual(spool.databaseId, found.databaseId)
+
+    def test_a_key_from_elsewhere_is_asked_about_first(self):
+        # typed in or read from the spool's own tag: not ours to take away
+        other = self._spool(displayName="Typed", rfidTagKey=TAG_UID, version=5)
+        spool = self._spool()
+
+        answer = self._teach(spool)
+
+        self.assertFalse(answer["taught"], answer)
+        self.assertEqual("collision", answer["reason"])
+        self.assertEqual(other.databaseId, answer["conflictingSpoolId"])
+        self.assertEqual([], answer["releasedFrom"])
+        self.assertEqual(TAG_UID, self._stored(other).rfidTagKey)
+        self.assertEqual(5, self._stored(other).version)
+
+    def test_assigning_anyway_takes_the_key_from_the_other_spool(self):
+        other = self._spool(displayName="Typed", rfidTagKey=TAG_UID)
+        spool = self._spool()
+
+        answer = self._teach(spool, force=True)
+
+        self.assertTrue(answer["taught"], answer)
+        self.assertEqual(
+            [{"databaseId": other.databaseId, "displayName": "Typed"}],
+            answer["releasedFrom"],
+        )
+        self.assertIsNone(self._stored(other).rfidTagKey)
+
+    def test_the_key_leaves_the_old_spool_even_if_the_new_one_keeps_its_own(self):
+        # the spool has a tag of its own already - the rewritten one is still not A's
+        before = self._ownWriteSpool()
+        spool = self._spool(rfidTagKey="BEEF")
+
+        answer = self._teach(spool)
+
+        self.assertEqual("existingKeyDiffers", answer["reason"])
+        self.assertEqual(1, len(answer["releasedFrom"]))
+        self.assertIsNone(self._stored(before).rfidTagKey)
+        self.assertEqual("BEEF", self._stored(spool).rfidTagKey)
+
+    def test_rewriting_the_tag_clears_a_key_that_was_on_both_spools(self):
+        before = self._ownWriteSpool()
+        spool = self._ownWriteSpool(version=3)
+
+        answer = self._teach(spool)
+
+        self.assertEqual("unchanged", answer["reason"])
+        self.assertIsNone(self._stored(before).rfidTagKey)
+        self.assertEqual(TAG_UID, self._stored(spool).rfidTagKey)
+        self.assertEqual(3, self._stored(spool).version)
+
+    def test_a_template_keeps_its_key(self):
+        # no scan ever finds a template, so there is nothing to clear up
+        template = self._ownWriteSpool(isTemplate=True)
+
+        answer = self._teach(self._spool())
+
+        self.assertEqual([], answer["releasedFrom"])
+        self.assertEqual(TAG_UID, self._stored(template).rfidTagKey)
+
+    def test_an_incomplete_uid_takes_no_key_away(self):
+        fragment = TAG_UID[:6]
+        before = self._spool(
+            rfidTagKey=deriveRfidTagKey(fragment),
+            rfidTagKeySource=RfidKeyCollision.RFID_TAG_KEY_SOURCE_OWN_WRITE,
+        )
+
+        answer = self._teach(self._spool(), uid=fragment)
+
+        self.assertFalse(answer["taught"], answer)
+        self.assertEqual(deriveRfidTagKey(fragment), self._stored(before).rfidTagKey)
+
+    def test_a_missing_uid_takes_no_key_away(self):
+        before = self._ownWriteSpool()
+        untouched = self._spool()
+
+        answer = self._teach(untouched, uid=None)
+
+        self.assertEqual("noUid", answer["reason"])
+        self.assertEqual(TAG_UID, self._stored(before).rfidTagKey)
 
 
 class TestSavingASpool(unittest.TestCase):

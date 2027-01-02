@@ -102,8 +102,8 @@ weight calculation:
   [Configuration](Configuration.md#octoscale).
 - **Inactive** hides the spool from the selection; **Mark as template** makes it a template
   for new spools (which fields are copied is set in [Configuration](Configuration.md#template)).
-- **Copy** creates a new spool from this one, **Select for printing…** loads it into a tool,
-  **Delete** removes it (not while it is loaded).
+- **Copy** creates a new spool from this one, without the key of its RFID tag. **Select for
+  printing…** loads it into a tool, **Delete** removes it (not while it is loaded).
 
 ## Printing
 
@@ -183,6 +183,21 @@ the print all the same, as long as the plugin could read the spool before.
   overwritten unless allowed in [Configuration](Configuration.md#octoscale).
 - **Snapmaker U1**: with the paxx12 Extended Firmware, the RFID tag in channel N selects the
   spool for tool N, see [Configuration](Configuration.md#snapmaker-u1-rfid).
+
+Writing a tag, in any format, also stores the tag's UID on the spool as its *RFID tag key*.
+A reader that reports nothing but the UID, such as the Snapmaker U1, then finds the spool too.
+
+![Result of writing a tag that another spool had before](../assets/img/write-tag.png)
+
+- **Tag reused for another spool**: the key moves along with it, and the result names the
+  spool it was taken from.
+- **Spool that already has a key**, such as an original Snapmaker spool: it keeps that key,
+  because a spool has only one. *Assign anyway* replaces it with the new tag's.
+- **Key entered by hand or read from a tag on another spool**: nothing changes until you choose
+  *Assign anyway*, which takes the key from that spool.
+
+Extended and OpenSpool tags written with an earlier version are not known by their UID until
+they are written again.
 
 ```mermaid
 sequenceDiagram

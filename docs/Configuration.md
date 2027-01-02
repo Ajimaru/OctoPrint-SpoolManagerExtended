@@ -239,6 +239,10 @@ a Moonraker printer, the firmware's `filament_detect` support); **Read RFID tags
 Snapmaker U1** is available once all are met, and **Test connection** lists the tags seen in
 the four channels.
 
+The U1 finds a spool by the UID of its tag. Writing a tag with OctoScale stores that UID on the
+spool, see [RFID, NFC and QR codes](User-Guide.md#rfid-nfc-and-qr-codes); any other tag is
+offered for assignment when the U1 reads it for the first time.
+
 ## SpoolmanDB
 
 ![SpoolmanDB tab of the plugin settings](../assets/img/settings-spoolmandb.png)

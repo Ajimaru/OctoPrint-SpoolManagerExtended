@@ -53,10 +53,11 @@ _FOREIGN_TAG_FORMATS = frozenset(
     ("tigerTag", "openPrintTag", "ntagTigerTag", "nfcvOpenPrintTag")
 )
 
-# Value of SpoolModel.rfidTagKeySource for a key the plugin taught in after writing such a
-# format itself (POST /octoscale/teachRfidTagKey): the tag is foreign in format but ours
-# in origin. Any other value - a key typed in, taught from a read, or older than the
-# column - says nothing about where the tag came from.
+# Value of SpoolModel.rfidTagKeySource for a key the plugin taught in after writing the
+# tag itself (POST /octoscale/teachRfidTagKey), in whatever format: one of the formats
+# above is then foreign in format but ours in origin. Any other value - a key typed in,
+# taught from a read, or older than the column - says nothing about where the tag came
+# from.
 RFID_TAG_KEY_SOURCE_OWN_WRITE = "ownWrite"
 
 
@@ -92,9 +93,9 @@ def isForeignTagPayload(idSource):
 
 def isOwnWrite(matchedSpoolKeySource):
     """
-    True when the matched spool's key was taught in by this plugin writing the tag - a
-    TigerTag or OpenPrintTag the plugin wrote for that very spool. Its format is foreign,
-    the match is not a coincidence.
+    True when the matched spool's key was taught in by this plugin writing the tag for
+    that very spool. Even if its format is a foreign one, TigerTag or OpenPrintTag, the
+    match is not a coincidence.
     """
     return matchedSpoolKeySource == RFID_TAG_KEY_SOURCE_OWN_WRITE
 
