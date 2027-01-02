@@ -35,9 +35,16 @@ SpoolManager install is found, see [Migrating from SpoolManager](User-Guide.md#m
 | Update Bed Offset with the spool Bed Temperature value | off | sets the bed offset from the selected spool |
 | Update Enclosure Offset with the spool Enclosure Temperature value | off | sets the enclosure offset from the selected spool |
 
-Changes take effect when a spool is selected again or the printer reconnects. With the Bambu
-connector the offsets are not transferred: prints run from printer storage with the
-temperatures of the sliced file.
+The offsets follow the selected spool: they change as soon as another spool is selected, by
+hand, QR code or RFID tag, and stay after a print and when the printer reconnects. They
+replace offsets set by hand on OctoPrint's temperature tab; if the spool has no value, the
+offset is set to 0. Turning a setting off resets its offset. With several tools, bed and
+enclosure use the value of the last tool whose spool has one.
+
+OctoPrint adds the offsets to the temperatures of files printed from its uploads, not to
+temperatures set by hand or to prints from the printer's SD card. With the Bambu and
+Moonraker connectors the offsets are not transferred: prints use the temperatures of the
+sliced file.
 
 ## QR-Code
 

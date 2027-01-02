@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OctoPrint-SpoolManagerExtended 2.0.0a4.dev396\n"
 "Report-Msgid-Bugs-To: i18n@octoprint.org\n"
-"POT-Creation-Date: 2027-01-02 10:05+0100\n"
+"POT-Creation-Date: 2027-01-02 12:02+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -23,11 +23,11 @@ msgstr ""
 msgid "connection problem"
 msgstr ""
 
-#: octoprint_SpoolManagerExtended/__init__.py:2997
+#: octoprint_SpoolManagerExtended/__init__.py:3000
 msgid "Filament not booked yet"
 msgstr ""
 
-#: octoprint_SpoolManagerExtended/__init__.py:2999
+#: octoprint_SpoolManagerExtended/__init__.py:3002
 msgid ""
 "The filament of this print could not be booked on the spool. The plugin "
 "tries it again every minute."
@@ -3615,19 +3615,20 @@ msgstr ""
 
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:350
 msgid ""
-"HINT: You will need to reselect a spool or reconnect the printer for "
-"changes from this page to take effect."
+"The offsets follow the selected spool and stay after a print. They "
+"replace offsets set by hand on the temperature tab; if the spool has no "
+"value, the offset is set to 0."
 msgstr ""
 
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:356
-msgid "Note for Bambu Connector users"
+msgid "Note for Bambu and Klipper connections"
 msgstr ""
 
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:357
 msgid ""
 "Temperature offsets are <b>not</b> transferred to the printer when using "
-"the Bambu connector. Prints run from printer storage and use the "
-"temperatures from the sliced file only."
+"the Bambu or Moonraker connector. Prints use the temperatures from the "
+"sliced file only."
 msgstr ""
 
 #: octoprint_SpoolManagerExtended/templates/SpoolManager_settings.jinja2:369
