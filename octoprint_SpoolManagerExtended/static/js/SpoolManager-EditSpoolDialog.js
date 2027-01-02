@@ -1710,6 +1710,8 @@ function SpoolManagerExtendedEditSpoolDialog() {
             self.refreshUnsavedChangesFlag();
         });
 
+        self.octoScaleTagWriter.onKeyTaught = self._adoptTaughtKey;
+
         // On an existing spool, a successful tag read jumps straight to the field-by-field
         // review dialog instead of leaving the inline "Use these values" summary sitting in
         // the form waiting for a second click - the inline table only exists for the
@@ -3004,6 +3006,26 @@ function SpoolManagerExtendedEditSpoolDialog() {
     self._resetFormSnapshot = function () {
         self._formSnapshot = self._captureFormState();
         self.hasUnsavedChanges(false);
+    };
+
+    /**
+     * Take over the tag key that writing a tag from this dialog saved on the spool.
+     *
+     * @param {number} databaseId - Spool the key was saved on.
+     * @param {Object} result - Answer of the teach-in.
+     */
+    self._adoptTaughtKey = function (databaseId, result) {
+        if (self.spoolItemForEditing.databaseId() !== databaseId) {
+            return;
+        }
+        if (octoScaleAdoptTaughtKey(self.spoolItemForEditing, result) !== true) {
+            return;
+        }
+        // Only this field: what the user changed since the tag was written is still unsaved.
+        if (self._formSnapshot != null) {
+            self._formSnapshot.rfidTagKey = self._dirtyValueToText(result.rfidTagKey);
+        }
+        self.refreshUnsavedChangesFlag();
     };
 
     /**

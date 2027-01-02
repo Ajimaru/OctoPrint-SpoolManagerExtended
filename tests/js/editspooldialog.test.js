@@ -1,5 +1,5 @@
-// Tests for what the edit dialog keeps when a spool is copied; run with
-// `node --test tests/js/*.test.js`.
+// Tests for the spool in the edit dialog's form: what a copy keeps, and what a tag
+// written from the open dialog changes; run with `node --test tests/js/*.test.js`.
 "use strict";
 
 const test = require("node:test");
@@ -81,4 +81,30 @@ test("a copied spool does not keep the tag key of the original", () => {
     assert.equal(copy.spoolItemForEditing.displayName(), "Original");
     assert.equal(copy.spoolItemForEditing.databaseId(), null);
     assert.equal(copy.spoolItemForEditing.rfidTagKey(), null);
+});
+
+test("a key taught while the dialog is open is no unsaved change", () => {
+    const open = dialog({
+        databaseId: 7,
+        version: 3,
+        displayName: "Spool",
+        rfidTagKey: null
+    });
+    open._resetFormSnapshot();
+    open.spoolItemForEditing.displayName("Edited");
+
+    open._adoptTaughtKey(7, {taught: true, rfidTagKey: "04A1B2C3D4E5F6", version: 4});
+
+    assert.equal(open.spoolItemForEditing.version(), 4);
+    assert.equal(open.spoolItemForEditing.rfidTagKey(), "04A1B2C3D4E5F6");
+    // the user's own edit is still one
+    assert.equal(open._getUnsavedChanges().length, 1);
+    assert.match(open._getUnsavedChanges()[0], /Spool -> Edited/);
+});
+
+test("a key taught to another spool leaves the form alone", () => {
+    const open = dialog({databaseId: 8, version: 3, rfidTagKey: null});
+    open._adoptTaughtKey(7, {taught: true, rfidTagKey: "04A1B2C3D4E5F6", version: 4});
+    assert.equal(open.spoolItemForEditing.version(), 3);
+    assert.equal(open.spoolItemForEditing.rfidTagKey(), null);
 });

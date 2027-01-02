@@ -108,6 +108,25 @@ class TestTeachInMarksAnOwnWrite(_DatabaseTestCase):
             RfidKeyCollision.RFID_TAG_KEY_SOURCE_OWN_WRITE, stored.rfidTagKeySource
         )
 
+    def test_the_answer_names_the_version_the_teach_in_left_behind(self):
+        # the edit dialog the tag was written from is still open with the version before
+        spool = self._spool(version=3)
+
+        answer = self._teach(spool)
+
+        self.assertEqual(4, answer["version"])
+        self.assertEqual(4, SpoolModel.get_by_id(spool.databaseId).version)
+
+    def test_a_key_that_could_not_be_stored_is_not_reported_as_taught(self):
+        spool = self._spool()
+        self.databaseManager.saveSpool = lambda *a, **k: None
+
+        answer = self._teach(spool)
+
+        self.assertFalse(answer["success"], answer)
+        self.assertFalse(answer["taught"], answer)
+        self.assertTrue(answer["error"])
+
     def test_rewriting_a_tag_the_spool_already_has_the_key_of_marks_it_as_own_write(
         self,
     ):

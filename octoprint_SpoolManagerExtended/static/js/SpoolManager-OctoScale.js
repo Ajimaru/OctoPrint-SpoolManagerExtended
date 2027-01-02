@@ -795,6 +795,34 @@ function octoScaleFormatDiffValue(value, unit) {
 }
 
 /**
+ * Takes the tag key a teach-in just saved over into the open form of the same spool. The
+ * teach-in saves the spool on the server, so without this the next save from the form ran
+ * into the "modified elsewhere" dialog - and choosing the form's values there deleted the
+ * key again.
+ *
+ * Only when the teach-in was the one save since the form was loaded. With another one in
+ * between, such as a weight booked by the scale, the form keeps its version and the conflict
+ * dialog comes as it should.
+ *
+ * @param {Object} spoolItem - SpoolItem in the form.
+ * @param {Object} result - Answer of the teach-in.
+ * @returns {boolean} True if the form now has the key.
+ */
+function octoScaleAdoptTaughtKey(spoolItem, result) {
+    if (result == null || result.taught !== true || result.version == null) {
+        return false;
+    }
+    // a spool without a version counts as 1, see DatabaseManager.saveSpool()
+    var formVersion = spoolItem.version() == null ? 1 : Number(spoolItem.version());
+    if (formVersion + 1 !== Number(result.version)) {
+        return false;
+    }
+    spoolItem.rfidTagKey(result.rfidTagKey);
+    spoolItem.version(result.version);
+    return true;
+}
+
+/**
  * NFC tag detection, overwrite warnings, vendor tag reading, writing and verifying.
  *
  * @constructor
@@ -890,6 +918,9 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
     // teach-in is a convenience on top of a write that already completed.
     self.teachInResult = ko.observable(null); // {taught, reason, existingKey, newKey, conflictingSpoolId, conflictingSpoolDisplayName} or null
     self.isTeachingIn = ko.observable(false);
+    // Called with (databaseId, answer) once a key was saved on a spool. Set by the edit dialog,
+    // whose form would otherwise keep the version from before, see octoScaleAdoptTaughtKey().
+    self.onKeyTaught = null;
 
     // The spool the tag should point to. Set by the caller before starting.
     self.targetDatabaseId = ko.observable(null);
@@ -1815,6 +1846,48 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
     };
 
     /**
+     * Asks the server to save the tag's key on the spool and shows what came of it.
+     *
+     * @param {string} uid - UID of the tag.
+     * @param {boolean} force - Whether to replace a key that is in the way.
+     */
+    var requestTeachIn = function (uid, force) {
+        var databaseId = self.targetDatabaseId();
+        self.isTeachingIn(true);
+        self.apiClient.teachOctoScaleRfidTagKey(
+            databaseId,
+            uid,
+            force,
+            function (responseData) {
+                self.isTeachingIn(false);
+                // Before the check below: the spool was saved, whether or not the panel that
+                // shows the result is still open.
+                if (
+                    responseData &&
+                    responseData.taught === true &&
+                    typeof self.onKeyTaught === "function"
+                ) {
+                    self.onKeyTaught(databaseId, responseData);
+                }
+                if (self.isActive() == false) {
+                    return;
+                }
+                if (responseData && responseData.success === true) {
+                    self.teachInResult(responseData);
+                } else {
+                    self.teachInResult({
+                        taught: false,
+                        reason: "error",
+                        error:
+                            (responseData && responseData.error) ||
+                            gettext("Could not teach in the tag UID.")
+                    });
+                }
+            }
+        );
+    };
+
+    /**
      * After a successful OpenPrintTag/TigerTag write, teaches the spool's rfidTagKey from
      * the tag's UID automatically (see POST /octoscale/teachRfidTagKey) - neither format's
      * tags carry a database id, so without this the user would have to copy the UID in by
@@ -1835,29 +1908,7 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
             return;
         }
 
-        self.isTeachingIn(true);
-        self.apiClient.teachOctoScaleRfidTagKey(
-            self.targetDatabaseId(),
-            uid,
-            false,
-            function (responseData) {
-                self.isTeachingIn(false);
-                if (self.isActive() == false) {
-                    return;
-                }
-                if (responseData && responseData.success === true) {
-                    self.teachInResult(responseData);
-                } else {
-                    self.teachInResult({
-                        taught: false,
-                        reason: "error",
-                        error:
-                            (responseData && responseData.error) ||
-                            gettext("Could not teach in the tag UID.")
-                    });
-                }
-            }
-        );
+        requestTeachIn(uid, false);
     };
 
     /**
@@ -1870,29 +1921,7 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
         if (!uid || self.targetDatabaseId() == null) {
             return;
         }
-        self.isTeachingIn(true);
-        self.apiClient.teachOctoScaleRfidTagKey(
-            self.targetDatabaseId(),
-            uid,
-            true,
-            function (responseData) {
-                self.isTeachingIn(false);
-                if (self.isActive() == false) {
-                    return;
-                }
-                if (responseData && responseData.success === true) {
-                    self.teachInResult(responseData);
-                } else {
-                    self.teachInResult({
-                        taught: false,
-                        reason: "error",
-                        error:
-                            (responseData && responseData.error) ||
-                            gettext("Could not teach in the tag UID.")
-                    });
-                }
-            }
-        );
+        requestTeachIn(uid, true);
     };
 
     /**

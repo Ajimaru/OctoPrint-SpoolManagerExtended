@@ -3175,7 +3175,18 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         # the plugin wrote this tag for this spool - reading it back is no collision, see
         # RfidKeyCollision.isOwnWrite()
         spoolModel.rfidTagKeySource = RfidKeyCollision.RFID_TAG_KEY_SOURCE_OWN_WRITE
-        self._databaseManager.saveSpool(spoolModel)
+        if self._databaseManager.saveSpool(spoolModel) is None:
+            self._logger.error(
+                "OpenPrintTag rfidTagKey teach-in: could not save spool "
+                + str(databaseId)
+            )
+            return flask.jsonify(
+                {
+                    "success": False,
+                    "taught": False,
+                    "error": "The tag key could not be stored on the spool.",
+                }
+            )
         self._logger.info(
             "OpenPrintTag rfidTagKey teach-in: spool "
             + str(databaseId)
@@ -3183,7 +3194,16 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             + str(newKey)
             + "'"
         )
-        return flask.jsonify({"success": True, "taught": True, "rfidTagKey": newKey})
+        return flask.jsonify(
+            {
+                "success": True,
+                "taught": True,
+                "rfidTagKey": newKey,
+                # For the edit dialog the tag was written from: it still holds the version
+                # from before this save, and its next save would be refused as a conflict.
+                "version": spoolModel.version,
+            }
+        )
 
     #######################################################################   OPENPRINTTAG
 
