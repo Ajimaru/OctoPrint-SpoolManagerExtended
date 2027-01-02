@@ -3152,6 +3152,66 @@ class DatabaseManager:
             databaseCallMethode, withReusedConnection, "markRfidTagKeySource"
         )
 
+    def releaseRfidTagKey(
+        self, rfidTagKey, keepDatabaseId, ownWriteOnly=True, withReusedConnection=False
+    ):
+        """Take an RFID tag key away from every spool but one.
+
+        Args:
+            rfidTagKey: The key of the tag that now belongs to ``keepDatabaseId``.
+            keepDatabaseId: The spool that is left alone, whatever key it has.
+            ownWriteOnly: Only take keys the plugin taught in after writing the tag; a
+                key typed in or taught from a read stays.
+
+        Returns:
+            The spools that had the key, as ``{"databaseId", "displayName"}``.
+        """
+
+        # A tag written for one spool and then for another is the second spool's. Its key
+        # left on the first one would still find that spool: on the U1 the tag would
+        # select a spool it is no longer on, and the print would be booked there.
+        #
+        # Unlike markRfidTagKeySource() this changes what the spool is found by, so it
+        # bumps the version like saveSpool() does: an edit dialog open on that spool gets
+        # the conflict question instead of writing the key back unnoticed.
+        #
+        # Templates are left out, as in loadSpoolByRfidTagKey(): no scan finds them.
+        def databaseCallMethode():
+            if rfidTagKey is None or len(str(rfidTagKey).strip()) == 0:
+                return []
+            holdsKey = (
+                (SpoolModel.rfidTagKey == str(rfidTagKey).strip())
+                & (SpoolModel.databaseId != keepDatabaseId)
+                & ((SpoolModel.isTemplate == False) | (SpoolModel.isTemplate == None))
+            )
+            if ownWriteOnly:
+                holdsKey &= (
+                    SpoolModel.rfidTagKeySource
+                    == RfidKeyCollision.RFID_TAG_KEY_SOURCE_OWN_WRITE
+                )
+            with self._database.atomic():
+                released = [
+                    {"databaseId": spool.databaseId, "displayName": spool.displayName}
+                    for spool in SpoolModel.select()
+                    .where(holdsKey)
+                    .order_by(SpoolModel.databaseId)
+                ]
+                if released:
+                    SpoolModel.update(
+                        rfidTagKey=None,
+                        rfidTagKeySource=None,
+                        version=fn.COALESCE(SpoolModel.version, 1) + 1,
+                        updated=datetime.datetime.now(),
+                    ).where(holdsKey).execute()
+            return released
+
+        return self._handleReusableConnection(
+            databaseCallMethode,
+            withReusedConnection,
+            "releaseRfidTagKey",
+            defaultReturnValue=[],
+        )
+
     def countSpoolsByRfidTagKey(self, rfidTagKey, withReusedConnection=False):
         """Return the number of spools with the given RFID tag key."""
 

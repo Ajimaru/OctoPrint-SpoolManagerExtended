@@ -2574,9 +2574,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 "unsupportedFields": statusData.get("unsupportedFields"),
                 "warning": statusData.get("warning") or None,
                 # UID of the tag actually written, used to auto-teach-in rfidTagKey after
-                # an OpenPrintTag write (see /octoscale/teachRfidTagKey below). Older
-                # firmware doesn't send this field yet - absence here just means teach-in
-                # falls back to the UID last seen via /octoscale/nfc on the frontend side.
+                # the write (see /octoscale/teachRfidTagKey below). Older firmware doesn't
+                # send this field yet - absence here just means teach-in falls back to the
+                # UID last seen via /octoscale/nfc on the frontend side.
                 "uid": statusData.get("uid"),
                 # Present only when the firmware made a capacity decision (currently
                 # OpenPrintTag only - other formats drop fields instead and report that
@@ -3046,12 +3046,12 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     @no_firstrun_access
     def teachOctoScaleRfidTagKey(self):
         """Assign the RFID tag key read by the OctoScale to a spool."""
-        # Auto-teach-in after a successful OpenPrintTag write: OPT tags carry no database
-        # id (see the TagFormats.TAG_FORMAT_NFCV_OPENPRINTTAG docstring), so reading one
-        # back falls to a UID lookup (GET /spool/byCode/<uid>) that resolves via
-        # rfidTagKey - the same mechanism used for Snapmaker U1 tags. Without this
-        # endpoint the user would have to copy the UID into the spool's Serial
-        # number/rfidTagKey by hand.
+        # Auto-teach-in after a successful tag write, in any format. OpenPrintTag and
+        # TigerTag have no field for the database id, so the UID is the only way back to
+        # the spool (GET /spool/byCode/<uid>, which resolves via rfidTagKey). Extended and
+        # OpenSpool do carry the id, but not every reader gets to see it: the Snapmaker U1
+        # reports a tag's UID and nothing else. Without this endpoint the user would have
+        # to assign such a tag by hand.
         #
         # Deliberately a separate endpoint rather than a side effect of the writeStatus
         # poll above: that endpoint is a pure proxy polled repeatedly while pending, a
@@ -3062,7 +3062,9 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         # Never overwrites silently - mirrors the warning deriveRfidTagKey()'s own
         # docstring prescribes for the U1 flow: an existing, different key or a collision
         # with another spool is reported back rather than applied, unless the caller
-        # passes force=true.
+        # passes force=true. The one exception is a key the plugin taught in itself: it
+        # has just written that very tag for this spool, so the other one no longer has
+        # it.
         jsonData = request.json
         if jsonData is None:
             return make_response(
@@ -3115,6 +3117,25 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         newKey = deriveRfidTagKey(normalizedUid)
 
+        # Before the decision below and regardless of its outcome: the tag was rewritten
+        # for this spool, also when the spool keeps the key of another tag it has.
+        # force=true is the user's answer to "already assigned to ...", so then a key from
+        # elsewhere goes as well.
+        releasedFrom = []
+        if newKey:
+            releasedFrom = self._databaseManager.releaseRfidTagKey(
+                newKey, databaseId, ownWriteOnly=not force
+            )
+            if releasedFrom:
+                self._logger.info(
+                    "RFID tag key teach-in: took rfidTagKey '"
+                    + str(newKey)
+                    + "' from spool(s) "
+                    + ", ".join(str(spool["databaseId"]) for spool in releasedFrom)
+                    + ", the tag was written for spool "
+                    + str(databaseId)
+                )
+
         conflictingSpool = None
         if newKey:
             conflictingSpool = self._databaseManager.loadSpoolByRfidTagKey(newKey)
@@ -3146,20 +3167,25 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 )
                 if markedRows:
                     self._logger.info(
-                        "OpenPrintTag rfidTagKey teach-in: spool "
+                        "RFID tag key teach-in: spool "
                         + str(databaseId)
                         + " keeps rfidTagKey '"
                         + str(newKey)
                         + "', now marked as written by the plugin"
                     )
             self._logger.info(
-                "OpenPrintTag rfidTagKey teach-in skipped for spool "
+                "RFID tag key teach-in skipped for spool "
                 + str(databaseId)
                 + " (reason: "
                 + reason
                 + ")"
             )
-            response = {"success": True, "taught": False, "reason": reason}
+            response = {
+                "success": True,
+                "taught": False,
+                "reason": reason,
+                "releasedFrom": releasedFrom,
+            }
             if reason == RfidTeachIn.REASON_EXISTING_KEY_DIFFERS:
                 response["existingKey"] = spoolModel.rfidTagKey
                 response["newKey"] = newKey
@@ -3177,18 +3203,18 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         spoolModel.rfidTagKeySource = RfidKeyCollision.RFID_TAG_KEY_SOURCE_OWN_WRITE
         if self._databaseManager.saveSpool(spoolModel) is None:
             self._logger.error(
-                "OpenPrintTag rfidTagKey teach-in: could not save spool "
-                + str(databaseId)
+                "RFID tag key teach-in: could not save spool " + str(databaseId)
             )
             return flask.jsonify(
                 {
                     "success": False,
                     "taught": False,
                     "error": "The tag key could not be stored on the spool.",
+                    "releasedFrom": releasedFrom,
                 }
             )
         self._logger.info(
-            "OpenPrintTag rfidTagKey teach-in: spool "
+            "RFID tag key teach-in: spool "
             + str(databaseId)
             + " -> rfidTagKey '"
             + str(newKey)
@@ -3202,6 +3228,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 # For the edit dialog the tag was written from: it still holds the version
                 # from before this save, and its next save would be refused as a conflict.
                 "version": spoolModel.version,
+                # the spools the key was taken from, so the user can be told
+                "releasedFrom": releasedFrom,
             }
         )
 

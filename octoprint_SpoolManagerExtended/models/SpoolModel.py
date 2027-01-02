@@ -76,7 +76,7 @@ class SpoolModel(BaseModel):
     # change still carries a 4-character key such a tag no longer presents.
     rfidTagKey = CharField(null=True, index=True)
     # Where rfidTagKey came from, when that matters: "ownWrite" for a key the plugin
-    # taught in after writing a TigerTag/OpenPrintTag for this spool itself (see
+    # taught in after writing the tag for this spool itself, in any format (see
     # common/RfidKeyCollision.py). NULL for a typed key, one taught from a read, or one
     # older than this column. Cleared whenever rfidTagKey is changed by hand.
     rfidTagKeySource = CharField(null=True)  # since V14

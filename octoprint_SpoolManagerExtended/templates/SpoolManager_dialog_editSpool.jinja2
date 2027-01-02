@@ -1302,15 +1302,20 @@
                                             <br>
                                             <small class="text-warning"><i class="fas fa-exclamation-triangle"></i> <span data-bind="text: spoolDialog.octoScaleTagWriter.writeWarning"></span></small>
                                             <!-- /ko -->
-                                            {# OpenPrintTag and TigerTag have no room for the database id, so a successful
-                                                       write auto-teaches this spool's rfidTagKey from the tag's UID (see
+                                            {# A successful write auto-teaches this spool's rfidTagKey from the tag's UID (see
                                                        teachRfidTagKeyIfNeeded() in SpoolManager-OctoScale.js) - this block surfaces
-                                                       that outcome right under the write result, since it's the only way the spool
-                                                       becomes findable again by scan. #}
+                                                       that outcome right under the write result. Without the key a reader that only
+                                                       sees the UID, such as the Snapmaker U1, does not find the spool, and a tag in
+                                                       the OpenPrintTag or TigerTag format, which has no room for the database id,
+                                                       is not found by any reader. #}
                                             <!-- ko if: spoolDialog.octoScaleTagWriter.teachInResult() -->
                                             <!-- ko if: spoolDialog.octoScaleTagWriter.teachInResult().taught -->
                                             <br>
                                             <small><i class="fas fa-id-card"></i> {{ _('Spool taught in for this tag (key <span data-bind="text: spoolDialog.octoScaleTagWriter.teachInResult().rfidTagKey"></span>).') }}</small>
+                                            <!-- /ko -->
+                                            <!-- ko if: spoolDialog.octoScaleTagWriter.teachInReleasedText() -->
+                                            <br>
+                                            <small><i class="fas fa-exchange-alt"></i> <span data-bind="text: spoolDialog.octoScaleTagWriter.teachInReleasedText"></span></small>
                                             <!-- /ko -->
                                             <!-- ko if: spoolDialog.octoScaleTagWriter.teachInResult().reason === 'existingKeyDiffers' -->
                                             <br>

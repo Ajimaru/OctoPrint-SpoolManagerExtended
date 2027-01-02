@@ -1,15 +1,18 @@
 # Pure decision logic for automatically teaching a spool its rfidTagKey after a successful
-# OpenPrintTag write (issue: OpenPrintTag tags carry no SpoolManager database id, so
-# reading one back falls to a UID lookup - see U1RfidManager.deriveRfidTagKey()'s
-# docstring and DatabaseManager.loadSpoolByRfidTagKey()). Split out from
-# SpoolManagerAPI.py's teachOctoScaleRfidTagKey() endpoint so the branching (no-op /
-# blocked / save) is testable without flask or a database - see test_RfidTeachIn.py.
+# tag write. OpenPrintTag and TigerTag carry no SpoolManager database id, and the
+# Snapmaker U1 reports only the UID of any tag, so reading one back falls to a UID lookup
+# - see U1RfidManager.deriveRfidTagKey()'s docstring and
+# DatabaseManager.loadSpoolByRfidTagKey(). Split out from SpoolManagerAPI.py's
+# teachOctoScaleRfidTagKey() endpoint so the branching (no-op / blocked / save) is
+# testable without flask or a database - see test_RfidTeachIn.py.
 #
 # Mirrors the existing Snapmaker U1 teach-in contract: never silently overwrite a key that
 # already resolves to a different spool (or a different key already on the target spool)
-# unless explicitly forced.
+# unless explicitly forced. A key the plugin taught in itself no longer conflicts by then:
+# the endpoint has already taken it from the spool the tag was written for before (see
+# DatabaseManager.releaseRfidTagKey()).
 
-"""Decide whether to teach a spool its RFID tag key after an OpenPrintTag write."""
+"""Decide whether to teach a spool its RFID tag key after a tag was written for it."""
 
 REASON_NO_UID = "noUid"
 REASON_UNCHANGED = "unchanged"

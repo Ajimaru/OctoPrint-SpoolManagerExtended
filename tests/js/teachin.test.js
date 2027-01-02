@@ -29,6 +29,10 @@ function octoScale() {
         console,
         window: {},
         gettext: (text) => text,
+        _: {
+            sprintf: (text, values) =>
+                text.replace(/%\((\w+)\)s/g, (match, name) => values[name])
+        },
         ko: {
             observable,
             observableArray: (value) => observable(value || []),
@@ -119,4 +123,64 @@ test("a key that was not taught is not announced", () => {
     tagWriter.onKeyTaught = () => assert.fail("nothing was taught");
     tagWriter.teachRfidTagKeyIfNeeded({format: "ntagTigerTag", uid: TAG_UID});
     requests[0].answer({success: true, taught: false, reason: "unchanged"});
+});
+
+test("every format teaches the key once the tag is written", () => {
+    for (const format of [
+        "octoscaleExtended",
+        "ntagExtended",
+        "nfcvExtended",
+        "openSpool",
+        "nfcvOpenSpool",
+        "tigerTag",
+        "nfcvOpenPrintTag"
+    ]) {
+        const {writer: tagWriter, requests} = writer();
+        tagWriter.teachRfidTagKeyIfNeeded({format, uid: TAG_UID});
+        assert.equal(requests.length, 1, format);
+        assert.equal(requests[0].databaseId, 7);
+        assert.equal(requests[0].uid, TAG_UID);
+        assert.equal(requests[0].force, false);
+    }
+});
+
+test("without a UID there is nothing to teach", () => {
+    const {writer: tagWriter, requests} = writer();
+    tagWriter.teachRfidTagKeyIfNeeded({format: "ntagExtended"});
+    assert.equal(requests.length, 0);
+});
+
+test("assigning anyway means the written tag, not the one on the reader by then", () => {
+    const {writer: tagWriter, requests} = writer();
+    tagWriter.teachRfidTagKeyIfNeeded({format: "ntagExtended", uid: TAG_UID});
+    requests[0].answer({success: true, taught: false, reason: "existingKeyDiffers"});
+
+    for (const uidOnReader of ["04FFFFFFFFFFFF", null]) {
+        tagWriter.tagUid(uidOnReader);
+        tagWriter.forceTeachRfidTagKey();
+        const request = requests.pop();
+        assert.equal(request.uid, TAG_UID);
+        assert.equal(request.force, true);
+    }
+});
+
+test("the result names the spools that lost the key", () => {
+    const {writer: tagWriter, requests} = writer();
+    assert.equal(tagWriter.teachInReleasedText(), "");
+
+    tagWriter.teachRfidTagKeyIfNeeded({format: "ntagExtended", uid: TAG_UID});
+    requests[0].answer({
+        ...TAUGHT,
+        releasedFrom: [
+            {databaseId: 3, displayName: "Empty"},
+            {databaseId: 4, displayName: null}
+        ]
+    });
+    assert.equal(
+        tagWriter.teachInReleasedText(),
+        "Tag key taken from Empty (id 3), id 4."
+    );
+
+    tagWriter.teachInResult({...TAUGHT, releasedFrom: []});
+    assert.equal(tagWriter.teachInReleasedText(), "");
 });

@@ -909,15 +909,32 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
     self.writeWarning = ko.observable(null);
 
     // UID of the tag currently on the reader, as last reported by /octoscale/nfc. Used as a
-    // fallback source for the OpenPrintTag auto-teach-in below when /nfcwritestatus itself
+    // fallback source for the auto-teach-in below when /nfcwritestatus itself
     // doesn't carry a uid (older firmware) - see teachRfidTagKeyIfNeeded().
     self.tagUid = ko.observable(null);
 
     // Outcome of the last auto-teach-in attempt (see teachRfidTagKeyIfNeeded below); null
     // until a teach-in has actually been attempted. Never blocks/delays writeSucceeded -
     // teach-in is a convenience on top of a write that already completed.
-    self.teachInResult = ko.observable(null); // {taught, reason, existingKey, newKey, conflictingSpoolId, conflictingSpoolDisplayName} or null
+    self.teachInResult = ko.observable(null); // {taught, reason, existingKey, newKey, conflictingSpoolId, conflictingSpoolDisplayName, releasedFrom} or null
     self.isTeachingIn = ko.observable(false);
+    // Names the spools that lost their tag key to this one, "" if there are none: the tag was
+    // written for them before, or the user chose "Assign anyway".
+    self.teachInReleasedText = ko.pureComputed(function () {
+        var result = self.teachInResult();
+        var spools = (result != null && result.releasedFrom) || [];
+        if (spools.length === 0) {
+            return "";
+        }
+        return _.sprintf(gettext("Tag key taken from %(spools)s."), {
+            spools: spools
+                .map(function (spool) {
+                    var id = "id " + spool.databaseId;
+                    return spool.displayName ? spool.displayName + " (" + id + ")" : id;
+                })
+                .join(", ")
+        });
+    });
     // Called with (databaseId, answer) once a key was saved on a spool. Set by the edit dialog,
     // whose form would otherwise keep the version from before, see octoScaleAdoptTaughtKey().
     self.onKeyTaught = null;
@@ -1816,36 +1833,6 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
     };
 
     /**
-     * A written tag's format is only ever teach-in relevant if it's an OpenPrintTag format -
-     * extended/OpenSpool already carry the database id on the tag, so auto-writing rfidTagKey
-     * for them would be surprising. Matched loosely (substring, case-insensitive) against
-     * both the setting value ("openPrintTag") and the TagFormats id ("nfcvOpenPrintTag"),
-     * since the exact string the firmware echoes back in /nfcwritestatus's "format" field
-     * isn't guaranteed to match either spelling precisely.
-     */
-    var isOpenPrintTagFormat = function (formatString) {
-        if (!formatString) {
-            return false;
-        }
-        return formatString.toLowerCase().indexOf("openprinttag") !== -1;
-    };
-
-    /**
-     * TigerTag is in the same boat as OpenPrintTag: the spec has no database id field (see
-     * TagFormats.py's TigerTag section), so without this a spool written with TigerTag was
-     * readable and correctly parsed, but never findable by scanning the tag again - the
-     * OctoScale reader would report "not assigned to a spool" even though the write
-     * succeeded, because nothing ever taught it the UID -> databaseId mapping. Matched the
-     * same loose way as isOpenPrintTagFormat, against the TagFormats id ("ntagTigerTag").
-     */
-    var isTigerTagFormat = function (formatString) {
-        if (!formatString) {
-            return false;
-        }
-        return formatString.toLowerCase().indexOf("tigertag") !== -1;
-    };
-
-    /**
      * Asks the server to save the tag's key on the spool and shows what came of it.
      *
      * @param {string} uid - UID of the tag.
@@ -1887,28 +1874,29 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
         );
     };
 
+    // UID of the tag the last teach-in was about, for "Assign anyway": by the time that is
+    // clicked, the written tag may be gone from the reader or another one may lie on it.
+    var writtenTagUid = null;
+
     /**
-     * After a successful OpenPrintTag/TigerTag write, teaches the spool's rfidTagKey from
-     * the tag's UID automatically (see POST /octoscale/teachRfidTagKey) - neither format's
-     * tags carry a database id, so without this the user would have to copy the UID in by
-     * hand. Prefers the UID of the tag actually written (statusData.uid, newer firmware);
-     * falls back to the UID last seen on the reader via /octoscale/nfc otherwise. Never
-     * blocks or delays writeSucceeded - this runs after the write is already reported done.
+     * After a successful write, teaches the spool's rfidTagKey from the tag's UID (see POST
+     * /octoscale/teachRfidTagKey), whatever the format. OpenPrintTag and TigerTag carry no
+     * database id, so the UID is the only way back to the spool. Extended and OpenSpool do,
+     * but the Snapmaker U1 reports only the UID and never gets to see it.
+     *
+     * Prefers the UID of the tag actually written (statusData.uid, newer firmware); falls
+     * back to the UID last seen on the reader via /octoscale/nfc otherwise. Never blocks or
+     * delays writeSucceeded - this runs after the write is already reported done.
+     *
+     * @param {Object} statusData - Result of the write.
      */
     self.teachRfidTagKeyIfNeeded = function (statusData) {
         self.teachInResult(null);
-        if (
-            !isOpenPrintTagFormat(statusData.format) &&
-            !isTigerTagFormat(statusData.format)
-        ) {
+        writtenTagUid = statusData.uid || self.tagUid();
+        if (!writtenTagUid) {
             return;
         }
-        var uid = statusData.uid || self.tagUid();
-        if (!uid) {
-            return;
-        }
-
-        requestTeachIn(uid, false);
+        requestTeachIn(writtenTagUid, false);
     };
 
     /**
@@ -1917,11 +1905,10 @@ function SpoolManagerOctoScaleTagWriter(apiClient, pluginSettings) {
      * or "collision" - the UI offers this as an explicit "Assign anyway" action.
      */
     self.forceTeachRfidTagKey = function () {
-        var uid = self.tagUid();
-        if (!uid || self.targetDatabaseId() == null) {
+        if (!writtenTagUid || self.targetDatabaseId() == null) {
             return;
         }
-        requestTeachIn(uid, true);
+        requestTeachIn(writtenTagUid, true);
     };
 
     /**

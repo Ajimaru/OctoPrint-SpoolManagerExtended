@@ -874,10 +874,12 @@ function SpoolManagerExtendedAPIClient(pluginId, baseUrl) {
     };
 
     /**
-     * Teaches a spool the rfidTagKey derived from a tag's UID - used to auto-resolve
-     * OpenPrintTag tags after a write, since that format stores no database id on the tag
-     * itself (see TagFormats.TAG_FORMAT_NFCV_OPENPRINTTAG). Never overwrites an existing,
-     * different key or a key already claimed by another spool unless force=true; check
+     * Teaches a spool the rfidTagKey derived from a tag's UID - used after every tag write,
+     * so that readers which only see the UID find the spool (the Snapmaker U1 with any
+     * format, everyone else with OpenPrintTag and TigerTag, which store no database id).
+     * Never overwrites an existing, different key or a key already claimed by another spool
+     * unless force=true. A key the plugin taught another spool by writing this same tag is
+     * taken from there (responseData.releasedFrom names those spools). Check
      * responseData.taught/.reason ("noUid"/"unchanged"/"existingKeyDiffers"/"collision"/
      * "taught") rather than only responseData.success, which is true even when nothing was
      * written (an expected outcome, not a request failure).
