@@ -79,6 +79,9 @@ class FakePlugin:
     def _sendMessageToClient(self, *args, **kwargs):
         pass
 
+    def update_temp_offsets(self):
+        pass
+
     def checkRemainingFilament(self, forToolIndex=None, shouldWarn=True):
         self.filamentWarningsRequested.append(forToolIndex)
 

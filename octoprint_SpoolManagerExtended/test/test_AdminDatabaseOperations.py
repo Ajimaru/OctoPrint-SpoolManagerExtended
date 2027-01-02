@@ -185,6 +185,9 @@ class _FakePlugin:
     def _sendDataToClient(self, payload):
         pass
 
+    def update_temp_offsets(self):
+        pass
+
     def selectedSpoolIds(self):
         return self._settings.values[
             SettingsKeys.SETTINGS_KEY_SELECTED_SPOOLS_DATABASE_IDS

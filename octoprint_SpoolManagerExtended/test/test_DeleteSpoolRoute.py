@@ -22,6 +22,7 @@ class _Api(SpoolManagerAPI):
         self._databaseManager = mock.Mock()
         self._databaseManager.deleteSpool.return_value = outcome
         self._sendPayload2EventBus = mock.Mock()
+        self._findSelectedToolIndexForSpool = mock.Mock(return_value=None)
 
 
 class TestDeleteSpoolRoute(unittest.TestCase):

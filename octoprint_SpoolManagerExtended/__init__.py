@@ -1026,12 +1026,12 @@ class SpoolmanagerPlugin(
 
         return requiredWeightResult
 
-    def set_temp_offsets(self, toolIndex, spoolModel):
-        """Apply the temperature offsets of a spool to its tool, bed and enclosure.
+    def update_temp_offsets(self):
+        """Set the temperature offsets in OctoPrint to those of the selected spools.
 
-        Args:
-            toolIndex: Tool index.
-            spoolModel: Selected spool.
+        Every offset that is turned on in the settings is sent, 0 where no spool has a
+        value: OctoPrint only adds to the offsets it has, so one left out would stay from
+        the spool before. Bed and enclosure follow the last tool whose spool has a value.
         """
         toolOffsetEnabled = self._settings.get_boolean(
             [SettingsKeys.SETTINGS_KEY_TOOL_OFFSET_ENABLED]
@@ -1042,22 +1042,40 @@ class SpoolmanagerPlugin(
         enclosureOffsetEnabled = self._settings.get_boolean(
             [SettingsKeys.SETTINGS_KEY_ENCLOSURE_OFFSET_ENABLED]
         )
+        if not (toolOffsetEnabled or bedOffsetEnabled or enclosureOffsetEnabled):
+            return
 
-        offset_dict = dict()
-        if toolOffsetEnabled and spoolModel is not None:
-            if spoolModel.offsetTemperature is not None:
-                offset_dict["tool" + str(toolIndex)] = spoolModel.offsetTemperature
+        try:
+            printerProfile = self._printer_profile_manager.get_current_or_default()
+            toolCount = printerProfile["extruder"]["count"]
+            toolOffsets = {"tool%d" % toolIndex: 0 for toolIndex in range(toolCount)}
+            bedOffset = 0
+            enclosureOffset = 0
+            for toolIndex, spoolModel in enumerate(self._lastKnownSelectedSpools()):
+                if toolIndex >= toolCount or spoolModel is None:
+                    continue
+                if spoolModel.offsetTemperature is not None:
+                    toolOffsets["tool%d" % toolIndex] = spoolModel.offsetTemperature
+                if spoolModel.offsetBedTemperature is not None:
+                    bedOffset = spoolModel.offsetBedTemperature
+                if spoolModel.offsetEnclosureTemperature is not None:
+                    enclosureOffset = spoolModel.offsetEnclosureTemperature
 
-        if bedOffsetEnabled and spoolModel is not None:
-            if spoolModel.offsetBedTemperature is not None:
-                offset_dict["bed"] = spoolModel.offsetBedTemperature
-
-        if enclosureOffsetEnabled and spoolModel is not None:
-            if spoolModel.offsetEnclosureTemperature is not None:
-                offset_dict["chamber"] = spoolModel.offsetEnclosureTemperature
-
-        if len(offset_dict) != 0:
-            self._printer.set_temperature_offset(offset_dict)
+            offsets = {}
+            if toolOffsetEnabled:
+                offsets.update(toolOffsets)
+            if bedOffsetEnabled:
+                offsets["bed"] = bedOffset
+            if enclosureOffsetEnabled:
+                offsets["chamber"] = enclosureOffset
+            self._printer.set_temperature_offset(offsets)
+        except Exception:
+            self._logger.exception("Temperature offsets failed to set")
+            self._sendMessageToClient(
+                "warning",
+                "Temperature offsets failed to set!",
+                ErrorMessages.userFacingError("apply the temperature offsets"),
+            )
 
     def clear_temp_offsets(self):
         """Reset the temperature offsets a spool applied to its tool, bed and
@@ -3823,14 +3841,7 @@ class SpoolmanagerPlugin(
             self._printer.set_temperature_offset(offset_dict)
 
         # Update Temperature Offsets
-        selectedSpools = self.loadSelectedSpools()
-        self._readingFilamentMetaData()
-        for toolIndex, _filamentLength in enumerate(self.metaDataFilamentLengths):
-            selectedSpool = (
-                selectedSpools[toolIndex] if toolIndex < len(selectedSpools) else None
-            )
-            if selectedSpool is not None:
-                self.set_temp_offsets(toolIndex, selectedSpool)
+        self.update_temp_offsets()
 
         # MQTT: the next tick clears what moved or was turned off and publishes again
         self._mqttManager.reconfigure()

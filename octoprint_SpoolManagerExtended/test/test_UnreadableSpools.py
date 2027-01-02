@@ -51,7 +51,7 @@ class _Api(SpoolManagerAPI):
         self._printer.is_printing.return_value = True
         self.commitOdometerData = mock.Mock()
         self.checkRemainingFilament = mock.Mock()
-        self.set_temp_offsets = mock.Mock()
+        self.update_temp_offsets = mock.Mock()
         self._announceSpoolSelectionChange = mock.Mock()
         self._sendMessageToClient = mock.Mock()
 
@@ -169,7 +169,7 @@ class TestSelection(_DatabaseTestCase):
         api.commitOdometerData.assert_called_once_with()
         self.assertEqual(api._settings.selectedSpools, [None, self.databaseId])
         api._announceSpoolSelectionChange.assert_not_called()
-        api.set_temp_offsets.assert_not_called()
+        api.update_temp_offsets.assert_not_called()
 
     def test_aScannedSpoolStaysInItsToolAsWell(self):
         # by its QR code or RFID tag

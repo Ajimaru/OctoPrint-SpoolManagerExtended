@@ -727,6 +727,21 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
 
         return spoolModelList
 
+    def _lastKnownSelectedSpools(self):
+        # As loadSelectedSpools(), but a spool that cannot be read right now is returned
+        # as it was the last time.
+        databaseIds = self._settings.get(
+            [SettingsKeys.SETTINGS_KEY_SELECTED_SPOOLS_DATABASE_IDS]
+        )
+        return [
+            self._databaseManager.lastKnownSpool(databaseId)
+            if spoolModel is None and databaseId is not None
+            else spoolModel
+            for databaseId, spoolModel in zip(
+                databaseIds, self.loadSelectedSpools(), strict=False
+            )
+        ]
+
     def _isSpoolUnreadable(self, databaseId):
         # Why loadSpool() has just returned None: the database could not be asked, or it
         # does not have the spool (any more).
@@ -789,6 +804,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
     def _resetSelectedSpools(self):
         self._settings.set([SettingsKeys.SETTINGS_KEY_SELECTED_SPOOLS_DATABASE_IDS], [])
         self._settings.save()
+        self.update_temp_offsets()
 
     def _selectSpool(self, toolIndex, databaseId):
         # three cases
@@ -886,6 +902,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             [SettingsKeys.SETTINGS_KEY_SELECTED_SPOOLS_DATABASE_IDS], databaseIds
         )
         self._settings.save()
+        self.update_temp_offsets()
 
         # only check filament for the spool that was changed, as to not spam the user with
         # warnings (for a specific toolIndex)
@@ -1103,30 +1120,8 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         """Apply the temperature offsets of the selected spools once the start is
         confirmed.
         """
-        spoolModels = self.loadSelectedSpools()
-        printer_profile = self._printer_profile_manager.get_current_or_default()
-        printerProfileToolCount = printer_profile["extruder"]["count"]
-        # for toolIndex, filamentLength in enumerate(self.metaDataFilamentLengths):
-        for toolIndex in range(printerProfileToolCount):
-            spoolModel = spoolModels[toolIndex] if toolIndex < len(spoolModels) else None
-            if spoolModel is not None:
-                # - assign temp-offset here, because after the print is started (event: )
-                #   it is too late Events.PRINT_STARTED
-                try:
-                    self.set_temp_offsets(toolIndex, spoolModel)
-                except Exception:
-                    self._logger.exception(
-                        "Temperature offsets for Spool '"
-                        + str(spoolModel.displayName)
-                        + "' failed to set!"
-                    )
-                    self._sendMessageToClient(
-                        "warning",
-                        "Temperature offsets for Spool '"
-                        + str(spoolModel.displayName)
-                        + "' failed to set!",
-                        ErrorMessages.userFacingError("apply the temperature offsets"),
-                    )
+        # here, because it is too late once the print is started (Events.PRINT_STARTED)
+        self.update_temp_offsets()
 
         return flask.jsonify({"result": "goForIt"})
 
@@ -1176,16 +1171,6 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         spoolModelAsDict = None
         if spoolModel is not None:
             spoolModelAsDict = Transformer.transformSpoolModelToDict(spoolModel)
-
-        try:
-            self.set_temp_offsets(toolIndex, spoolModel)
-        except Exception:
-            self._logger.exception("set_temp_offsets")
-            self._sendMessageToClient(
-                "warning",
-                "Temperature offsets failed to set!",
-                ErrorMessages.userFacingError("apply the temperature offsets"),
-            )
 
         self.checkRemainingFilament()
 
@@ -5329,5 +5314,7 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
         if isDeleted:
             eventPayload = {"databaseId": databaseId}
             self._sendPayload2EventBus(EventBusKeys.EVENT_BUS_SPOOL_DELETED, eventPayload)
+            if self._findSelectedToolIndexForSpool(databaseId) is not None:
+                self.update_temp_offsets()
 
         return flask.jsonify()
