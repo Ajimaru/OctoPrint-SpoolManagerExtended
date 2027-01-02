@@ -12,8 +12,10 @@ from unittest import mock
 
 import flask
 import peewee
+from octoprint.events import Events
 
 from octoprint_SpoolManagerExtended import SpoolmanagerPlugin
+from octoprint_SpoolManagerExtended.api import Transformer
 from octoprint_SpoolManagerExtended.api.SpoolManagerAPI import SpoolManagerAPI
 from octoprint_SpoolManagerExtended.common.SettingsKeys import SettingsKeys
 from octoprint_SpoolManagerExtended.DatabaseManager import MODELS, DatabaseManager
@@ -86,6 +88,11 @@ class _OffsetsTestCase(unittest.TestCase):
         return self.plugin._databaseManager.saveSpool(
             SpoolModel(
                 displayName=name,
+                color="#ff0000",
+                colorName="red",
+                material="PLA",
+                vendor="Acme",
+                diameter=1.75,
                 offsetTemperature=tool,
                 offsetBedTemperature=bed,
                 offsetEnclosureTemperature=enclosure,
@@ -242,6 +249,64 @@ class TestSpoolsThatAreGone(_OffsetsTestCase):
         self.plugin._resetSelectedSpools()
 
         self.assertOffsets()
+
+
+class TestWhileTheSpoolStaysSelected(_OffsetsTestCase):
+    def setUp(self):
+        super().setUp()
+        self.select(0, self.hot)
+
+    def finishPrint(self, event):
+        plugin = self.plugin
+        plugin.alreadyCanceled = False
+        plugin._printJobStartedTimestamp = None
+        plugin._interruptedPrint = mock.Mock(startedAt=None)
+        plugin._endedBeforePrinting = mock.Mock(return_value=False)
+        plugin._jobEndFilePosition = mock.Mock()
+        plugin._jobEndProgress = mock.Mock()
+        plugin.commitOdometerData = mock.Mock()
+        plugin._evaluateRequiredWeight = mock.Mock(return_value={})
+        plugin.on_event(event, {})
+        plugin.commitOdometerData.assert_called_once()
+
+    def save(self, databaseId, **changes):
+        current = self.plugin._databaseManager.loadSpool(databaseId)
+        answer = self.call(
+            SpoolManagerAPI.saveSpool,
+            method="PUT",
+            json={**Transformer.transformSpoolModelToDict(current), **changes},
+        )
+        self.assertEqual(answer.status_code, 200)
+
+    def test_theOffsetsAreKeptAfterAPrint(self):
+        for event in (Events.PRINT_DONE, Events.PRINT_FAILED, Events.PRINT_CANCELLED):
+            with self.subTest(event):
+                self.finishPrint(event)
+
+                self.assertOffsets(tool0=10, bed=5, chamber=2)
+
+    def test_theyAreAppliedToANewConnection(self):
+        self.offsets.clear()  # OctoPrint starts a connection without any
+
+        self.plugin.on_event(Events.CONNECTED, {})
+
+        self.assertOffsets(tool0=10, bed=5, chamber=2)
+
+    def test_aChangedOffsetIsAppliedOnceTheSpoolIsSaved(self):
+        self.save(self.hot, offsetTemperature=-5, offsetBedTemperature=None)
+
+        self.assertOffsets(tool0=-5, chamber=2)
+
+    def test_anyOtherChangeLeavesOffsetsSetByHandAlone(self):
+        self.select(1, self.plain)
+        self.offsets.update(tool0=3, tool1=4)  # set by hand
+
+        # the dialog sends an empty field as an empty text
+        self.save(self.hot, noteText="dry it")
+        self.save(self.plain, offsetTemperature="", noteText="dry it as well")
+        self.save(self.spool("Spare"), offsetTemperature=8)
+
+        self.assertOffsets(tool0=3, tool1=4, bed=5, chamber=2)
 
 
 if __name__ == "__main__":

@@ -81,7 +81,6 @@ class EventPlugin(FakePlugin):
         self._lastSdStatusReport = (None, None)
         self.myFilamentOdometer.start_count = lambda: None
         self._evaluateRequiredWeight = lambda *arguments: {}
-        self.clear_temp_offsets = lambda: None
 
 
 class TestPauseByPrinterState(_ProgressBookingTestCase):

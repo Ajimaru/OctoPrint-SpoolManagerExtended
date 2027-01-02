@@ -742,6 +742,14 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
             )
         ]
 
+    @staticmethod
+    def _offsetsOf(spoolModel):
+        return (
+            spoolModel.offsetTemperature,
+            spoolModel.offsetBedTemperature,
+            spoolModel.offsetEnclosureTemperature,
+        )
+
     def _isSpoolUnreadable(self, databaseId):
         # Why loadSpool() has just returned None: the database could not be asked, or it
         # does not have the spool (any more).
@@ -5176,10 +5184,12 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                     409,
                 )
             else:
+                offsetsBefore = self._offsetsOf(spoolModel)
                 validationErrors = self._updateSpoolModelFromJSONData(
                     spoolModel, jsonData
                 )
         else:
+            offsetsBefore = None
             self._logger.info("Create new spool")
             spoolModel = SpoolModel()
             validationErrors = self._updateSpoolModelFromJSONData(spoolModel, jsonData)
@@ -5281,6 +5291,12 @@ class SpoolManagerAPI(octoprint.plugin.BlueprintPlugin):
                 "remainingWeight": spoolModel.remainingWeight,
             }
             self._sendPayload2EventBus(EventBusKeys.EVENT_BUS_SPOOL_ADDED, eventPayload)
+        elif (
+            self._offsetsOf(spoolModel) != offsetsBefore
+            and self._findSelectedToolIndexForSpool(databaseId) is not None
+        ):
+            # only then, or any other edit would undo an offset set by hand mid-print
+            self.update_temp_offsets()
 
         # data for the sidebar
         self.checkRemainingFilament()

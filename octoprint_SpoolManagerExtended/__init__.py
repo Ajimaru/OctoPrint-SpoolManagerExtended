@@ -1077,38 +1077,6 @@ class SpoolmanagerPlugin(
                 ErrorMessages.userFacingError("apply the temperature offsets"),
             )
 
-    def clear_temp_offsets(self):
-        """Reset the temperature offsets a spool applied to its tool, bed and
-        enclosure.
-        """
-        toolOffsetEnabled = self._settings.get_boolean(
-            [SettingsKeys.SETTINGS_KEY_TOOL_OFFSET_ENABLED]
-        )
-        bedOffsetEnabled = self._settings.get_boolean(
-            [SettingsKeys.SETTINGS_KEY_BED_OFFSET_ENABLED]
-        )
-        enclosureOffsetEnabled = self._settings.get_boolean(
-            [SettingsKeys.SETTINGS_KEY_ENCLOSURE_OFFSET_ENABLED]
-        )
-
-        offset_dict = dict()
-        if toolOffsetEnabled:
-            printer_profile = self._printer_profile_manager.get_current_or_default()
-            printerProfileToolCount = printer_profile["extruder"]["count"]
-            # for toolIndex, filamentLength in enumerate(self.metaDataFilamentLengths):
-            for toolIndex in range(printerProfileToolCount):
-                # toolIndex should be tool0
-                offset_dict["tool" + str(toolIndex)] = 0
-
-        if bedOffsetEnabled:
-            offset_dict["bed"] = 0
-
-        if enclosureOffsetEnabled:
-            offset_dict["chamber"] = 0
-
-        if len(offset_dict) != 0:
-            self._printer.set_temperature_offset(offset_dict)
-
     #################################################################### private functions
 
     def _sendDataToClient(self, payloadDict):
@@ -3345,9 +3313,6 @@ class SpoolmanagerPlugin(
         requiredWeightResult["action"] = "requiredFilamentChanged"
         self._sendDataToClient(requiredWeightResult)
 
-        if "paused" != printStatus:
-            self.clear_temp_offsets()
-
     def _on_clientOpened(self, payload):
         # Sent right away: OctoPrint keeps messages back until the socket has logged in,
         # and the browser until its own login is done (OctoPrint issue 3400, fixed in
@@ -3695,6 +3660,9 @@ class SpoolmanagerPlugin(
             u1RfidManager = getattr(self, "_u1RfidManager", None)
             if u1RfidManager is not None:
                 u1RfidManager.refresh()
+            if Events.CONNECTED == event:
+                # OctoPrint starts every connection without offsets
+                self.update_temp_offsets()
 
         elif Events.PRINTER_STATE_CHANGED == event:
             self._notePrinterState((payload or {}).get("state_id"))
