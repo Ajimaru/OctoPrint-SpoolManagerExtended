@@ -2793,6 +2793,9 @@ function SpoolManagerExtendedEditSpoolDialog() {
         // This sets isActive as well
         self.spoolItemForEditing.isInActive(false);
         self.spoolItemForEditing.databaseId(null);
+        // The tag sticks on the original. With its key the copy would be the newer of two
+        // spools sharing it, and that is the one a scan picks (loadSpoolByRfidTagKey).
+        self.spoolItemForEditing.rfidTagKey(null);
         self.spoolItemForEditing.isSpoolVisible(true);
         // Repaint explicitly: copying replaces every form value while the dialog is already
         // open, and color.subscribe() stays silent when the copied colour happens to equal

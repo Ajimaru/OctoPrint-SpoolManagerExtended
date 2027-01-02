@@ -102,8 +102,8 @@ weight calculation:
   [Configuration](Configuration.md#octoscale).
 - **Inactive** hides the spool from the selection; **Mark as template** makes it a template
   for new spools (which fields are copied is set in [Configuration](Configuration.md#template)).
-- **Copy** creates a new spool from this one, **Select for printing…** loads it into a tool,
-  **Delete** removes it (not while it is loaded).
+- **Copy** creates a new spool from this one, without the key of its RFID tag. **Select for
+  printing…** loads it into a tool, **Delete** removes it (not while it is loaded).
 
 ## Printing
 
